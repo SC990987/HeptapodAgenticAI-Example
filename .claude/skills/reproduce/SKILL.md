@@ -4,7 +4,7 @@ description: Set up a faithful reproduction of a paper's published results in th
 argument-hint: "<arxiv id> [which result]"
 disable-model-invocation: true
 ---
-<!-- labmind:generated 0.1.0: refresh with `labmind init --upgrade-agents` (local edits are overwritten) -->
+<!-- labmind:generated 0.2.0: refresh with `labmind init --upgrade-agents` (local edits are overwritten) -->
 
 Reproduce: $ARGUMENTS
 

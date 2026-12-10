@@ -22,12 +22,13 @@ You need Python 3.10 or later.
 ```bash
 python3 -m venv .venv.nosync
 source .venv.nosync/bin/activate
-pip install labmind -e ".[dev,fast-prepare]"   # or -e ../labmind in place of labmind, to work on both
+pip install "labmind[plots]>=0.2.0" -e ".[dev,fast-prepare]"   # or -e "../labmind[plots]", to work on both
 pytest                      # about 20 tests, CPU only, a few seconds
 ```
 
 labmind is deliberately not a dependency in `pyproject.toml`, so this command installs it: from PyPI, or
-from a checkout next to this repository (`-e ../labmind`) if you are changing labmind too.
+from a checkout next to this repository (`-e "../labmind[plots]"`) if you are changing labmind too. The
+`plots` extra adds matplotlib, which draws the figures in the study reports.
 
 macOS notes:
 - **iCloud-synced folders** (Documents, Desktop): name the virtual environment `*.nosync` as above. iCloud
@@ -91,10 +92,19 @@ and the agenda. Its workflows:
 | `/research <question>` | turns a question into ranked, cited hypotheses: arXiv search, citation graph, paper cards |
 | `/reproduce <arxiv id> [result]` | sets up a faithful reproduction: paper card, benchmark file, protocol-matched configs, smoke test, queue |
 | `/consolidate` | memory upkeep: lint, merge duplicates, move lessons through their statuses, promote general lessons to global memory |
+| `/fix-issue <issue id>` | starts by itself when the agent records a problem (an issue): evidence, fixes from the literature, fix experiments, the best fix with memory updated, the final model, and a report |
 
-The usual loop: the agent writes a queue, you run it overnight, then `/analyze` and `/next`. Subagents
-(`.claude/agents/`) split the work into literature scout, ML engineer, experiment analyst and rigor reviewer.
-The rigor reviewer signs off on any "beats the paper" claim.
+The usual loop: the agent writes a queue, you run it overnight, then `/analyze` and `/next`. When the
+analysis finds a problem, the agent records it as an issue and takes it through the fix workflow on its own,
+sending a short update after each of the six steps; it stops only when a queue needs to run. Subagents
+(`.claude/agents/`) split the work into literature scout, ML engineer, experiment analyst, rigor reviewer and
+reference checker. The rigor reviewer signs off on any "beats the paper" claim, and the reference checker on
+every citation in a report.
+
+Each study ends in `reports/<id>/`: a README with the problem, the fixes tried, results tables, learning
+curves and comparison charts (PNG and PDF), the reproducibility record and the references, plus the tables
+as CSV and LaTeX and a `references.bib`. `labmind writeup <id>` refreshes one; `reports/README.md` lists
+them all.
 
 ## Rules the project enforces
 
@@ -112,8 +122,9 @@ src/higgs/        data.py (prepare, splits), model.py, schedules.py, train.py, e
 configs/          base.yaml (the paper protocol), baldi2014/ (one per Table 1 entry), screen/, modern/, smoke.yaml
 queue/            queue files: what to train next, with seeds and cost estimates
 benchmarks/       published results with their locations
-memory/           literature/ (paper cards), experiments/ (run records, test ledger),
+memory/           literature/ (paper cards), experiments/ (run records, test ledger), issues/,
                   procedural/ (lessons, playbooks), agenda.md
+reports/          one paper-ready report per study, with figures, tables and BibTeX (labmind writeup)
 runs/             (git-ignored) one directory per run: config, metrics, checkpoints, evaluations, summary
 tests/            CPU tests on synthetic data
 ```
