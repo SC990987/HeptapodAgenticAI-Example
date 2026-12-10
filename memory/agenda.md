@@ -18,8 +18,8 @@ None yet: only infrastructure runs.
   201k samples/s (50 s per epoch). Not a candidate.
 
 ## In flight
-- `queue/q003-reproduce-dn-all.yaml` (the human runs it; ~5.6 h): `configs/baldi2014/dn_all_200.yaml`,
-  seeds 1 and 2, exactly 200 epochs each.
+- Experiment `E001-reproduce-table-1-dn-complete-under-both`, `queue/q003-reproduce-dn-all.yaml` (the human
+  runs it; ~5.6 h): `configs/baldi2014/dn_all_200.yaml`, seeds 1 and 2, exactly 200 epochs each.
   - Look at: final val AUC per seed; `summary.es_trigger` (epoch and val AUC where the released script's
     early stopping would have stopped); `summary.stop_reason` (`max_epochs` means the objective was still
     improving at 200, so the paper-text rule would have continued); the val-objective curve against the
