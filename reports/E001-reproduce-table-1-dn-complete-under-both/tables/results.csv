@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,test_auc_mean,test_auc_std,test_auc_n,epochs_min,epochs_max,active_seconds_mean
+E001,Reproduce Table 1 DN complete at 200 epochs and at the first early-stopping trigger,True,e5ba492053,2,2,0.8673300575425975,0.0015993313885988543,0.8529606351263483,0.8816994799588467,,,0.8654318773967993,0.0029216997532461454,2,200,200,9910.9

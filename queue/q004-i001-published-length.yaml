@@ -1,0 +1,18 @@
+name: q004-i001-published-length
+description: "E002 (I001 step 3): continue each E001 run from its epoch-200 state under the authors' 2014 stopping rule (stop on the 200th MonitorBased stop signal on valid_objective, cap 1000 epochs). 158-800 more epochs per seed at ~50.5 s each: 2.2-11.2 h per seed, 4.6-22.5 h for both one after the other; the README's ~1000 epochs points to the upper end."
+created: '2026-12-10'
+created_by: agent
+estimated_hours: 22.5
+runs:
+  # Both entries use the same init_from template, so the two seeds share one config hash and labmind pools them
+  # as two seeds of one configuration (compare, writeup). {seed} resolves to e5ba492053-s1 and e5ba492053-s2.
+  - config: configs/baldi2014/dn_all_published.yaml
+    seeds: [1]
+    overrides: ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"]
+    note: "continues run:baldi2014-dn-all-200/e5ba492053-s1 (epoch 200, step 20,000,000, countdown -9, 30 stop signals so far): stops at epoch 370-1000. Checks before training: config compatibility, last.pt sha256 recorded, stop-signal replay, restored val AUC 0.86311."
+    record: E002-train-the-paper-protocol-dn-to-the-publi
+  - config: configs/baldi2014/dn_all_published.yaml
+    seeds: [2]
+    overrides: ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"]
+    note: "continues run:baldi2014-dn-all-200/e5ba492053-s2 (epoch 200, step 20,000,000, countdown -20, 42 stop signals so far): stops at epoch 358-1000. Same checks; restored val AUC 0.86688."
+    record: E002-train-the-paper-protocol-dn-to-the-publi

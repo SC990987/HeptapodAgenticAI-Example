@@ -60,18 +60,22 @@ long runs cost no tokens.
   `data.features`); `paper` is the protocol for every comparison.
 - Training: `python -m higgs.train --config <cfg> --seed N [overrides]`. The same config and seed resume the
   same run directory from `checkpoints/last.pt`. Exit codes 0 completed, 1 failed, 2 diverged, 3 interrupted.
-- Test set: only `python -m higgs.evaluate <run> --split test --reason "..."`. `--checkpoint final|best|es_trigger`;
-  non-final checkpoints write `eval/<split>@<checkpoint>.json`, addressable as `--split test@best` in
-  `labmind delong` and `labmind ensemble`.
+- Test set: only `python -m higgs.evaluate <run> --split test --reason "..."`.
+  `--checkpoint final|best|es_trigger|post2015|ema<k>`; non-final checkpoints write
+  `eval/<split>@<checkpoint>.json`, addressable as `--split test@best` in `labmind delong` and `labmind ensemble`.
 - Configs: `configs/base.yaml` is the full paper protocol; `configs/baldi2014/` holds one file per Table 1 entry
-  plus `dn6_all`, `dn_all_released` (released-script stopping rule) and `dn_all_200` (exactly 200 epochs,
-  records where the released rule would have stopped); `configs/screen/` uses 2.6M training rows to rank ideas;
-  `configs/modern/` holds modern recipes; `configs/smoke.yaml` is a one-minute pipeline check.
+  plus `dn6_all`, `dn_all_released` (stops at the first MonitorBased trigger or at epoch 200; our pre-run reading,
+  which matches no pylearn2 version), `dn_all_200` (exactly 200 epochs; keeps the first MonitorBased trigger as
+  `es_trigger`) and `dn_all_published` (the authors' 2014 rule: stop on the 200th MonitorBased stop signal, cap
+  1000 epochs); `configs/screen/` uses 2.6M training rows to rank ideas; `configs/modern/` holds modern recipes;
+  `configs/smoke.yaml` is a one-minute pipeline check.
 - Costs on this M5 (MPS): paper protocol 201k samples/s, 50 s per 10M-row epoch, 2.8 h per 200-epoch seed;
   screening about 13 s per epoch. Batch 100 is overhead-bound (lesson
   `batch-100-sgd-is-overhead-bound-on-apple-m5`); batch 1024 is about 6x faster per sample.
-- Stopping rule is ambiguous: the paper's text says at least 200 epochs, the released script at most 200 with
-  early stopping on `valid_objective`, which includes the L2 term. The agenda tracks it.
+- Stopping rule: the paper's text reads as at least 200 epochs. Under the pylearn2 of 2014 the released script
+  stops on the 200th epoch with a MonitorBased stop signal on `valid_objective` (which includes the L2 term), and
+  the authors' README says the published deep networks trained for about 1000 epochs (paper card
+  `arxiv:1402.4735`, Ambiguities 2). Issue I001 tracks it.
 - `discovery_z` is not comparable with the paper's σ values yet (agenda, open questions).
 - Device: `runtime.device: auto` picks MPS, then CUDA, then CPU. MPS has no float64, so losses are accumulated
   on the host.

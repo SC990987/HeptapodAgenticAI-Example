@@ -1,12 +1,12 @@
-# The network and optimizer of dn_all, trained for exactly 200 epochs: the cap of the authors'
-# released script (EpochCounter(200)) and the minimum stated in the paper's text. Early stopping
-# is deferred to epoch 200, but if the released rule, MonitorBased(valid_objective,
-# prop_decrease=1e-5, N=10), would have stopped earlier, train.py records that epoch
-# (summary.es_trigger) and keeps its weights (checkpoints/es_trigger.pt). One run therefore gives
-#   - the released-script result: --checkpoint es_trigger if it triggered, else final;
-#   - the 200-epoch result: --checkpoint final;
-# and summary.stop_reason says whether the paper-text rule would have continued past 200 epochs
-# (max_epochs = the objective was still improving; early_stopping = it would also stop here).
+# The network and optimizer of dn_all, trained for exactly 200 epochs (E001, queue q003). Early
+# stopping is deferred to epoch 200. If MonitorBased(valid_objective, prop_decrease=1e-5, N=10) signals
+# stop before then, train.py records the first such epoch (summary.es_trigger) and keeps its weights
+# (checkpoints/es_trigger.pt, --checkpoint es_trigger). That is the first MonitorBased trigger, not the
+# released script's stop: under the pylearn2 of 2013-2014 that script stops on the 200th stop signal (paper
+# card arxiv:1402.4735, Ambiguities 2; configs/baldi2014/dn_all_published.yaml). E001 was written on the
+# earlier reading of EpochCounter(200) as a 200-epoch cap, which matches no pylearn2 version.
+# summary.stop_reason says whether the paper-text rule (countdown from epoch 1, stop deferred to 200)
+# would also stop at 200 (early_stopping) or continue (max_epochs = the objective was still improving).
 extends: dn_all.yaml
 experiment:
   name: baldi2014-dn-all-200

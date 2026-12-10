@@ -16,11 +16,25 @@ pylearn2's ``WeightDecay``; for SGD this is ``weight_decay = 2 * l2_coeff``.
 Data order is a function of (seed, epoch) only, and checkpoints carry the position
 inside the epoch and every RNG state, so a resumed run is bit-identical to an
 uninterrupted one on CPU.
+
+Optional, all off by default:
+
+* ``train.early_stopping.rule: pylearn2_2014`` with ``max_stop_signals: N``: stop on
+  the N-th epoch with a MonitorBased stop signal, the released Baldi et al. script
+  under the pylearn2 of 2013-2014 (``higgs.stopping``).
+* ``train.init_from: <run dir>``: continue a completed run in a new run directory
+  (``higgs.continuation``).
+* ``train.ema_windows_epochs: [k, ...]``: EMAs of the weights, evaluated on
+  validation every ``runtime.ema_eval_every_epochs`` (5) epochs, whenever the live
+  weights reach a new best val AUC in this run, and at the stop (``higgs.ema``).
+* ``runtime.snapshot_every_epochs: k``: keep ``checkpoints/epoch_XXXX.pt`` only at
+  multiples of k (up to ``runtime.keep_snapshots`` of them).
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import math
 import sys
 import time
@@ -37,7 +51,9 @@ from labmind.stats import auc_ci
 from labmind.tracking import Run
 from labmind.util import utcnow_iso, write_json
 
+from higgs import continuation, stopping
 from higgs.data import load_split
+from higgs.ema import WeightEMA
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at, momentum_at
 
@@ -127,10 +143,30 @@ def to_device(arr: np.ndarray, device: torch.device) -> torch.Tensor:
     return torch.from_numpy(arr).to(device)
 
 
-def _train(run: Run, cfg: dict, seed: int) -> int:
+def evaluate_emas(ema: WeightEMA, ema_model, model, XV: torch.Tensor, YV: torch.Tensor, yv_np: np.ndarray,
+                  batch_size: int) -> dict[str, tuple[float, np.ndarray, float]]:
+    """``{ema name: (val loss, val scores, val auc)}`` for every EMA, evaluated in ``ema_model``."""
+    out = {}
+    for i, name in enumerate(ema.names):
+        ema.copy_to(ema_model, i, buffers_from=model)
+        loss, scores = predict(ema_model, XV, YV, batch_size)
+        out[name] = (loss, scores, roc_auc(yv_np, scores))
+    return out
+
+
+def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = None) -> int:
     rt = cfg.get("runtime") or {}
     tr = cfg["train"]
     es_cfg = tr.get("early_stopping") or {}
+    rule = es_cfg.get("rule", "monitor_based")
+    if rule not in stopping.RULES:
+        raise ValueError(f"train.early_stopping.rule must be one of {stopping.RULES}, not {rule!r}")
+    max_signals = int(es_cfg.get("max_stop_signals") or 0) if rule == "pylearn2_2014" else None
+    if rule == "pylearn2_2014" and max_signals < 1:
+        raise ValueError("train.early_stopping.rule pylearn2_2014 needs max_stop_signals >= 1")
+    patience = int(es_cfg.get("patience", 10))
+    min_rel = float(es_cfg.get("min_rel_improvement", 1e-5))
+    min_epochs = int(es_cfg.get("min_epochs", 0))
     device = pick_device(rt.get("device", "auto"))
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -156,23 +192,71 @@ def _train(run: Run, cfg: dict, seed: int) -> int:
     base_lr, base_m = float(cfg["optim"]["lr"]), float(cfg["optim"].get("momentum", 0.0))
 
     ckpt = CheckpointManager(run.checkpoint_dir, keep_snapshots=int(rt.get("keep_snapshots", 0)))
+    snapshot_every = int(rt.get("snapshot_every_epochs") or 0)
+    eval_bs = int(rt.get("eval_batch_size", 65536))
     state: dict[str, Any] = {"epoch": 0, "batch": 0, "step": 0, "best_auc": None, "best_epoch": None,
-                             "es": {"best": math.inf, "countdown": int(es_cfg.get("patience", 10))},
+                             "es": stopping.new_state(patience, rule),
                              "samples_per_s": [], "stop_reason": None, "es_trigger": None}
-    if run.resumed and ckpt.exists("last"):
+    saved_ema = None
+    from_checkpoint = run.resumed and ckpt.exists("last")
+    if from_checkpoint:
         saved = ckpt.load("last", map_location="cpu")
         model.load_state_dict(saved["model"])
         opt.load_state_dict(saved["optimizer"])
         restore_rng_state(saved["rng"])
         state = saved["state"]
+        saved_ema = saved.get("ema")
         run.event("resume", from_step=state["step"], epoch=state["epoch"], batch=state["batch"])
         print(f"[higgs] resumed at epoch {state['epoch']} batch {state['batch']} (step {state['step']:,})", flush=True)
+    elif source is not None:
+        # train.init_from: a new run continuing a completed one (validated by continuation.prepare in main)
+        model.load_state_dict(source.saved["model"])
+        opt.load_state_dict(source.saved["optimizer"])
+        restore_rng_state(source.saved["rng"])
+        state = continuation.initial_state(source, cfg)
+        prov = continuation.adopt(run, source, state)
+        vloss0, vscores0 = predict(model, XV, YV, eval_bs)
+        with torch.no_grad():
+            obj0 = vloss0 + float(l2_penalty(model).item()) * l2
+        check = continuation.check_restored(source, vloss0, roc_auc(yv_np, vscores0), obj0)
+        if run.resumed:
+            run.event("resume", from_step=state["step"], note="no checkpoint yet; re-initialized from train.init_from")
+        run.event("init_from", step=state["step"], epoch=state["epoch"], source=prov["run_id"],
+                  sha256=prov["sha256"], replay=prov["replay"], restored_check=check, copied=prov["copied"])
+        es0 = state["es"]
+        print(f"[higgs] init_from {prov['run_id']} (last.pt sha256 {prov['sha256'][:12]}): epoch {state['epoch']}, "
+              f"step {state['step']:,}; val auc {check['auc']:.5f} (source logged {check['source_auc']:.5f}); "
+              f"countdown {es0['countdown']}" + (f", {es0['signals']} stop signals so far" if "signals" in es0
+                                                 else ""), flush=True)
     elif run.resumed:
         run.event("resume", from_step=0, note="no checkpoint yet; starting over")
 
+    ema = ema_model = None
+    windows = list(tr.get("ema_windows_epochs") or [])
+    ema_eval_every = int(rt.get("ema_eval_every_epochs", 5))
+    if windows:
+        ema = WeightEMA(model.parameters(), windows, steps_per_epoch, int(tr.get("ema_every_steps", 16)),
+                        start_step=state["step"], start_epoch=state["epoch"])
+        if saved_ema is not None:
+            ema.load_state_dict(saved_ema)
+        elif from_checkpoint and (state["step"] > 0 or state["batch"] > 0):
+            raise RuntimeError("train.ema_windows_epochs is set but checkpoints/last.pt has no EMA state")
+        ema_model = copy.deepcopy(model)  # evaluation copy; deepcopy draws no random numbers
+    last_ema: dict[str, tuple[float, np.ndarray, float]] | None = None
+    last_ema_epoch = None
+
     def save_last() -> None:
-        ckpt.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "rng": capture_rng_state(),
-                   "state": state}, snapshot_epoch=state["epoch"] if state["batch"] == 0 else None)
+        payload = {"model": model.state_dict(), "optimizer": opt.state_dict(), "rng": capture_rng_state(),
+                   "state": state}
+        if ema is not None:
+            payload["ema"] = ema.state_dict()
+        snap = None
+        if state["batch"] == 0 and (not snapshot_every or state["epoch"] % snapshot_every == 0):
+            snap = state["epoch"]
+        ckpt.save(payload, snapshot_epoch=snap)
+
+    if source is not None and not from_checkpoint:
+        save_last()  # the continuation is self-contained from its first moment
 
     log_every = int(rt.get("log_every_steps", 1000))
     ckpt_every = float(rt.get("checkpoint_every_minutes", 10)) * 60.0
@@ -213,6 +297,8 @@ def _train(run: Run, cfg: dict, seed: int) -> int:
                 n_acc += 1
                 state["step"] += 1
                 state["batch"] = b + 1
+                if ema is not None and ema.due(state["step"]):
+                    ema.update()
                 if n_acc >= log_every or stop.requested:
                     mean_loss = float(loss_acc.item()) / n_acc  # one sync per interval
                     elapsed = time.time() - t_int
@@ -243,40 +329,76 @@ def _train(run: Run, cfg: dict, seed: int) -> int:
             # ---- end of epoch: evaluate, early stopping, checkpoint
             state["epoch"] = epoch + 1
             state["batch"] = 0
-            vloss, vscores = predict(model, XV, YV, int(rt.get("eval_batch_size", 65536)))
+            if ema is not None:
+                ema.reanchor()
+            vloss, vscores = predict(model, XV, YV, eval_bs)
             vauc = roc_auc(yv_np, vscores)
             with torch.no_grad():
                 penalty = float(l2_penalty(model).item()) * l2
             objective = vloss + penalty
-            run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
-                         lr=lr, momentum=momentum)
             last_scores = (vloss, vscores)
             if state["best_auc"] is None or vauc > state["best_auc"]:
                 state["best_auc"], state["best_epoch"] = vauc, epoch + 1
                 ckpt.save({"model": model.state_dict(), "epoch": epoch + 1, "val_auc": vauc}, name="best")
             monitor = objective if es_cfg.get("monitor", "val_objective") == "val_objective" else vloss
             es = state["es"]
-            if monitor < (1.0 - float(es_cfg.get("min_rel_improvement", 1e-5))) * es["best"]:
-                es["countdown"] = int(es_cfg.get("patience", 10))
-            else:
-                es["countdown"] -= 1
-            es["best"] = min(es["best"], monitor)
             done = state["epoch"]
-            min_epochs = int(es_cfg.get("min_epochs", 0))
-            print(f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
-                  f"{np.mean(state['samples_per_s'][-20:] or [0]):,.0f} samples/s", flush=True)
-            if es_cfg and es["countdown"] <= 0 and done < min_epochs and state.get("es_trigger") is None:
-                # Without the minimum (e.g. the released Baldi et al. script) training would stop here.
-                # Keep these weights so one run answers both stopping rules (--checkpoint es_trigger).
+            signal = stopping.monitor_update(es, monitor, patience, min_rel)  # updated even without es_cfg, as before
+            triggered = bool(es_cfg) and signal
+            if rule == "pylearn2_2014":  # the N-th stop signal, counted from epoch 1 across countdown resets
+                would_stop = stopping.count_signal(es, done, triggered, max_signals)
+            else:  # the first stop signal (after min_epochs)
+                would_stop = triggered
+            if would_stop and done >= min_epochs:
+                stop_now = "early_stopping"
+            elif done >= max_epochs:
+                stop_now = "max_epochs"
+            else:
+                stop_now = None
+            extra: dict[str, Any] = {}
+            if rule == "pylearn2_2014":
+                extra.update(es_countdown=es["countdown"], es_signals=es["signals"])
+            if ema is not None:
+                new_run_best = ema.best_raw_auc is None or vauc > ema.best_raw_auc
+                if new_run_best:
+                    ema.best_raw_auc = vauc
+                # also at this run's new bests, so `labmind compare --also auc_emaK` finds the EMA metrics on
+                # the evaluation that model selection picks
+                if new_run_best or stop_now or done % ema_eval_every == 0:
+                    last_ema, last_ema_epoch = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs), done
+                    for name, (eloss, _, eauc) in last_ema.items():
+                        extra[f"auc_{name}"], extra[f"loss_{name}"] = eauc, eloss
+            run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
+                         lr=lr, momentum=momentum, **extra)
+            line = (f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
+                    f"{np.mean(state['samples_per_s'][-20:] or [0]):,.0f} samples/s")
+            if rule == "pylearn2_2014":
+                line += f" | countdown {es['countdown']}, stop signals {es['signals']}/{max_signals}"
+            if last_ema_epoch == done and ema is not None:
+                line += " | " + " ".join(f"{n} {extra[f'auc_{n}']:.5f}" for n in ema.names)
+            print(line, flush=True)
+            defer = done < min_epochs if rule == "monitor_based" else stop_now is None
+            if triggered and defer and state.get("es_trigger") is None:
+                # The first MonitorBased stop signal, where training continues: past it to min_epochs, or (rule
+                # pylearn2_2014) on to the max_stop_signals-th signal. Keep these weights (--checkpoint es_trigger).
                 state["es_trigger"] = {"epoch": done, "val_auc": vauc, "val_objective": objective}
                 ckpt.save({"model": model.state_dict(), "epoch": done, "val_auc": vauc}, name="es_trigger")
-                run.event("early_stopping_deferred", epoch=done, step=state["step"], min_epochs=min_epochs)
-                print(f"[higgs] early stopping would trigger at epoch {done} (val auc {vauc:.5f}); "
-                      f"continuing to min_epochs={min_epochs}, weights kept as es_trigger", flush=True)
-            if es_cfg and es["countdown"] <= 0 and done >= min_epochs:
-                state["stop_reason"] = "early_stopping"
-            elif done >= max_epochs:
-                state["stop_reason"] = "max_epochs"
+                if rule == "monitor_based":
+                    run.event("early_stopping_deferred", epoch=done, step=state["step"], min_epochs=min_epochs)
+                    print(f"[higgs] early stopping would trigger at epoch {done} (val auc {vauc:.5f}); "
+                          f"continuing to min_epochs={min_epochs}, weights kept as es_trigger", flush=True)
+                else:
+                    run.event("early_stopping_deferred", epoch=done, step=state["step"], min_epochs=min_epochs,
+                              rule=rule, max_stop_signals=max_signals)
+                    print(f"[higgs] first MonitorBased stop signal at epoch {done} (val auc {vauc:.5f}); the "
+                          f"{rule} rule continues to {max_signals} signals, weights kept as es_trigger", flush=True)
+            if rule == "pylearn2_2014" and es.get("post2015") == done and not state.get("post2015"):
+                # information only: pylearn2 from April 2015 on would stop here (first trigger + max_stop_signals)
+                state["post2015"] = {"epoch": done, "val_auc": vauc, "val_objective": objective, "weights": "post2015"}
+                ckpt.save({"model": model.state_dict(), "epoch": done, "val_auc": vauc}, name="post2015")
+                run.event("pylearn2_post2015_stop", epoch=done, step=state["step"], val_auc=vauc)
+            if stop_now:
+                state["stop_reason"] = stop_now
             last_ckpt = time.time()
             save_last()
             run.heartbeat(force=True, epoch=done, step=state["step"])
@@ -300,6 +422,28 @@ def _train(run: Run, cfg: dict, seed: int) -> int:
     rec.update(checkpoint=select, epoch=state["epoch"] if select == "final" else state["best_epoch"],
                evaluated_at=utcnow_iso())
     run.eval_dir.mkdir(exist_ok=True)
+    ema_summary = None
+    if ema is not None:
+        # The EMAs at the stop: weights in checkpoints/ema<k>.pt, validation metrics and per-example scores in
+        # eval/val@ema<k>.json and _scores.npz (the names evaluate.py uses for non-final checkpoints).
+        if last_ema is None or last_ema_epoch != state["epoch"]:
+            last_ema = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs)
+        ema_summary = {"windows_epochs": ema.windows, "every_steps": ema.every, "start_epoch": ema.start_epoch,
+                       "start_step": ema.start_step, "updates": ema.updates, "final": {}}
+        for i, name in enumerate(ema.names):
+            eloss, escores, eauc = last_ema[name]
+            ema.copy_to(ema_model, i, buffers_from=model)
+            ckpt.save({"model": ema_model.state_dict(), "epoch": state["epoch"], "val_auc": eauc,
+                       "window_epochs": ema.windows[i], "start_epoch": ema.start_epoch, "updates": ema.updates},
+                      name=name)
+            erec = evaluation_record(yv_np, escores, eloss, cfg)
+            erec.update(checkpoint=name, epoch=state["epoch"], window_epochs=ema.windows[i],
+                        ema_start_epoch=ema.start_epoch, evaluated_at=utcnow_iso())
+            write_json(run.eval_dir / f"val@{name}.json", erec)
+            np.savez_compressed(run.eval_dir / f"val@{name}_scores.npz", y=yv_np.astype(np.uint8),
+                                score=escores.astype(np.float32))
+            rec[f"auc_{name}"], rec[f"loss_{name}"] = eauc, eloss  # read by `labmind compare --also auc_<name>`
+            ema_summary["final"][name] = {"auc": eauc, "loss": eloss}
     write_json(run.eval_dir / "val.json", rec)
     np.savez_compressed(run.eval_dir / "val_scores.npz", y=yv_np.astype(np.uint8), score=vscores.astype(np.float32))
     sps = float(np.mean(state["samples_per_s"])) if state["samples_per_s"] else None
@@ -309,6 +453,21 @@ def _train(run: Run, cfg: dict, seed: int) -> int:
                "es_trigger": state.get("es_trigger"),
                "final_val_auc": rec["auc"], "final_val_discovery_z": rec["discovery_z"], "selected": select,
                "session_seconds": round(time.time() - session_start, 1)}
+    if rule == "pylearn2_2014":
+        es = state["es"]
+        summary["stopping"] = {
+            "rule": rule, "max_stop_signals": max_signals, "stop_signals": es["signals"],
+            "countdown": es["countdown"], "stop_epoch": state["epoch"], "stopped_by": stop_reason,
+            # information only, not the protocol checkpoint:
+            "first_trigger_epoch": es["first_trigger"], "post2015_stop_epoch": es["post2015"],
+            "post2015": state.get("post2015"),
+            "note": ("post2015_stop_epoch: where pylearn2 from April 2015 on would stop (first stop signal at least "
+                     "max_stop_signals epochs after the first trigger); null if not reached before this stop")}
+    if ema_summary is not None:
+        summary["ema"] = ema_summary
+    if run.meta.get("init_from"):
+        prov = run.meta["init_from"]
+        summary["init_from"] = {k: prov.get(k) for k in ("run_id", "run_dir", "sha256", "epoch", "step", "replay")}
     run.finish("completed", summary=summary, reason=stop_reason)
     print(f"[higgs] completed ({stop_reason}) after {state['epoch']} epochs: val auc {rec['auc']:.5f} "
           f"(best {state['best_auc']:.5f} @ epoch {state['best_epoch']})", flush=True)
@@ -330,12 +489,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.seed is not None:
         cfg["seed"] = args.seed
     seed = int(cfg.get("seed", 0))
+    source = None
+    if (cfg.get("train") or {}).get("init_from"):
+        # validate the source and load its checkpoint before any run directory exists (InitFromError otherwise)
+        source = continuation.prepare_if_needed(cfg, seed)
     run = Run.start(cfg, config_source=args.config, overrides=args.overrides, retry_failed=args.retry_failed)
     if run.completed:
         print(f"[higgs] {run.run_id} already completed; nothing to do", flush=True)
         return EXIT_OK
     try:
-        return _train(run, cfg, seed)
+        return _train(run, cfg, seed, source)
     except KeyboardInterrupt:
         run.finish("interrupted", reason="aborted by a second Ctrl-C; resumes from the previous checkpoint")
         print("[higgs] aborted; rerun the same command to resume from the previous checkpoint", flush=True)

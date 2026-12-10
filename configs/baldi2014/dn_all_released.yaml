@@ -1,7 +1,10 @@
-# Same network and optimizer as dn_all, with the stopping rule of the authors' released
-# script: Or(MonitorBased(valid_objective, prop_decrease=1e-5, N=10), EpochCounter(200)),
-# i.e. at most 200 epochs, early stopping allowed from the start. The paper's text instead
-# says training ran until momentum saturated (epoch 200) and lasted 200-1000 epochs.
+# Same network and optimizer as dn_all. It encodes our pre-run reading (2026-12-09) of the authors'
+# released script's Or(MonitorBased(valid_objective, prop_decrease=1e-5, N=10), EpochCounter(200)): stop
+# at the first MonitorBased trigger or at 200 epochs. That reading matches no pylearn2 version. With the
+# pylearn2 of 2013-2014 the script stops on the 200th MonitorBased stop signal, and from April 2015 on at the
+# first stop signal at least 200 epochs after the first trigger (paper card arxiv:1402.4735, Ambiguities 2).
+# The authors' rule is configs/baldi2014/dn_all_published.yaml. Kept so earlier runs stay reproducible
+# (run:calibrate/3ec2472cc5-s1); do not use it as the released protocol.
 extends: dn_all.yaml
 experiment:
   name: baldi2014-dn-all-released

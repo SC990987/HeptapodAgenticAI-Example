@@ -36,7 +36,8 @@ train:
     monitor: val_objective       # validation loss + L2 term, like pylearn2's "valid_objective" channel
     patience: 10                 # pylearn2 MonitorBased(N=10, prop_decrease=1e-5)
     min_rel_improvement: 1.0e-5
-    min_epochs: 200              # paper text: stop only after momentum saturates (released code: max 200)
+    min_epochs: 200              # paper text: stop only after momentum saturates. The released script's rule is
+                                 # not "at most 200": it is rule pylearn2_2014 (configs/baldi2014/dn_all_published.yaml)
   select: final                  # the paper evaluated the final model
   final_test: false              # test evaluations are separate and pre-registered (python -m higgs.evaluate)
   grad_clip: null

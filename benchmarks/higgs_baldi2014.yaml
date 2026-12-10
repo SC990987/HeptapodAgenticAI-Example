@@ -10,6 +10,9 @@ protocol: >
   Networks: tanh, init N(0, 0.1) / N(0, 0.05) / N(0, 0.001), batch 100, SGD lr 0.05 decayed by 1.0000002 per
   batch to a floor of 1e-6, momentum 0.9 -> 0.99 linearly over 200 epochs, L2 coefficient 1e-5,
   early stopping on validation error (factor 1e-5 over 10 epochs). Final models evaluated.
+  Training length: the published deep networks trained for ~1000 epochs (authors' README l.10). The released
+  script's Or(MonitorBased(valid_objective, 1e-5, N=10), EpochCounter(200)) under the 2013-2014 pylearn2 stops
+  on the 200th MonitorBased stop signal, never at or before epoch 200 (paper card, Ambiguities 2).
   "Each neural network was trained five times with different random initializations" (Table 1 caption).
 entries:
   # ---- Table 1 (tab:auc): mean AUC over 5 initializations, standard deviation in parentheses
@@ -24,7 +27,7 @@ entries:
   - {key: bdt_high, value: 0.78, std: 0.01, n: null, where: "Table 1 (tab:auc), BDT high-level"}
   # ---- Supplementary Table 3 (tab:auc_higgs_layers): single values, no spread or run count given.
   # "DN k layers" = k-1 hidden layers of 300 (the 5-layer row equals Table 1's DN).
-  - {key: dn6_all,  value: 0.893, where: "Suppl. Table 3 (tab:auc_higgs_layers), DN 6 layers, complete", note: "5 hidden x 300 (370,201 parameters); the best number in the paper"}
+  - {key: dn6_all,  value: 0.893, where: "Suppl. Table 3 (tab:auc_higgs_layers), DN 6 layers, complete", note: "5 hidden x 300 (370,201 parameters, computed; the table gives no counts); the best number in the paper"}
   - {key: dn6_low,  value: 0.888, where: "Suppl. Table 3, DN 6 layers, low-level"}
   - {key: dn6_high, value: 0.799, where: "Suppl. Table 3, DN 6 layers, high-level"}
   - {key: dn4_all,  value: 0.872, where: "Suppl. Table 3, DN 4 layers, complete", note: "3 hidden x 300"}

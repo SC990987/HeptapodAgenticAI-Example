@@ -1,0 +1,31 @@
+# Table 1 DN/complete trained to the published length. The stopping rule is the authors' released script's
+# Or(MonitorBased(valid_objective, prop_decrease=1e-5, N=10), EpochCounter(200)) as the pylearn2 of
+# 2013-2014 executes it. Or is a lazy any() over "continue" signals, and EpochCounter counted its own calls,
+# so it counted only epochs on which MonitorBased signalled stop. Training therefore stops on the 200th epoch
+# with a MonitorBased stop signal, counted from epoch 1 across countdown resets, capped here at 1000 epochs
+# (paper card arxiv:1402.4735, Ambiguities 2). The authors' README (l.10) states that the published deep
+# networks trained for about 1000 epochs. Information only (summary.stopping, not the protocol checkpoint):
+# the first stop signal, and the epoch where pylearn2 from April 2015 on would stop (the first stop signal at
+# least 200 epochs after the first trigger; weights in checkpoints/post2015.pt).
+# Diagnostics that do not change training: weight EMAs with windows of 1, 5 and 20 epochs (val AUC and loss
+# as auc_ema<k>/loss_ema<k> every 5 epochs, at new bests and at the stop; weights in checkpoints/ema<k>.pt),
+# and a full snapshot every 25 epochs (checkpoints/epoch_XXXX.pt).
+# E002 continues each E001 run from its epoch-200 state; its queue sets
+# train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}. Without init_from it trains from scratch.
+extends: dn_all.yaml
+experiment:
+  name: baldi2014-dn-all-published
+train:
+  max_epochs: 1000
+  init_from: null
+  early_stopping:
+    rule: pylearn2_2014
+    monitor: val_objective
+    max_stop_signals: 200
+    min_epochs: 0                # the rule cannot stop before epoch max_stop_signals anyway
+  ema_windows_epochs: [1, 5, 20]
+  ema_every_steps: 16
+runtime:
+  keep_snapshots: 40             # every 25 epochs up to epoch 1000
+  snapshot_every_epochs: 25
+  ema_eval_every_epochs: 5
