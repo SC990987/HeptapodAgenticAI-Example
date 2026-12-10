@@ -1,0 +1,9 @@
+# Table 1 deep network (DN): 4 hidden layers of 300, the paper's "five-layer" network (279,901 parameters)
+extends: ../base.yaml
+experiment:
+  name: baldi2014-dn-all
+benchmark: higgs_baldi2014:dn_all
+data:
+  features: all
+model:
+  widths: [300, 300, 300, 300]

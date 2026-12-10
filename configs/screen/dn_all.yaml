@@ -1,0 +1,14 @@
+# Screening protocol: the paper tuned its hyper-parameters on 2.6M training examples
+# (Results, "Deep Learning"); we train on the first 2.6M training rows and validate on the
+# full 500k validation split (cheap, and 5x less noisy than 100k). Not comparable to
+# published test numbers: use it to rank ideas, then confirm winners on the full protocol.
+extends: ../baldi2014/dn_all.yaml
+experiment:
+  name: screen-dn-all
+benchmark: null
+data:
+  train_limit: 2600000
+train:
+  max_epochs: 200
+  early_stopping:
+    min_epochs: 0

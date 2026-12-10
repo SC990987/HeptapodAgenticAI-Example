@@ -1,0 +1,51 @@
+# Shared defaults: the training protocol of Baldi, Sadowski & Whiteson (2014),
+# arXiv:1402.4735, from the paper's Methods and the authors' released pylearn2
+# script (layers4_width300_lr005_m200_wd000001_all.py). Every config extends this.
+experiment:
+  name: base
+seed: 1
+benchmark: higgs_baldi2014:dn_all
+data:
+  root: data/processed
+  protocol: paper          # paper: train [0,10M) val [10M,10.5M) test [10.5M,11M) | hackathon | ranges
+  features: all            # all (28) | low (21 raw) | high (7 derived)
+  train_limit: null        # keep only the first N training rows (screening)
+  val_limit: null
+model:
+  widths: [300, 300, 300, 300]   # the paper's "five-layer" network = 4 hidden layers, 279,901 parameters
+  activation: tanh
+  init: paper                    # N(0, 0.1) first layer, N(0, 0.05) hidden, N(0, 0.001) output, zero biases
+  init_std: {first: 0.1, hidden: 0.05, output: 0.001}
+  norm: none
+  dropout: 0.0
+  dropout_top: 0.0
+  residual: false
+optim:
+  name: sgd                # classical momentum
+  lr: 0.05
+  momentum: 0.9            # initial value; see schedule.momentum
+  nesterov: false
+  l2_coeff: 1.0e-5         # pylearn2 WeightDecay: loss += 1e-5 * sum(W^2) over weight matrices only
+schedule:
+  lr: {kind: exp_decay_per_step, factor: 1.0000002, min_lr: 1.0e-6}       # lr / 1.0000002 per batch
+  momentum: {kind: linear_epochs, end: 0.99, saturate_epochs: 200, offset: 1}  # 0.9 -> 0.99 over 200 epochs
+train:
+  batch_size: 100
+  max_epochs: 1000
+  early_stopping:
+    monitor: val_objective       # validation loss + L2 term, like pylearn2's "valid_objective" channel
+    patience: 10                 # pylearn2 MonitorBased(N=10, prop_decrease=1e-5)
+    min_rel_improvement: 1.0e-5
+    min_epochs: 200              # paper text: stop only after momentum saturates (released code: max 200)
+  select: final                  # the paper evaluated the final model
+  final_test: false              # test evaluations are separate and pre-registered (python -m higgs.evaluate)
+  grad_clip: null
+eval:
+  significance: {n_signal: 100, n_background: 1000, rel_background_uncertainty: 0.05, min_background_mc: 100}
+runtime:                         # settings that do not change results; excluded from the run id
+  device: auto                   # auto = mps, else cuda, else cpu
+  log_every_steps: 2000
+  checkpoint_every_minutes: 10
+  eval_batch_size: 65536
+  max_hours: null                # stop cleanly (resumable) after this many hours in one session
+  keep_snapshots: 0

@@ -1,0 +1,349 @@
+"""Training entry point (follows the labmind run contract).
+
+    python -m higgs.train --config configs/baldi2014/dn_all.yaml --seed 1 [key=value ...]
+
+Re-running the same config and seed resumes an interrupted run from its last
+checkpoint (or exits at once if it completed). Ctrl-C once: checkpoint and stop
+(exit 3); twice: stop immediately, keeping the previous checkpoint.
+
+Faithful to the paper's protocol when configured so (configs/baldi2014/): SGD with
+classical momentum, batch 100, per-step exponential learning-rate decay, momentum
+raised linearly per epoch, L2 penalty on weight matrices only, early stopping on
+the validation objective with pylearn2's ``MonitorBased`` rule, and evaluation of
+the final model. ``optim.l2_coeff`` means ``loss += l2_coeff * sum(W**2)`` as in
+pylearn2's ``WeightDecay``; for SGD this is ``weight_decay = 2 * l2_coeff``.
+
+Data order is a function of (seed, epoch) only, and checkpoints carry the position
+inside the epoch and every RNG state, so a resumed run is bit-identical to an
+uninterrupted one on CPU.
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import sys
+import time
+from typing import Any
+
+import numpy as np
+import torch
+
+from labmind.checkpoint import CheckpointManager, capture_rng_state, restore_rng_state
+from labmind.config import load_config
+from labmind.interrupt import GracefulInterrupt
+from labmind.metrics import binary_report, best_discovery_significance, roc_auc
+from labmind.stats import auc_ci
+from labmind.tracking import Run
+from labmind.util import utcnow_iso, write_json
+
+from higgs.data import load_split
+from higgs.model import build_model, count_params
+from higgs.schedules import lr_at, momentum_at
+
+EXIT_OK, EXIT_FAILED, EXIT_DIVERGED, EXIT_INTERRUPTED = 0, 1, 2, 3
+
+
+def pick_device(name: str = "auto") -> torch.device:
+    if name == "auto":
+        if torch.backends.mps.is_available():
+            return torch.device("mps")
+        if torch.cuda.is_available():
+            return torch.device("cuda")
+        return torch.device("cpu")
+    return torch.device(name)
+
+
+def synchronize(device: torch.device) -> None:
+    if device.type == "mps":
+        torch.mps.synchronize()
+    elif device.type == "cuda":
+        torch.cuda.synchronize()
+
+
+def make_optimizer(model, cfg_optim: dict[str, Any]) -> tuple[torch.optim.Optimizer, bool]:
+    """Optimizer with weight matrices and other parameters in separate groups.
+
+    Returns (optimizer, l2_in_loss): for SGD the L2 penalty is applied as coupled weight
+    decay; other optimizers get it added to the loss (AdamW's decoupled ``weight_decay``
+    is a separate knob).
+    """
+    name = cfg_optim.get("name", "sgd")
+    weight_ids = {id(p) for p in model.weight_matrices()}
+    decay = [p for p in model.parameters() if id(p) in weight_ids]
+    other = [p for p in model.parameters() if id(p) not in weight_ids]
+    lr = float(cfg_optim["lr"])
+    l2 = float(cfg_optim.get("l2_coeff", 0.0))
+    if name == "sgd":
+        groups = [{"params": decay, "weight_decay": 2.0 * l2}, {"params": other, "weight_decay": 0.0}]
+        opt = torch.optim.SGD(groups, lr=lr, momentum=float(cfg_optim.get("momentum", 0.0)),
+                              nesterov=bool(cfg_optim.get("nesterov", False)))
+        return opt, False
+    if name == "adamw":
+        wd = float(cfg_optim.get("weight_decay", 0.0))
+        groups = [{"params": decay, "weight_decay": wd}, {"params": other, "weight_decay": 0.0}]
+        opt = torch.optim.AdamW(groups, lr=lr, betas=tuple(cfg_optim.get("betas", (0.9, 0.999))),
+                                eps=float(cfg_optim.get("eps", 1e-8)))
+        return opt, l2 > 0
+    raise ValueError(f"optim.name must be sgd or adamw, not {name!r}")
+
+
+def l2_penalty(model) -> torch.Tensor:
+    return sum((w * w).sum() for w in model.weight_matrices())
+
+
+@torch.no_grad()
+def predict(model, X: torch.Tensor, y: torch.Tensor, batch_size: int = 65536) -> tuple[float, np.ndarray]:
+    """Mean BCE loss and sigmoid scores (float64 numpy) over a split held on the device."""
+    was_training = model.training
+    model.eval()
+    total = 0.0  # accumulated on the host: MPS has no float64
+    scores = []
+    for i in range(0, X.shape[0], batch_size):
+        logits = model(X[i:i + batch_size])
+        total += float(torch.nn.functional.binary_cross_entropy_with_logits(
+            logits, y[i:i + batch_size], reduction="sum").item())
+        scores.append(torch.sigmoid(logits).float().cpu())
+    model.train(was_training)
+    return total / X.shape[0], torch.cat(scores).double().numpy()
+
+
+def evaluation_record(y: np.ndarray, scores: np.ndarray, loss: float, cfg: dict) -> dict[str, Any]:
+    """Metrics written to eval/<split>.json: binary metrics, AUC CI, discovery significance."""
+    sig = (cfg.get("eval") or {}).get("significance") or {}
+    rec: dict[str, Any] = binary_report(y, scores)
+    ci = auc_ci(y, scores)
+    rec.update(loss=loss, auc_se=ci["se"], auc_ci_low=ci["ci_low"], auc_ci_high=ci["ci_high"])
+    disc = best_discovery_significance(y, scores, n_signal=sig.get("n_signal", 100),
+                                       n_background=sig.get("n_background", 1000),
+                                       rel_background_uncertainty=sig.get("rel_background_uncertainty", 0.05),
+                                       min_background_mc=sig.get("min_background_mc", 100))
+    rec["discovery_z"] = disc.get("z")
+    rec["discovery"] = disc
+    return rec
+
+
+def to_device(arr: np.ndarray, device: torch.device) -> torch.Tensor:
+    return torch.from_numpy(arr).to(device)
+
+
+def _train(run: Run, cfg: dict, seed: int) -> int:
+    rt = cfg.get("runtime") or {}
+    tr = cfg["train"]
+    es_cfg = tr.get("early_stopping") or {}
+    device = pick_device(rt.get("device", "auto"))
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+
+    t_load = time.time()
+    x_np, y_np = load_split(cfg["data"], "train")
+    xv_np, yv_np = load_split(cfg["data"], "val")
+    X, Y = to_device(x_np, device), to_device(y_np, device)
+    XV, YV = to_device(xv_np, device), to_device(yv_np, device)
+    del x_np, xv_np
+    n, d = X.shape
+    print(f"[higgs] {run.run_id}: train {n:,} x {d}, val {XV.shape[0]:,} on {device} "
+          f"(loaded in {time.time() - t_load:.1f}s)", flush=True)
+
+    model = build_model(d, cfg["model"]).to(device)
+    opt, l2_in_loss = make_optimizer(model, cfg["optim"])
+    l2 = float(cfg["optim"].get("l2_coeff", 0.0))
+    params = count_params(model)
+    bs = int(tr["batch_size"])
+    steps_per_epoch = n // bs  # the incomplete last batch is dropped, as in pylearn2
+    max_epochs = int(tr["max_epochs"])
+    sched = cfg.get("schedule") or {}
+    base_lr, base_m = float(cfg["optim"]["lr"]), float(cfg["optim"].get("momentum", 0.0))
+
+    ckpt = CheckpointManager(run.checkpoint_dir, keep_snapshots=int(rt.get("keep_snapshots", 0)))
+    state: dict[str, Any] = {"epoch": 0, "batch": 0, "step": 0, "best_auc": None, "best_epoch": None,
+                             "es": {"best": math.inf, "countdown": int(es_cfg.get("patience", 10))},
+                             "samples_per_s": [], "stop_reason": None, "es_trigger": None}
+    if run.resumed and ckpt.exists("last"):
+        saved = ckpt.load("last", map_location="cpu")
+        model.load_state_dict(saved["model"])
+        opt.load_state_dict(saved["optimizer"])
+        restore_rng_state(saved["rng"])
+        state = saved["state"]
+        run.event("resume", from_step=state["step"], epoch=state["epoch"], batch=state["batch"])
+        print(f"[higgs] resumed at epoch {state['epoch']} batch {state['batch']} (step {state['step']:,})", flush=True)
+    elif run.resumed:
+        run.event("resume", from_step=0, note="no checkpoint yet; starting over")
+
+    def save_last() -> None:
+        ckpt.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "rng": capture_rng_state(),
+                   "state": state}, snapshot_epoch=state["epoch"] if state["batch"] == 0 else None)
+
+    log_every = int(rt.get("log_every_steps", 1000))
+    ckpt_every = float(rt.get("checkpoint_every_minutes", 10)) * 60.0
+    max_hours = rt.get("max_hours")
+    session_start = time.time()
+    last_ckpt = time.time()
+    last_scores: tuple[float, np.ndarray] | None = None
+
+    with GracefulInterrupt() as stop:
+        # state["stop_reason"] is checkpointed, so a crash after the last epoch cannot train past it
+        for epoch in range(state["epoch"], max_epochs if state.get("stop_reason") is None else 0):
+            momentum = momentum_at(epoch, base_m, sched.get("momentum"))
+            if cfg["optim"].get("name", "sgd") == "sgd":
+                for g in opt.param_groups:
+                    g["momentum"] = momentum
+            gen = torch.Generator().manual_seed(seed * 1_000_003 + epoch)
+            order = torch.randperm(n, generator=gen).to(device)
+            model.train()
+            loss_acc = torch.zeros((), device=device)
+            n_acc = 0
+            lr = lr_at(state["step"], epoch, base_lr, sched.get("lr"), steps_per_epoch, max_epochs)
+            synchronize(device)
+            t_int = time.time()
+            for b in range(state["batch"], steps_per_epoch):
+                lr = lr_at(state["step"], epoch, base_lr, sched.get("lr"), steps_per_epoch, max_epochs)
+                for g in opt.param_groups:
+                    g["lr"] = lr
+                idx = order[b * bs:(b + 1) * bs]
+                logits = model(X[idx])
+                loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, Y[idx])
+                total = loss + l2 * l2_penalty(model) if l2_in_loss else loss
+                opt.zero_grad(set_to_none=True)
+                total.backward()
+                if tr.get("grad_clip"):
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), float(tr["grad_clip"]))
+                opt.step()
+                loss_acc += loss.detach()
+                n_acc += 1
+                state["step"] += 1
+                state["batch"] = b + 1
+                if n_acc >= log_every or stop.requested:
+                    mean_loss = float(loss_acc.item()) / n_acc  # one sync per interval
+                    elapsed = time.time() - t_int
+                    sps = n_acc * bs / max(elapsed, 1e-9)
+                    if not math.isfinite(mean_loss):
+                        run.finish("diverged", reason=f"non-finite training loss at step {state['step']}")
+                        print(f"[higgs] diverged at step {state['step']}", flush=True)
+                        return EXIT_DIVERGED
+                    run.log("train", epoch=epoch, step=state["step"], loss=mean_loss, lr=lr, momentum=momentum,
+                            samples_per_s=round(sps))
+                    run.heartbeat(epoch=epoch, step=state["step"])
+                    state["samples_per_s"] = (state["samples_per_s"] + [sps])[-200:]
+                    loss_acc.zero_()
+                    n_acc = 0
+                    t_int = time.time()
+                    if max_hours and time.time() - session_start > float(max_hours) * 3600 and not stop.requested:
+                        stop.request("max_hours")
+                    if stop.requested:
+                        save_last()
+                        run.finish("interrupted", reason=stop.signal_name)
+                        print(f"[higgs] stopped ({stop.signal_name}) at epoch {epoch} batch {b + 1}; "
+                              "rerun the same command to resume", flush=True)
+                        return EXIT_INTERRUPTED
+                    if time.time() - last_ckpt > ckpt_every:
+                        save_last()
+                        last_ckpt = time.time()
+
+            # ---- end of epoch: evaluate, early stopping, checkpoint
+            state["epoch"] = epoch + 1
+            state["batch"] = 0
+            vloss, vscores = predict(model, XV, YV, int(rt.get("eval_batch_size", 65536)))
+            vauc = roc_auc(yv_np, vscores)
+            with torch.no_grad():
+                penalty = float(l2_penalty(model).item()) * l2
+            objective = vloss + penalty
+            run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
+                         lr=lr, momentum=momentum)
+            last_scores = (vloss, vscores)
+            if state["best_auc"] is None or vauc > state["best_auc"]:
+                state["best_auc"], state["best_epoch"] = vauc, epoch + 1
+                ckpt.save({"model": model.state_dict(), "epoch": epoch + 1, "val_auc": vauc}, name="best")
+            monitor = objective if es_cfg.get("monitor", "val_objective") == "val_objective" else vloss
+            es = state["es"]
+            if monitor < (1.0 - float(es_cfg.get("min_rel_improvement", 1e-5))) * es["best"]:
+                es["countdown"] = int(es_cfg.get("patience", 10))
+            else:
+                es["countdown"] -= 1
+            es["best"] = min(es["best"], monitor)
+            done = state["epoch"]
+            min_epochs = int(es_cfg.get("min_epochs", 0))
+            print(f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
+                  f"{np.mean(state['samples_per_s'][-20:] or [0]):,.0f} samples/s", flush=True)
+            if es_cfg and es["countdown"] <= 0 and done < min_epochs and state.get("es_trigger") is None:
+                # Without the minimum (e.g. the released Baldi et al. script) training would stop here.
+                # Keep these weights so one run answers both stopping rules (--checkpoint es_trigger).
+                state["es_trigger"] = {"epoch": done, "val_auc": vauc, "val_objective": objective}
+                ckpt.save({"model": model.state_dict(), "epoch": done, "val_auc": vauc}, name="es_trigger")
+                run.event("early_stopping_deferred", epoch=done, step=state["step"], min_epochs=min_epochs)
+                print(f"[higgs] early stopping would trigger at epoch {done} (val auc {vauc:.5f}); "
+                      f"continuing to min_epochs={min_epochs}, weights kept as es_trigger", flush=True)
+            if es_cfg and es["countdown"] <= 0 and done >= min_epochs:
+                state["stop_reason"] = "early_stopping"
+            elif done >= max_epochs:
+                state["stop_reason"] = "max_epochs"
+            last_ckpt = time.time()
+            save_last()
+            run.heartbeat(force=True, epoch=done, step=state["step"])
+            if state["stop_reason"]:
+                run.event(state["stop_reason"], epoch=done, step=state["step"])
+                break
+            if stop.requested:
+                run.finish("interrupted", reason=stop.signal_name)
+                return EXIT_INTERRUPTED
+    stop_reason = state.get("stop_reason") or "max_epochs"
+
+    # ---- completed: evaluate the selected weights on validation and save their scores
+    select = tr.get("select", "final")
+    if select == "best" and state["best_epoch"] != state["epoch"]:
+        model.load_state_dict(ckpt.load("best")["model"])
+        last_scores = predict(model, XV, YV, int(rt.get("eval_batch_size", 65536)))
+    if last_scores is None:  # resumed after the final epoch had been checkpointed
+        last_scores = predict(model, XV, YV, int(rt.get("eval_batch_size", 65536)))
+    vloss, vscores = last_scores
+    rec = evaluation_record(yv_np, vscores, vloss, cfg)
+    rec.update(checkpoint=select, epoch=state["epoch"] if select == "final" else state["best_epoch"],
+               evaluated_at=utcnow_iso())
+    run.eval_dir.mkdir(exist_ok=True)
+    write_json(run.eval_dir / "val.json", rec)
+    np.savez_compressed(run.eval_dir / "val_scores.npz", y=yv_np.astype(np.uint8), score=vscores.astype(np.float32))
+    sps = float(np.mean(state["samples_per_s"])) if state["samples_per_s"] else None
+    summary = {"params": params, "device": str(device), "samples_per_second": sps,
+               "epochs_completed": state["epoch"], "steps": state["step"], "stop_reason_detail": stop_reason,
+               "best": {"metric": "val_auc", "value": state["best_auc"], "epoch": state["best_epoch"]},
+               "es_trigger": state.get("es_trigger"),
+               "final_val_auc": rec["auc"], "final_val_discovery_z": rec["discovery_z"], "selected": select,
+               "session_seconds": round(time.time() - session_start, 1)}
+    run.finish("completed", summary=summary, reason=stop_reason)
+    print(f"[higgs] completed ({stop_reason}) after {state['epoch']} epochs: val auc {rec['auc']:.5f} "
+          f"(best {state['best_auc']:.5f} @ epoch {state['best_epoch']})", flush=True)
+    if tr.get("final_test"):
+        from higgs.evaluate import evaluate_run
+
+        evaluate_run(run.path, "test", checkpoint=select, reason="pre-registered final test (train.final_test)")
+    return EXIT_OK
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m higgs.train")
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--seed", type=int, default=None, help="overrides the config's seed")
+    ap.add_argument("--retry-failed", action="store_true", help="reopen a failed or diverged run")
+    ap.add_argument("overrides", nargs="*", help="dotted overrides: key=value, +key=value, ~key")
+    args = ap.parse_args(argv)
+    cfg = load_config(args.config, args.overrides)
+    if args.seed is not None:
+        cfg["seed"] = args.seed
+    seed = int(cfg.get("seed", 0))
+    run = Run.start(cfg, config_source=args.config, overrides=args.overrides, retry_failed=args.retry_failed)
+    if run.completed:
+        print(f"[higgs] {run.run_id} already completed; nothing to do", flush=True)
+        return EXIT_OK
+    try:
+        return _train(run, cfg, seed)
+    except KeyboardInterrupt:
+        run.finish("interrupted", reason="aborted by a second Ctrl-C; resumes from the previous checkpoint")
+        print("[higgs] aborted; rerun the same command to resume from the previous checkpoint", flush=True)
+        return EXIT_INTERRUPTED
+    except Exception as exc:
+        run.finish("failed", reason=f"{type(exc).__name__}: {exc}")
+        raise
+
+
+if __name__ == "__main__":
+    sys.exit(main())

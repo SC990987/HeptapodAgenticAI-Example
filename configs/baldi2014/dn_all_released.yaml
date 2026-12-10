@@ -1,0 +1,11 @@
+# Same network and optimizer as dn_all, with the stopping rule of the authors' released
+# script: Or(MonitorBased(valid_objective, prop_decrease=1e-5, N=10), EpochCounter(200)),
+# i.e. at most 200 epochs, early stopping allowed from the start. The paper's text instead
+# says training ran until momentum saturated (epoch 200) and lasted 200-1000 epochs.
+extends: dn_all.yaml
+experiment:
+  name: baldi2014-dn-all-released
+train:
+  max_epochs: 200
+  early_stopping:
+    min_epochs: 0

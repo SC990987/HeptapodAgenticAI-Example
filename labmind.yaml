@@ -1,0 +1,10 @@
+name: higgs
+description: "HIGGS signal/background classification: reproduce, then beat, Baldi, Sadowski & Whiteson (2014), arXiv:1402.4735"
+# How a queue launches one run; {python} is the interpreter running labmind.
+train_command: "{python} -m higgs.train --config {config} --seed {seed} {overrides}"
+primary_metric: auc        # validation AUC drives selection; test AUC only via higgs.evaluate
+primary_split: val
+metric_mode: max
+key_params: [data.features, data.train_limit, model.widths, model.activation, optim.name, optim.lr,
+             optim.l2_coeff, train.batch_size, train.max_epochs, train.early_stopping.min_epochs]
+global_memory: true

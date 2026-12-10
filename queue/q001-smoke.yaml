@@ -1,0 +1,7 @@
+name: q001-smoke
+description: "End-to-end check on 50k rows: data, model, logging, checkpoints, evaluation (under a minute)"
+created_by: agent
+estimated_hours: 0.02
+runs:
+  - config: configs/smoke.yaml
+    seeds: [1]

@@ -1,0 +1,16 @@
+# The network and optimizer of dn_all, trained for exactly 200 epochs: the cap of the authors'
+# released script (EpochCounter(200)) and the minimum stated in the paper's text. Early stopping
+# is deferred to epoch 200, but if the released rule, MonitorBased(valid_objective,
+# prop_decrease=1e-5, N=10), would have stopped earlier, train.py records that epoch
+# (summary.es_trigger) and keeps its weights (checkpoints/es_trigger.pt). One run therefore gives
+#   - the released-script result: --checkpoint es_trigger if it triggered, else final;
+#   - the 200-epoch result: --checkpoint final;
+# and summary.stop_reason says whether the paper-text rule would have continued past 200 epochs
+# (max_epochs = the objective was still improving; early_stopping = it would also stop here).
+extends: dn_all.yaml
+experiment:
+  name: baldi2014-dn-all-200
+train:
+  max_epochs: 200
+  early_stopping:
+    min_epochs: 200

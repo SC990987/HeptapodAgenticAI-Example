@@ -1,0 +1,9 @@
+# Table 1 shallow network (NN) on the 21 low-level features
+extends: ../base.yaml
+experiment:
+  name: baldi2014-nn-low
+benchmark: higgs_baldi2014:nn_low
+data:
+  features: low
+model:
+  widths: [300]

@@ -1,0 +1,9 @@
+name: q002-calibrate
+description: "3 epochs of the paper's DN on the full 10M training rows: measures seconds per epoch on this machine for planning"
+created_by: agent
+estimated_hours: 0.1
+runs:
+  - config: configs/baldi2014/dn_all_released.yaml
+    seeds: [1]
+    overrides: [experiment.name=calibrate, train.max_epochs=3]
+    note: "cost measurement only (max_epochs=3 changes the run id; not a reproduction)"

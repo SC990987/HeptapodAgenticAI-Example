@@ -1,0 +1,8 @@
+name: q003-reproduce-dn-all
+description: "Reproduce Table 1 DN/complete (0.885 +- 0.002): 200 epochs per seed, recording where the released script's early stopping would have stopped, 2 seeds"
+created_by: agent
+estimated_hours: 5.6
+runs:
+  - config: configs/baldi2014/dn_all_200.yaml
+    seeds: [1, 2]
+    note: "200 epochs x 50 s/epoch = 2.8 h per seed on an M5 (measured by q002). Answers both stopping rules (see the config). Test evaluation only after both seeds finish."

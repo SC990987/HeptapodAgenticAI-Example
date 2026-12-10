@@ -1,0 +1,22 @@
+id: higgs_baldi2014_significance
+title: "Baldi et al. 2014: expected discovery significance (Gaussian sigma) for 100 signal and 1000 +- 50 background events"
+source: "arXiv:1402.4735v2, Table 1 (tab:auc), lower block"
+metric: discovery_z
+split: test
+higher_is_better: true
+protocol: >
+  "the expected significance of a discovery (in units of Gaussian sigma) for 100 signal events and
+  1000 +- 50 background events" (Table 1 caption). The formula and the choice of threshold are not
+  stated. Ours (eval/<split>.json "discovery_z"): Asimov significance with a 5% relative background
+  uncertainty (Cowan et al., arXiv:1007.1727) at the best threshold keeping >= 100 simulated background
+  events. NOT comparable yet: on the calibration run (val AUC 0.837) ours gives 4.86 sigma, above the
+  paper's 3.7 sigma for NN (AUC 0.816) and close to its 5.0 sigma for DN (0.885), so the paper's definition is
+  stricter. Simple variants (absolute +-50, no uncertainty, s/sqrt(b + db^2)) do not reproduce both points.
+  Reconstruct the definition (e.g. from reproduced NN and DN score sets) before comparing.
+entries:
+  - {key: dn_all,  value: 5.0, where: "Table 1, DN complete"}
+  - {key: dn_low,  value: 4.9, where: "Table 1, DN low-level"}
+  - {key: dn_high, value: 3.6, where: "Table 1, DN high-level"}
+  - {key: nn_all,  value: 3.7, where: "Table 1, NN complete"}
+  - {key: nn_low,  value: 2.5, where: "Table 1, NN low-level"}
+  - {key: nn_high, value: 3.1, where: "Table 1, NN high-level"}

@@ -1,0 +1,26 @@
+# A starting point for "beat the paper" work, not a result: a wider MLP with SiLU, AdamW,
+# large batches (much faster per epoch on Apple GPUs than batch 100) and a cosine schedule.
+extends: ../base.yaml
+experiment:
+  name: modern-mlp-adamw
+benchmark: higgs_baldi2014:dn6_all
+model:
+  widths: [512, 512, 512, 512, 512]
+  activation: silu
+  init: torch
+optim:
+  name: adamw
+  lr: 2.0e-3
+  l2_coeff: 0.0
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+schedule:
+  lr: {kind: cosine, warmup_epochs: 1, min_lr: 1.0e-5}
+  momentum: {kind: constant}
+train:
+  batch_size: 1024
+  max_epochs: 40
+  early_stopping:
+    monitor: val_loss
+    min_epochs: 40               # run the full cosine schedule
+  select: best

@@ -1,0 +1,107 @@
+"""Score a finished run on a split.
+
+    python -m higgs.evaluate <run id | experiment | latest> --split test --reason "<pre-registered reason>"
+
+Writes ``eval/<split>.json`` (AUC with DeLong CI, accuracy, log loss, signal
+efficiencies, discovery significance) and ``eval/<split>_scores.npz`` in the run
+directory, so paired tests and ensembles need no re-inference. Test-split
+evaluations require ``--reason`` and are appended to the project's test ledger
+(``labmind test-ledger``). Select models on validation results only.
+
+``--checkpoint final`` (default, as the paper evaluated its final models) uses
+the weights at the end of training; ``best`` the epoch with the best val AUC;
+``es_trigger`` the epoch where early stopping would have stopped training had
+``train.early_stopping.min_epochs`` not deferred it (only when that happened).
+Non-final checkpoints write ``eval/<split>@<checkpoint>.json`` and
+``..._scores.npz`` (address them as ``--split test@best`` in ``labmind delong``
+and ``labmind ensemble``), so they never overwrite the final model's results.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from labmind.config import load_yaml
+from labmind.project import find_project
+from labmind.tracking.ledger import count_accesses, record_access
+from labmind.tracking.runs import load_run, select_runs
+from labmind.util import read_json, utcnow_iso, write_json
+
+
+CHECKPOINT_FILES = {"final": "last", "best": "best", "es_trigger": "es_trigger"}
+
+
+def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "final", reason: str | None = None,
+                 device: str = "auto") -> dict[str, Any]:
+    import torch
+
+    from higgs.data import load_split
+    from higgs.model import build_model
+    from higgs.train import evaluation_record, pick_device, predict
+
+    run_dir = Path(run_dir)
+    rec = load_run(run_dir, with_metrics=False)
+    if split == "test" and not (reason and reason.strip()):
+        raise ValueError("test-set evaluations need --reason (what was pre-registered, why now)")
+    if rec.state != "completed":
+        raise ValueError(f"{rec.run_id} is {rec.state}; evaluate completed runs")
+    if checkpoint not in CHECKPOINT_FILES:
+        raise ValueError(f"unknown checkpoint {checkpoint!r}; use one of {sorted(CHECKPOINT_FILES)}")
+    ckpt_path = run_dir / "checkpoints" / f"{CHECKPOINT_FILES[checkpoint]}.pt"
+    if not ckpt_path.is_file():
+        hint = " (early stopping never triggered before min_epochs)" if checkpoint == "es_trigger" else ""
+        raise ValueError(f"{rec.run_id} has no {checkpoint} checkpoint{hint}")
+    cfg = load_yaml(run_dir / "config.yaml")
+    dev = pick_device(device)
+    x, y = load_split(cfg["data"], split)
+    model = build_model(x.shape[1], cfg["model"]).to(dev)
+    saved = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    model.load_state_dict(saved["model"])
+    loss, scores = predict(model, torch.from_numpy(x).to(dev), torch.from_numpy(y).to(dev),
+                           int((cfg.get("runtime") or {}).get("eval_batch_size", 65536)))
+    out = evaluation_record(y, scores, loss, cfg)
+    out.update(checkpoint=checkpoint, evaluated_at=utcnow_iso(), split=split,
+               epoch=(read_json(run_dir / "summary.json", {}) or {}).get("epochs_completed")
+               if checkpoint == "final" else saved.get("epoch"))
+    stem = split if checkpoint == "final" else f"{split}@{checkpoint}"
+    (run_dir / "eval").mkdir(exist_ok=True)
+    write_json(run_dir / "eval" / f"{stem}.json", out)
+    np.savez_compressed(run_dir / "eval" / f"{stem}_scores.npz", y=y.astype(np.uint8), score=scores.astype(np.float32))
+    if split == "test":
+        project = find_project(run_dir)
+        before = count_accesses(project, rec.run_id)
+        total = record_access(project, rec.run_id, "test", reason.strip(),
+                              {"auc": out["auc"], "discovery_z": out["discovery_z"]}, checkpoint)
+        out["test_accesses"] = {"this_run_before": before, "project_total": total}
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m higgs.evaluate")
+    ap.add_argument("runs", nargs="+", help="run ids, experiment names, hash prefixes or latest[:N]")
+    ap.add_argument("--split", default="test", choices=["train", "val", "test"])
+    ap.add_argument("--checkpoint", default="final", choices=sorted(CHECKPOINT_FILES))
+    ap.add_argument("--reason", help="required for --split test")
+    ap.add_argument("--device", default="auto")
+    args = ap.parse_args(argv)
+    project = find_project()
+    for path in select_runs(project.runs_dir, args.runs):
+        res = evaluate_run(path, args.split, args.checkpoint, args.reason, args.device)
+        z = res.get("discovery_z")
+        z_txt = f"{z:.2f}" if z is not None and np.isfinite(z) else "n/a"
+        line = (f"{project.rel(path)} [{args.split}, {args.checkpoint}]: AUC {res['auc']:.5f} "
+                f"± {res['auc_se']:.5f}, accuracy {res['accuracy']:.4f}, discovery Z {z_txt}")
+        if "test_accesses" in res:
+            ta = res["test_accesses"]
+            line += f" | test accesses: this run {ta['this_run_before'] + 1}, project {ta['project_total']}"
+        print(line, flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

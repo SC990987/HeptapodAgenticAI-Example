@@ -1,0 +1,9 @@
+# Table 1 shallow network (NN) on the 7 high-level features
+extends: ../base.yaml
+experiment:
+  name: baldi2014-nn-high
+benchmark: higgs_baldi2014:nn_high
+data:
+  features: high
+model:
+  widths: [300]

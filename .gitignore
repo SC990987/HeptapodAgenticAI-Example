@@ -1,0 +1,26 @@
+# Large, regenerable artifacts. Provenance stays in git: `python -m higgs.data prepare`
+# rebuilds data/processed/ (the source checksum is in TASK.md and in the manifest), and
+# run records are kept in memory/experiments/runs.jsonl (`labmind memory sync-runs`).
+data/
+runs/
+literature_src/
+*.pt
+*.ckpt
+
+# Derived memory index (rebuilt from the markdown files by `labmind memory reindex`)
+memory/.index/
+
+# Python
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/

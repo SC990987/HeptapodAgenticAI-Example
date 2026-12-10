@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "higgs-labmind-example"
+version = "0.1.0"
+description = "HIGGS signal/background classification (Baldi, Sadowski, Whiteson 2014) as a labmind project."
+readme = "README.md"
+requires-python = ">=3.10"
+# labmind is deliberately not listed: install it first, from PyPI or from a local
+# checkout if you are changing labmind too (see README).
+dependencies = ["numpy>=1.24", "pyyaml>=6.0", "torch>=2.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+fast-prepare = ["pandas>=2.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

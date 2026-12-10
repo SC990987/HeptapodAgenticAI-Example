@@ -1,0 +1,34 @@
+id: higgs_baldi2014
+title: "Baldi, Sadowski, Whiteson, Searching for Exotic Particles in High-Energy Physics with Deep Learning (Nature Communications 5, 4308, 2014)"
+source: "arXiv:1402.4735v2 (source.tex); paper card: memory/literature/papers/arxiv-1402.4735.md"
+metric: auc
+split: test                  # 500,000 test events, rows [10.5M, 11M) of HIGGS.csv
+higher_is_better: true
+protocol: >
+  Splits: first 10,000,000 rows train, next 500,000 validation, next 500,000 test (authors' physics.py).
+  Features: low = 21 raw, high = 7 derived, complete = 28. Data used as provided (pre-scaled).
+  Networks: tanh, init N(0, 0.1) / N(0, 0.05) / N(0, 0.001), batch 100, SGD lr 0.05 decayed by 1.0000002 per
+  batch to a floor of 1e-6, momentum 0.9 -> 0.99 linearly over 200 epochs, L2 coefficient 1e-5,
+  early stopping on validation error (factor 1e-5 over 10 epochs). Final models evaluated.
+  "Each neural network was trained five times with different random initializations" (Table 1 caption).
+entries:
+  # ---- Table 1 (tab:auc): mean AUC over 5 initializations, standard deviation in parentheses
+  - {key: dn_all,  value: 0.885, std: 0.002, n: 5, where: "Table 1 (tab:auc), DN complete", note: "4 hidden x 300 tanh (279,901 parameters)"}
+  - {key: dn_low,  value: 0.880, std: 0.001, n: 5, where: "Table 1 (tab:auc), DN low-level"}
+  - {key: dn_high, value: 0.800, std: 0.001, n: 5, where: "Table 1 (tab:auc), DN high-level", note: "std reported as <0.001; 0.001 used as a conservative upper bound"}
+  - {key: nn_all,  value: 0.816, std: 0.004, n: 5, where: "Table 1 (tab:auc), NN complete", note: "1 hidden x 300"}
+  - {key: nn_low,  value: 0.733, std: 0.007, n: 5, where: "Table 1 (tab:auc), NN low-level"}
+  - {key: nn_high, value: 0.777, std: 0.001, n: 5, where: "Table 1 (tab:auc), NN high-level"}
+  - {key: bdt_all,  value: 0.81, std: 0.01, n: null, where: "Table 1 (tab:auc), BDT complete", note: "TMVA boosted decision trees; number of runs not stated"}
+  - {key: bdt_low,  value: 0.73, std: 0.01, n: null, where: "Table 1 (tab:auc), BDT low-level"}
+  - {key: bdt_high, value: 0.78, std: 0.01, n: null, where: "Table 1 (tab:auc), BDT high-level"}
+  # ---- Supplementary Table 3 (tab:auc_higgs_layers): single values, no spread or run count given.
+  # "DN k layers" = k-1 hidden layers of 300 (the 5-layer row equals Table 1's DN).
+  - {key: dn6_all,  value: 0.893, where: "Suppl. Table 3 (tab:auc_higgs_layers), DN 6 layers, complete", note: "5 hidden x 300 (370,201 parameters); the best number in the paper"}
+  - {key: dn6_low,  value: 0.888, where: "Suppl. Table 3, DN 6 layers, low-level"}
+  - {key: dn6_high, value: 0.799, where: "Suppl. Table 3, DN 6 layers, high-level"}
+  - {key: dn4_all,  value: 0.872, where: "Suppl. Table 3, DN 4 layers, complete", note: "3 hidden x 300"}
+  - {key: dn3_all,  value: 0.850, where: "Suppl. Table 3, DN 3 layers, complete", note: "2 hidden x 300"}
+  - {key: nn1000_all,  value: 0.841, where: "Suppl. Table 3, NN 1000-hidden, complete", note: "30,001 parameters"}
+  - {key: nn2000_all,  value: 0.842, where: "Suppl. Table 3, NN 2000-hidden, complete"}
+  - {key: nn10000_all, value: 0.841, where: "Suppl. Table 3, NN 10000-hidden, complete", note: "300,001 parameters"}
