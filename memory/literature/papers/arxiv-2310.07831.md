@@ -120,12 +120,15 @@ Nothing on HIGGS; nothing to add to benchmarks.
 - **Mechanism support for I001.** Our protocol stops at epoch 200, while the effective step is still 0.092 (I001,
   Diagnosis). The paper's theory and its Flat-versus-Linear results say that the last iterate of an un-annealed run
   is not the best model. The published runs, which trained about 1000 epochs (1402.4735 card, Ambiguities 2), had
-  annealed to the 1e-6 learning-rate floor.
+  annealed to the 1e-6 learning-rate floor. Result, E002 (2026-12-11, validation, 2 seeds): annealing through the
+  protocol's own schedule raised val AUC by +0.0176 / +0.0189 over the epoch-200 iterate; HIGGS is not a DLRM-like
+  null case.
 - **Budgeted alternative to the 1000-epoch run.** If the published length is too costly, the schedule this theory
   recommends for a fixed horizon is a decay to zero at the chosen end. From the epoch-200 state, decay the
   learning rate linearly to zero over K epochs; at 50 s per epoch, K = 50 costs 0.7 h per seed. This is the same
   probe as the cooldown on the 2405.18392 card. It departs from the published schedule, so it diagnoses the cause
-  but is not a reproduction.
+  but is not a reproduction. Still untested after E002; it is the arm that would separate the step's fall from the
+  extra epochs (I001 rigor review, 2026-12-11).
 - **Expect a problem-dependent gain.** DLRM shows no gain from annealing (Table `tab:classical`), so a null result
   on HIGGS would not contradict this paper.
 

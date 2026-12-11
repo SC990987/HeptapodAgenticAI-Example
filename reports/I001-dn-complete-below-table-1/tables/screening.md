@@ -3,4 +3,5 @@ Screening. Mean ± sample standard deviation over seeds of each run's best val_a
 
 | Configuration | Experiment | Runs | val_auc | Δ vs. baseline | test_auc | Epochs | Time per run |
 | :-- | :-- | :-- | --: | --: | --: | --: | --: |
-| E001 | Reproduce Table 1 DN complete at 200 epochs and… | 2 completed | 0.8673 ± 0.0016 | – | 0.8654 ± 0.0029 (n = 2) | 200 | 2h45m |
+| E001 (baseline) | Reproduce Table 1 DN complete at 200 epochs and… | 2 completed | 0.8673 ± 0.0016 | – | 0.8654 ± 0.0029 (n = 2) | 200 | 2h45m |
+| E002 | Train the paper-protocol DN to the published le… | 2 completed | 0.8832 ± 0.0035 | +0.0159 (p = 0.061) | – | 885–893 | 13h49m |

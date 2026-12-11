@@ -3,10 +3,12 @@ type: technique
 id: annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate
 title: Annealing or iterate averaging for a noisy final SGD iterate
 tags: [learning-rate-schedule, annealing, weight-averaging, swa, ema, sgd-noise]
-sources: [arxiv:2405.18392, arxiv:2310.07831, arxiv:1711.00489, arxiv:1704.04289, arxiv:1803.05407, arxiv:2411.18704, arxiv:1610.03774, arxiv:1708.02182, arxiv:1402.4735]
-status: untested
-evidence: []
-updated: '2026-12-10'
+sources: ['arxiv:2405.18392', 'arxiv:2310.07831', 'arxiv:1711.00489', 'arxiv:1704.04289',
+  'arxiv:1803.05407', 'arxiv:2411.18704', 'arxiv:1610.03774', 'arxiv:1708.02182',
+  'arxiv:1402.4735']
+status: helps
+evidence: [E002-train-the-paper-protocol-dn-to-the-publi]
+updated: '2026-12-11'
 ---
 
 ## What it is
@@ -69,3 +71,14 @@ What the comparisons have in common:
 - I001 (Diagnosis): averaging the best and final checkpoints of the two 200-epoch runs gave val AUC +0.0020 and
   +0.0025 over the better endpoint. The best checkpoint was selected on the same validation set. This is a probe,
   not a test of the technique, so the status stays `untested`.
+- E002 (2026-12-11; I001; run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, validation only, 2 seeds):
+  annealing helps. Continuing the same seeds from epoch 200 through the protocol's own anneal (effective step
+  0.092 to its 1e-4 floor at epoch 541) to the authors' 2014 stop at epochs 893 / 885 raised val AUC by +0.0176 /
+  +0.0189 (paired DeLong z 76 / 79; mean 0.8650 → 0.8832). Half the gain came by epochs 270 / 265, 99% by about
+  epoch 550; the ~350 epochs at the floor added +0.0002.
+- E002, averaging: a 1-epoch weight EMA was +0.0062 / +0.0070 above the live weights at epochs 201-205 (step
+  0.086-0.092), about a third of the anneal's gain; the gap fell as the step annealed and stayed flat at
+  +0.00005 at the floor, and at the stop the 1-, 5- and 20-epoch EMAs add +0.00004-0.00005. On this tanh MLP,
+  annealing (+0.018) beat averaging at the start of the anneal (+0.006-0.007), as in arxiv:2405.18392's
+  comparison; once annealed, averaging adds nothing. No constant-step or cooldown arm was run, so whether the
+  extra epochs also contributed is not separated (rigor review 2026-12-11).

@@ -99,7 +99,9 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   \cdot 10^5)$ for k epochs of 100,000 updates) while continuing the paper's schedule past epoch 200; evaluate the
   EMAs on validation every epoch. Cost: negligible compute, one extra copy of 279,901 parameters per EMA. It shows
   at every epoch how much of the remaining gap is iterate noise, and it is a candidate final model if it beats the
-  annealed iterate.
+  annealed iterate. Result, E002 (2026-12-11, validation, 2 seeds): the 1-epoch EMA was +0.0062 / +0.0070 above
+  the live weights at epochs 201-205 and +0.00005 at the lr floor; at the 2014-rule stop the 1-, 5- and 20-epoch
+  EMAs add +0.00004-0.00005 over the annealed iterate, so they are not a candidate final model.
 
 ## Citation
 

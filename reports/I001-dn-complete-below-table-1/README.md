@@ -1,11 +1,11 @@
 # Paper-protocol DN/complete is 0.020 test AUC below Table 1 (0.865 vs 0.885) after 200 epochs
 
 <!-- labmind:begin facts -->
-This report documents issue [I001-dn-complete-below-table-1](../../memory/issues/I001-dn-complete-below-table-1.md), which has status investigating and severity high. The study is at step 3 of 6 of the fix workflow (fix experiments). Steps 1 and 2 are done (problem and evidence; fixes from the literature), and steps 4 to 6 remain (best fix and memory update; final model; final report).
+This report documents issue [I001-dn-complete-below-table-1](../../memory/issues/I001-dn-complete-below-table-1.md), which has status mitigated and severity high. The study is at step 5 of 6 of the fix workflow (final model). Steps 1 to 4 are done (problem and evidence; fixes from the literature; fix experiments; best fix and memory update), and step 6 remains (final report).
 
-The problem is measured by `val_auc` (higher is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E002](../../memory/experiments/E002-train-the-paper-protocol-dn-to-the-publi.md) (screening, queued) and [E001](../../memory/experiments/E001-reproduce-table-1-dn-complete-under-both.md) (completed). The runs in this report have been evaluated on the test set 4 times.
+The problem is measured by `val_auc` (higher is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E002](../../memory/experiments/E002-train-the-paper-protocol-dn-to-the-publi.md) (screening, completed), [E003](../../memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) (final, queued), and [E001](../../memory/experiments/E001-reproduce-table-1-dn-complete-under-both.md) (completed). The runs in this report have been evaluated on the test set 4 times.
 
-The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I001-dn-complete-below-table-1` (labmind 0.2.0, 2026-12-10); the rest of the text is kept when they are refreshed.
+The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I001-dn-complete-below-table-1` (labmind 0.2.0, 2026-12-11); the rest of the text is kept when they are refreshed.
 <!-- labmind:end facts -->
 
 ## Summary
@@ -171,7 +171,8 @@ single networks.
 <!-- labmind:begin experiments -->
 | Experiment | Title | Stage | Status | Result | Runs | Queue | Hypothesis |
 | :-- | :-- | :-- | :-- | :-- | --: | :-- | :-- |
-| [E002](../../memory/experiments/E002-train-the-paper-protocol-dn-to-the-publi.md) | Train the paper-protocol DN to the published length (author… | screening | queued | pending | 0 runs | `queue/q004-i001-published-length.yaml` | Continuing each E001 run from epoch 200 under the authors' 2013-2014 pylearn2 stopping rule (stop on the 200th MonitorBased stop signal on valid_objective, cap 1000 epochs) raises the 2-seed mean val AUC at the stopping… |
+| [E002](../../memory/experiments/E002-train-the-paper-protocol-dn-to-the-publi.md) | Train the paper-protocol DN to the published length (author… | screening | completed | supported | 2 runs | `queue/q004-i001-published-length.yaml` | Continuing each E001 run from epoch 200 under the authors' 2013-2014 pylearn2 stopping rule (stop on the 200th MonitorBased stop signal on valid_objective, cap 1000 epochs) raises the 2-seed mean val AUC at the stopping… |
+| [E003](../../memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) | Final model: paper-protocol DN trained to the published len… | final | queued | pending | 0 runs | `queue/q005-i001-final-model.yaml` | The paper-protocol DN/complete trained to the published length under the authors' 2014 pylearn2 stopping rule reproduces Table 1: the 5-seed mean test AUC at the protocol checkpoint lies within 0.004 of 0.885 |
 | [E001](../../memory/experiments/E001-reproduce-table-1-dn-complete-under-both.md) (baseline) | Reproduce Table 1 DN complete at 200 epochs and at the firs… | – | completed | inconclusive | 2 runs | `queue/q003-reproduce-dn-all.yaml` | Our paper-protocol implementation reproduces Table 1 DN/complete (test AUC 0.885 +- 0.002) under at least one of the two stopping rules |
 
 Each decision rule is written in the experiment record (linked above), before the runs.
@@ -218,32 +219,200 @@ to 800 more epochs (2.4 to 11.2 h) and seed 2 needs 158 to 800 (2.2 to 11.2 h); 
 
 ## 4. Results
 <!-- labmind:begin results -->
+The results are grouped by stage (screening and final model). Each part compares that stage's configurations with its baseline.
+
 ### Screening
 
-E001 (Reproduce Table 1 DN complete at 200 epochs and at the first early-stopping tri…; 2 completed) reaches a best `val_auc` of 0.8673 ± 0.0016 over 2 seeds; its pre-registered test evaluation gives `test_auc` 0.8654 ± 0.0029. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+The baseline is E001 (Reproduce Table 1 DN complete at 200 epochs and at the first early-stopping tri…). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds. `test_auc` comes from the pre-registered evaluations recorded in the test ledger.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | test_auc | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: |
+| E001 (baseline) | Reproduce Table 1 DN complete at 200 epochs and… | 2 completed | 0.8673 ± 0.0016 | – | 0.8654 ± 0.0029 (n = 2) | 200 | 2h45m |
+| E002 | Train the paper-protocol DN to the published le… | 2 completed | 0.8832 ± 0.0035 | +0.0159 (p = 0.061) | – | 885–893 | 13h49m |
+
+E002 differs from the baseline E001 in `train.max_epochs` (`1000` instead of `200`), `train.early_stopping.min_epochs` (`0` instead of `200`), `train.early_stopping.rule` (`pylearn2_2014` instead of `None`), `train.early_stopping.max_stop_signals` (`200` instead of `None`), `train.init_from` (`runs/baldi2014-dn-all-200/e5ba49205…` instead of `None`), `train.ema_windows_epochs` (`[1, 5, 20]` instead of `None`), and `train.ema_every_steps` (`16` instead of `None`).
 
 ![Screening: val_auc by epoch](figures/screening-auc-curves.png)
 
-Screening: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/screening-auc-curves.pdf)
+Screening: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist); lighter segments are epochs that not every seed reached. [PDF](figures/screening-auc-curves.pdf)
 
-These numbers are also available as [CSV](tables/screening.csv), [Markdown](tables/screening.md) and [LaTeX](tables/screening.tex).
+![Screening: comparison of configurations](figures/screening-comparison.png)
+
+Screening: `val_auc` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/screening-comparison.pdf)
+
+The table is also available as [CSV](tables/screening.csv), [Markdown](tables/screening.md) and [LaTeX](tables/screening.tex).
+
+### Final model
+
+E002 (Train the paper-protocol DN to the published length (authors' 2014 stopping rul…; 2 completed) reaches a best `val_auc` of 0.8832 ± 0.0035 over 2 seeds. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+
+![Final model: val_auc by epoch](figures/final-auc-curves.png)
+
+Final model: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist); lighter segments are epochs that not every seed reached. [PDF](figures/final-auc-curves.pdf)
+
+These numbers are also available as [CSV](tables/final.csv), [Markdown](tables/final.md) and [LaTeX](tables/final.tex).
 <!-- labmind:end results -->
 
-<!-- What the numbers show, rule by rule, and the rigor review's verdict with its caveats. Delete this comment
-when done. -->
+Both continuations stopped by the authors' 2014 rule, on their 200th stop signal, at epochs 893 (seed 1) and 885
+(seed 2); the 1000-epoch cap was not reached. The generated table above ranks each configuration by its
+validation-selected best epoch, which for the control is epoch 181 or 195 (mean 0.8673), not the protocol
+checkpoint at epoch 200, and its Welch line (+0.0159, p = 0.061) compares those selected epochs without pairing.
+The pre-registered comparison uses the final weights of both arms, paired by seed (Table 3).
+
+Table 3. Validation AUC at the protocol checkpoint (final weights), E002 against its control. Intervals are 95%
+DeLong intervals; gains are paired DeLong differences against the same seed's epoch-200 checkpoint.
+
+| seed | control: epoch 200 (E001) | E002: stop epoch | E002: val AUC | paired gain |
+| :-- | --: | --: | :-- | :-- |
+| 1 | 0.8631 | 893 | 0.8807 [0.8798, 0.8816] | +0.0176 ± 0.0002 (z = 76) |
+| 2 | 0.8669 | 885 | 0.8857 [0.8848, 0.8866] | +0.0189 ± 0.0002 (z = 79) |
+| mean ± SD | 0.8650 ± 0.0027 | | 0.8832 ± 0.0035 | +0.0182 ± 0.0009 |
+
+By E002's pre-registered rule (two-seed mean validation AUC of at least 0.881 at the protocol checkpoint), the
+outcome is "reproduced on validation", which is the criterion for going to the final model and not a
+reproduction of Table 1. The mean of 0.8832 meets the threshold by its point estimate only: seed 1 alone (0.8807)
+falls below it, and two seeds cannot place the mean above 0.881 (one-sample t = 0.89, one-sided p = 0.27). The
+gain itself is large and consistent: continuing the same runs from epoch 200 under the 2014 rule raised
+validation AUC by +0.0176 and +0.0189 over the same seeds' epoch-200 checkpoints, a mean of +0.0182 with an SD of
+0.0009 (paired t = 29.2, df = 1, p = 0.022; 95% CI +0.0103 to +0.0262), at 4.4 times the epochs. It is 3.4 times
+the 0.0054 that separated "partial" from "no effect". On validation the two-seed mean lies 0.0018 below the
+published test AUC of 0.885 ± 0.002 (SD over five initializations). That is a proxy, not evidence of a match: it
+compares validation with test and two seeds with five, and the difference is smaller than its own uncertainty of
+about 0.003 (Welch df = 1.27, p = 0.61). In E001 the test AUC exceeded the validation AUC by 0.0003 to 0.0006 at
+epochs 67 to 200. Whether the test AUC matches Table 1 is for the final model's pre-registered evaluation
+(section 5).
+
+![Validation AUC, effective step, EMA minus live weights and loss gap over the continuation](figures/e002-annealing-curves.png)
+
+Figure 4. The anneal, runs `baldi2014-dn-all-published/21642f2c1e-s1` and `-s2` joined to their E001 epochs
+1–200. (a) Validation AUC of the live weights per epoch, with the first MonitorBased trigger (triangles), the
+epoch where pylearn2 from April 2015 on would stop (squares) and the 2014-rule stop (circles); the dashed line is
+E002's threshold. (b) Effective step lr/(1 − μ), with the learning rate at its 10⁻⁶ floor from epoch 541.
+(c) Validation AUC of the 1- and 20-epoch weight EMAs minus that of the live weights, log scale. (d) Validation
+loss minus the running training loss of the same epoch. Validation data only.
+[PDF](figures/e002-annealing-curves.pdf)
+
+The gain tracked the step's decline (Figure 4a, b). Half of it came by epochs 270 and 265, 90% by epochs 382 and
+384, and 99% by epochs 547 and 558, when the learning rate reached its floor; the 352 and 344 epochs spent at the
+floor added only +0.0002. By epoch 300 the gain was already +0.0122 and +0.0135, two to five times the noise-only
+extrapolations of section 1 (+0.004 to +0.010), which modelled the step falling at fixed training time and were
+registered as not bounding it. Part of the epoch-200 shortfall was iterate noise: a 1-epoch weight EMA was
++0.0062 and +0.0070 above the live weights at epochs 201–205, about a third of the eventual gain, and the gap fell
+as the step annealed (+0.0010 and +0.0012 at epochs 351–400) and stayed flat at about +0.00005 once the step
+stopped falling (Figure 4c). The rest needed the step itself to fall. Over epochs 201–541 the step shrinks by a
+constant factor per epoch, so the decay of the EMA gap cannot separate a dependence on the step from one on
+time; the plateau of both the gap and the AUC at the floor is what ties them to the step, and E002 has no
+constant-step or cooldown arm that would decide whether the extra epochs also contributed. The models did not
+overfit: at fixed weights over the whole training split the gap between validation and training loss grew from
+0.0013 and 0.0021 at epoch 200 to 0.0049 and 0.0068 at the stop, while the validation loss fell by 0.028 and
+0.032 and reached its minimum at epochs 871 and 875. Figure 4d shows the same widening against the running
+training loss.
+
+![Cumulative stop signals and the difference between seeds](figures/e002-stopping-and-seed-spread.png)
+
+Figure 5. (a) Cumulative MonitorBased stop signals, replayed from epoch 1 on the logged validation objective; the
+2014 rule stops on the 200th. (b) Validation AUC of seed 2 minus seed 1 per epoch (line) and at the 25-epoch
+snapshots and the stop (paired DeLong, 95% intervals). [PDF](figures/e002-stopping-and-seed-spread.pdf)
+
+The stopping epoch is set by noise at the floor, not by convergence (Figure 5a). While the step annealed, the
+validation objective set a new best every four to five epochs, and epochs 201–541 added only 22 and 29 stop
+signals. At the floor the objective drifts down by 1.3 × 10⁻⁵ per 10 epochs with an epoch-to-epoch scatter of
+6.2 × 10⁻⁵ and 6.7 × 10⁻⁵ (SD), against a new-best threshold of 4.4 × 10⁻⁶; new bests then come only from dips
+in the scatter, and the remaining 148 and 129 signals accrued at 0.42 and 0.38 per epoch. Under the pylearn2 of
+April 2015 and later, the released script would have stopped at epochs 345 and 339 with a mean validation AUC of 0.8797;
+the further epochs of the 2014 rule added +0.0032 and +0.0039. The difference between the seeds (Figure 5b) grew
+from +0.0038 at epoch 200 to +0.0050 ± 0.0002 at the stop and held between +0.0047 and +0.0053 at every snapshot
+from epoch 300 on, in both EMAs as well: it is a stable difference between two solutions, not a fluctuation of
+the final iterate. Against the published SD of 0.002, our two-seed SD of 0.0035 is not distinguishable (F(1, 4)
+one-sided p = 0.15; 95% CI of our SD 0.0016 to 0.11).
+
+![AUC within deciles of m_wwbb and per-decile gains for 13 inputs](figures/e002-error-by-region.png)
+
+Figure 6. Where the gain came from, on validation data. (a) AUC within deciles of m_wwbb at epoch 200 (open
+markers, dashed) and at the 2014-rule stop (filled markers). (b) AUC gain from epoch 200 to the stop within each
+decile of the 13 continuous inputs, one dot per seed and decile; dashed lines mark the whole-split gains.
+[PDF](figures/e002-error-by-region.pdf)
+
+![Signal-efficiency gain by background efficiency and calibration](figures/e002-score-region-and-calibration.png)
+
+Figure 7. (a) Gain in signal efficiency from epoch 200 to the stop at each background efficiency. (b)
+Calibration: predicted minus observed signal fraction in 20 equal-count bins of the predicted probability, at
+epoch 200 (dashed) and at the stop (solid), with the expected calibration error (ECE). Validation data.
+[PDF](figures/e002-score-region-and-calibration.pdf)
+
+The whole profile moved up (Figure 6). The AUC gain is positive in all 130 deciles of the 13 continuous inputs
+for both seeds (+0.0129 to +0.0257 and +0.0134 to +0.0298; medians +0.0177 and +0.0190, against whole-split gains
+of +0.0176 and +0.0189), and it is larger where the control was weaker (correlation of bin gain with the
+control's bin AUC −0.82 and −0.75). The hardest regions are unchanged: the lowest deciles of m_wwbb (0.809 and
+0.817), m_wbb (0.811 and 0.819) and m_bb (0.814 and 0.819), and events with no b-tag (0.821 and 0.826). Since
+every reference here comes from our own implementation, the slicing cannot locate a difference from the
+published models. In the score (Figure 7a), 61–64% of the AUC gain lies at background efficiencies of 0.01 to
+0.3; signal efficiency at a background efficiency of 0.01 rose from 0.2345 and 0.2383 to 0.2669 and 0.2793. The
+opposite calibration offsets of epoch 200 disappeared (Figure 7b; ECE 0.0125 and 0.0186 before, 0.0036 and 0.0048
+after), and the two-seed ensemble now gains only +0.0006 over seed 2, against +0.0036 at epoch 200. Both changes
+are consistent with the account above but not specific to it, since any global improvement would produce them.
+
+The rigor review accepted the decision and the gain with caveats: two seeds, below the three the guide asks
+for; the threshold met by the mean's point estimate only; 4.4 times the epochs of E001 (13.8 h per seed with the
+two seeds in parallel, at a sustained 1.37 times the throughput of one process); the comparison with Table 1 a
+validation proxy only. It rejected a first reading of the mechanism ("mostly iterate noise", with the EMA gap's
+slope against the step as evidence); the account above replaces it. It verified the pre-registration (the
+decision rule was committed before the runs started), the equivalence of each continuation with an uninterrupted
+run of its seed (the epoch-200 checkpoint of each continuation equals E001's final checkpoint in weights,
+momentum buffers and random state, and no setting that affects training changed), and that no test data were
+read.
 
 ## 5. Best fix and final model
-<!-- The fix chosen and why; how it was combined with the best configuration so far; the final runs (seeds,
-fidelity); the pre-registered test evaluation and its result; where the final model's checkpoints are. Delete
-this comment when done. -->
+Training to the published length under the authors' 2014 stopping rule is the only fix tested and the only one
+that passed its rule; it is the published protocol rather than a change to it, so the final configuration is
+`configs/baldi2014/dn_all_published.yaml` itself, with no other fix combined. The final experiment, E003, was
+registered on 2026-12-11 before any of its new runs and before any test evaluation of this protocol. It has five
+seeds, as Table 1 has five initializations. Seeds 1 and 2 are E002's runs; seeds 3 to 5 are trained the same way
+(epochs 1–200 with `configs/baldi2014/dn_all_200.yaml`, then the continuation under the 2014 rule), so all five
+share one configuration (`baldi2014-dn-all-published/21642f2c1e-s1` to `-s5`) and one training code path (commit
+74ec760), at full fidelity on the paper's split.
+
+The pre-registered test evaluation scores the final weights of the five runs on the test split once, after all
+five have finished and whatever the validation outcome. The protocol reproduces Table 1 if the five-seed mean
+test AUC lies within 0.004 of 0.885. The comparison is reported with Welch's t, its degrees of freedom, p and the
+95% confidence interval of the difference; "consistent with the published result" requires the tolerance and
+p ≥ 0.05, and "equivalent within ±0.004" requires the 90% confidence interval inside ±0.004. Seeds 3 to 5 alone
+are scored against the same tolerance, since seeds 1 and 2 decided that this experiment would run, and the
+five-seed spread is compared with the published SD by a one-sided F(4, 4) test, as a description. On validation
+the same five runs re-measure the gain of section 4 against each seed's own epoch-200 checkpoint (paired t with
+four degrees of freedom). No EMA, `post2015` or epoch-200 checkpoint is scored on the test split. The test split
+has been read once before for this issue, by E001 on seeds 1 and 2 at epoch 200 and at the first trigger, and
+the protocol changed after that evaluation; the change follows the authors' README and the pylearn2 source, and
+every selection used validation data. The three new seeds need about 37 h one after the other, or about 30 h
+with two in parallel (queue `queue/q005-i001-final-model.yaml`).
 
 ## 6. Discussion and limitations
 <!-- Why the fix works (the mechanism), when it should not be expected to, the largest threat to validity and what
 would remove it, open questions. Delete this comment when done. -->
 
 ## 7. What changed in memory
-<!-- The issue's status, the experiments' verdicts, the lessons and techniques created or updated, and the agenda
-decisions, by id. Delete this comment when done. -->
+After E002 (2026-12-11), the issue I001-dn-complete-below-table-1 moved from `investigating` to `mitigated`: its
+Diagnosis records training length as supported on validation (two seeds), with the effect, the mechanism as the
+rigor review allows it, and the residual of 0.0018 against the published value as a validation proxy; its
+Resolution states that it is resolved only if the final model's five-seed test evaluation lies within 0.004 of
+0.885, and its target now names that five-seed evaluation instead of a two-seed one. Of its candidate fixes,
+training to the published length is marked effective and becomes the protocol
+(`configs/baldi2014/dn_all_published.yaml`); weight averaging is marked tested as a diagnostic, with no value as a
+separate model once the step has annealed; the cooldown is kept as the probe that would separate the step's fall
+from the extra epochs. Experiment E002 is completed with result `supported`, its analysis carrying the review's
+wording.
+
+A new troubleshooting lesson, `reproduction-stopped-before-lr-anneal-falls-short` (supported), records the
+symptom, the misread stopping rule, the fix and the evidence. The lesson
+`late-checkpoint-weight-average-probes-sgd-noise-floor` moved from hypothesis to supported, with its scope narrowed
+to the tested setting. `patience-10-early-stopping-fires-on-validation-noise` and
+`deferred-early-stopping-countdown-stops-at-min-epochs` gained E002's evidence (the criterion also signals on noise
+at the learning-rate floor; a replay of a logged curve bounds only a stop that lies beyond it), and
+`batch-100-sgd-is-overhead-bound-on-apple-m5` records the sustained 1.37-fold throughput of two parallel
+processes. The technique note `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate` moved from untested
+to helps. The paper cards `arxiv:1402.4735`, `arxiv:2310.07831`, `arxiv:2405.18392`, `arxiv:1803.05407` and
+`arxiv:2411.18704` record E002's results under Ideas to test. In the agenda, the current best is now
+`baldi2014-dn-all-published` (validation only), and the next step is the final model of section 5.
 
 ## Reproducibility
 <!-- labmind:begin provenance -->
@@ -255,10 +424,15 @@ Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact con
 | :-- | --: | :-- | --: | --: | :-- | :-- |
 | `baldi2014-dn-all-200/e5ba492053-s1` | 1 | completed | 200 | 2h45m | `b9f1fdf80e` | mps |
 | `baldi2014-dn-all-200/e5ba492053-s2` | 2 | completed | 200 | 2h44m | `b9f1fdf80e` with uncommitted changes | mps |
+| `baldi2014-dn-all-published/21642f2c1e-s1` | 1 | completed | 893 | 13h53m | `74ec760d7b` | mps |
+| `baldi2014-dn-all-published/21642f2c1e-s2` | 2 | completed | 885 | 13h46m | `74ec760d7b` | mps |
 
 ### Configurations
 
-All runs use configuration `e5ba492053`: `configs/baldi2014/dn_all_200.yaml`.
+| Config hash | Config file | Overrides |
+| :-- | :-- | :-- |
+| `e5ba492053` | `configs/baldi2014/dn_all_200.yaml` | none |
+| `21642f2c1e` | `configs/baldi2014/dn_all_published.yaml` | `train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}` |
 
 ### Re-running the experiments
 
@@ -266,12 +440,13 @@ Run ids are functions of config and seed, so in a clone at the recorded commit t
 
 ```
 labmind queue run queue/q004-i001-published-length.yaml
+labmind queue run queue/q005-i001-final-model.yaml
 labmind queue run queue/q003-reproduce-dn-all.yaml
 ```
 
 ### Software and hardware
 
-Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (2 runs). Hardware: Apple M5, Apple GPU (MPS) (2 runs). 1 run started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
+Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (4 runs). Hardware: Apple M5, Apple GPU (MPS) (4 runs). 1 run started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
 
 ### Test-set evaluations
 

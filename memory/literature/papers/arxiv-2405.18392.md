@@ -77,11 +77,14 @@ Comparisons are reported as validation-loss and perplexity curves (Figs. `fig:va
 ## Ideas to test
 - **Continue to the annealed regime (I001's first test).** The paper's own schedule past epoch 200 is a cooldown:
   the effective step falls from 0.092 at epoch 200 to 0.034 at 250, 0.012 at 300 and 0.0017 at 400 (I001,
-  Diagnosis). This paper suggests the decay phase, not averaging alone, gives the full gain.
+  Diagnosis). This paper suggests the decay phase, not averaging alone, gives the full gain. Result, E002
+  (2026-12-11, validation, 2 seeds): +0.0176 / +0.0189 val AUC from the anneal, against +0.0062 / +0.0070 from a
+  1-epoch weight EMA at the start of it.
 - **Explicit short cooldown as a cheaper probe.** From the epoch-200 state, decay the learning rate linearly to
   (near) zero over 20-50 epochs at μ = 0.99 (0.3-0.7 h per seed at 50 s per epoch). If val AUC rises toward 0.881 (the I001 target, issue front matter),
   annealing explains most of the gap at a fraction of the 1000-epoch cost. This departs from the published schedule,
-  so it diagnoses the cause but is not a reproduction.
+  so it diagnoses the cause but is not a reproduction. Still untested after E002 (not needed for the reproduction);
+  it would separate the step's fall from the extra epochs (I001 rigor review, 2026-12-11).
 
 ## Citation
 

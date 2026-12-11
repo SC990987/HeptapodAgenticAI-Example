@@ -1,0 +1,39 @@
+name: q005-i001-final-model
+description: "E003 (I001 step 5, final model): seeds 3-5 of the paper-protocol DN trained to the published length. Each seed trains epochs 1-200 (dn_all_200), then continues under the authors' 2014 stopping rule (dn_all_published, cap 1000 epochs), exactly as E002's seeds 1-2. About 12.3 h per seed alone (2.75 h + ~9.5 h), 37 h for the three one after the other; with two terminals (--only 0,1 and --only 2,3, then --only 4,5) about 30 h. Run at a commit whose src/, configs/ and labmind.yaml match 74ec760."
+created: '2026-12-11'
+created_by: agent
+estimated_hours: 37
+runs:
+  # Each continuation needs its own seed's dn_all_200 run completed first: train.init_from refuses an unfinished
+  # source. Keep each seed's two entries in one terminal, in order (--only 0,1 / --only 2,3 / --only 4,5).
+  # All three continuations use the same init_from template as q004, so they share config hash 21642f2c1e with
+  # E002's seeds 1-2 and labmind pools the five seeds as one configuration.
+  # Never evaluate the dn_all_200 runs (e5ba492053-s3..s5) on the test split: E003 tests only the final weights of
+  # baldi2014-dn-all-published/21642f2c1e-s1..s5, with explicit run ids.
+  - config: configs/baldi2014/dn_all_200.yaml
+    seeds: [3]
+    note: "seed 3, epochs 1-200 (first stage; its epoch-200 weights are seed 3's control on validation)"
+    record: E003-final-model-paper-protocol-dn-trained-to
+  - config: configs/baldi2014/dn_all_published.yaml
+    seeds: [3]
+    overrides: ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"]
+    note: "seed 3 continued from epoch 200 under the 2014 rule; needs entry 0 completed"
+    record: E003-final-model-paper-protocol-dn-trained-to
+  - config: configs/baldi2014/dn_all_200.yaml
+    seeds: [4]
+    note: "seed 4, epochs 1-200 (first stage)"
+    record: E003-final-model-paper-protocol-dn-trained-to
+  - config: configs/baldi2014/dn_all_published.yaml
+    seeds: [4]
+    overrides: ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"]
+    note: "seed 4 continued from epoch 200 under the 2014 rule; needs entry 2 completed"
+    record: E003-final-model-paper-protocol-dn-trained-to
+  - config: configs/baldi2014/dn_all_200.yaml
+    seeds: [5]
+    note: "seed 5, epochs 1-200 (first stage)"
+    record: E003-final-model-paper-protocol-dn-trained-to
+  - config: configs/baldi2014/dn_all_published.yaml
+    seeds: [5]
+    overrides: ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"]
+    note: "seed 5 continued from epoch 200 under the 2014 rule; needs entry 4 completed"
+    record: E003-final-model-paper-protocol-dn-trained-to

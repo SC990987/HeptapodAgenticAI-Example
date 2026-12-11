@@ -242,7 +242,10 @@ DN 3/4/5/6 layers 0.850/0.872/0.885/**0.893** (low-level: DN 6 layers 0.888).
   1e-6 floor near epoch 541) under the 2013-2014 pylearn2 rule (stop on the 200th MonitorBased stop signal) or a
   fixed 1000-epoch budget, logging val AUC per epoch. From the epoch-200 state at 50 s per epoch: at least 170 / 158
   more epochs (2.4 / 2.2 h per seed) before the 2014 rule could fire, 800 epochs (11.1 h per seed) for 1000 epochs;
-  13.9 h per seed from scratch.
+  13.9 h per seed from scratch. Result, E002 (2026-12-11, validation, 2 seeds): the 2014 rule stopped at epochs
+  893 / 885 with val AUC 0.8807 / 0.8857 (mean 0.8832 ± 0.0035), +0.0176 / +0.0189 over epoch 200; under the
+  April-2015 semantics the script would have stopped at 345 / 339 (mean 0.8797). Test evaluation pending in I001's
+  final model.
 - **DN 6 layers** (5 hidden): the paper's own 0.893; about 1.3× the DN cost.
 - **Modern training**: AdamW, cosine schedule, batch ≥ 1024 (6× higher throughput on the M5 GPU), 30-60 epochs:
   could match or beat the DN at a fraction of the cost; then widen and deepen (512+, 5-8 layers, SiLU, normalization,

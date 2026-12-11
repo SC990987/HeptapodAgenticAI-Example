@@ -7,10 +7,11 @@ kind: pitfall
 status: supported
 scope: [higgs, baldi2014-schedule, sgd-momentum, batch-100, early-stopping]
 evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2']
+  'run:baldi2014-dn-all-200/e5ba492053-s2', E002-train-the-paper-protocol-dn-to-the-publi,
+  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2']
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-10'
+updated: '2026-12-11'
 ---
 
 ## Lesson
@@ -26,6 +27,9 @@ decide when such a run has converged.
   epochs over epochs 51-100.
 - A 500k-row validation set does not remove this noise. The noise comes from the moving weights, not from
   sampling the validation set.
+- It also applies at the end of an annealed schedule. At the lr floor (effective step 1e-4) the val objective
+  still scatters 14-15 times more from epoch to epoch than the 1e-5 relative threshold, so the criterion keeps
+  signalling stop on noise while the model barely changes (E002).
 - Measured on HIGGS with the 4×300 tanh DN only. A rule with smoothing, longer patience or a minimum epoch count
   is untested here.
 - The authors' released script does not stop at the first trigger (corrected 2026-12-10). With the pylearn2 of
@@ -46,9 +50,24 @@ decide when such a run has converged.
   DeLong z 35 and 38) and by 0.0085 and 0.0097 test AUC (pre-registered evaluations, E001).
 - This corrects the earlier expectation, in the agenda and paper card `arxiv:1402.4735` (Ambiguities 2), that
   the growing L2 term would stop the rule.
+- E002 (q004), run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, the same seeds trained on under the 2014 rule
+  to epochs 893 / 885 (`analysis/e002_curves.py`, `analysis/e002_val_slices.py`):
+  - The first-trigger models are 0.0263 / 0.0283 val AUC below the models at the 2014-rule stop (paired DeLong
+    +0.02631 ± 0.00028 and +0.02834 ± 0.00029, z 95 and 99).
+  - While the step annealed (epochs 201-541) the val objective set a new best every 4-4.5 epochs and the
+    criterion gave only 22 / 29 signals. At the floor (epochs 542 to the stop) the objective drifted down by
+    1.3e-5 / 1.4e-5 per 10 epochs with a residual sd of 6.2e-5 / 6.7e-5, against a threshold of 4.4e-6: new bests
+    came only from noise dips (25 / 31), and 148 / 129 signals accrued (0.42 / 0.38 per epoch) while val AUC rose
+    by +0.0002.
+  - So the 2014 rule's stop epoch (893 / 885) is set by noise at the floor: the models had 99% of their gain by
+    epochs 547 / 558. The rule reproduces the published training length; it does not detect convergence.
 
 ## How to apply
 - Replay a stopping rule offline on the logged val curve (`analysis/e001_curves.py`, `replay_es`) before
   adopting it. Compare the epoch where it fires with the curve's trend over the preceding 50 epochs.
 - In this project, `train.early_stopping.min_epochs` defers the rule and keeps the weights where it would have
-  fired (`checkpoints/es_trigger.pt`, `src/higgs/train.py:268-275`). One run then measures what the rule costs.
+  fired (`checkpoints/es_trigger.pt`, `src/higgs/train.py:268-275` before commit 74ec760). One run then measures
+  what the rule costs. Rule `pylearn2_2014` keeps the same `es_trigger.pt` and the post-April-2015 stop
+  (`checkpoints/post2015.pt`).
+- To judge convergence under a decaying schedule, read the effective step and the EMA-minus-live gap
+  (`auc_ema<k>`), not the stop signals.

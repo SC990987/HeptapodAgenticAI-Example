@@ -3,7 +3,7 @@ type: issue
 id: I001-dn-complete-below-table-1
 title: Paper-protocol DN/complete is 0.020 test AUC below Table 1 (0.865 vs 0.885)
   after 200 epochs
-status: investigating
+status: mitigated
 severity: high
 metric: auc
 evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
@@ -11,14 +11,15 @@ evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-
 sources: ['arxiv:1402.4735', 'arxiv:2310.07831', 'arxiv:1803.05407', 'arxiv:2411.18704',
   'arxiv:2405.18392', 'arxiv:1711.00489', 'arxiv:1704.04289', 'arxiv:1708.02182',
   'arxiv:1711.05101', 'arxiv:2002.07971', 'arxiv:2110.01889']
-experiments: [E002-train-the-paper-protocol-dn-to-the-publi]
+experiments: [E002-train-the-paper-protocol-dn-to-the-publi, E003-final-model-paper-protocol-dn-trained-to]
 tags: [reproduction, baldi2014, optimization, stopping-rule]
 created: '2026-12-10'
-updated: '2026-12-10'
+updated: '2026-12-11'
 metric_mode: max
-target: 2-seed mean val_auc >= 0.881 at the protocol checkpoint (final), then a pre-registered
-  test evaluation whose 2-seed mean is within 0.004 of 0.885 (the E001 rule)
-phase: testing
+target: 'E002: two-seed mean val_auc >= 0.881 at the protocol checkpoint (final weights
+  at the 2014-rule stop), passed 2026-12-11; final model: a pre-registered test evaluation
+  whose 5-seed mean lies within 0.004 of 0.885 (rules in the final experiment)'
+phase: final
 ---
 
 ## Symptom
@@ -65,9 +66,27 @@ Table 1's DN with complete features, test AUC 0.885 ± 0.002 over n=5 (benchmark
 
 **Candidate causes, ranked on the evidence (E001's order was 1-4):**
 
-1. **Training length: the schedule's annealing phase was never reached.** The leading candidate: the authors
-   state that the published deep networks trained for about 1000 epochs, five times as long as ours. These runs
-   cannot say how much of the gap it closes.
+1. **Training length: the schedule's annealing phase was never reached.** Supported on validation by E002 (2 seeds,
+   2026-12-11; rigor review: accept with caveats). Before E002 it was the leading candidate, on the authors'
+   statement that the published deep networks trained for about 1000 epochs, five times as long as ours.
+   - Measured (E002; run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, the same seeds continued from epoch 200
+     under the authors' 2014 rule to epochs 893 / 885): val AUC at the protocol checkpoint 0.8807 / 0.8857
+     (mean 0.8832 ± 0.0035), against 0.8631 / 0.8669 at epoch 200. Paired gains +0.0176 / +0.0189 (DeLong z 76 /
+     79), mean +0.0182, SD 0.0009 (paired t 29.2, df 1, p = 0.022), at 4.4 times the epochs. This passes E002's
+     threshold (two-seed mean >= 0.881) by the mean's point estimate only: seed 1 alone is below it, and two seeds
+     cannot place the mean above 0.881 (one-sided p = 0.27).
+   - The gain tracked the step's decline: half by epochs 270 / 265, 99% by about epoch 550, when the lr reached
+     its floor, and +0.0002 over the last ~350 epochs at the floor. Part of the epoch-200 shortfall was iterate
+     noise: a 1-epoch weight average recovered about a third of the gain at epochs 201-205, and the average-minus-
+     live gap fell as the step annealed and stayed flat at +0.00005 once the step stopped falling. The rest needed
+     the step itself to fall; without a constant-step or cooldown arm, E002 cannot say whether the extra epochs
+     also contributed. Calibration offsets disappeared (ECE 0.0125 / 0.0186 → 0.0036 / 0.0048) and every input
+     decile gained; both are consistent with this account but not specific to it.
+   - The observed gains were about 2-5 times the noise-only extrapolations below (+0.004 to +0.010), which
+     modelled only the step falling to its epoch-300 value at fixed time and were registered as not bounding the
+     gain; by epoch 300 the gain was already +0.0122 / +0.0135.
+   - Under the pylearn2 of April 2015 on, the released script would have stopped at epochs 345 / 339 with mean
+     val AUC 0.8797; the 2014 rule's further epochs added +0.0032 / +0.0039.
    - For (read 2026-12-10, card Ambiguities 2): the README says "Due to an old bug in the Pylearn2
      termination_criteria module, the deep models were trained for ~1000 epochs", and that runs ending after
      about 200 epochs should train "for the full 1000 epochs to get the same results in the paper". Under the
@@ -114,7 +133,7 @@ Table 1's DN with complete features, test AUC 0.885 ± 0.002 over n=5 (benchmark
      200, card Training protocol table). Resuming from the epoch-200 state would save 2.8 h per seed;
      `last.pt` holds the model, optimizer and RNG state, but this needs a new run directory and an init-from
      option. If val AUC climbs to 0.881 or more as the step decays, this cause suffices. A gain of 0.005 or less
-     makes it at most a quarter of the gap.
+     makes it at most a quarter of the gap. *Run as E002 (q004, 2026-12-11): see "Measured" above.*
 2. **L2 convention.** *Settled by code 2026-12-10; ruled out as a protocol difference.* Ours adds 1e-5·ΣW² over all weight matrices,
    the output layer included, applied as SGD `weight_decay` = 2e-5 (`src/higgs/train.py:76-78`,
    `src/higgs/model.py:70-72`). The pylearn2 source states the same form: `Linear.get_weight_decay` returns
@@ -151,6 +170,10 @@ Table 1's DN with complete features, test AUC 0.885 ± 0.002 over n=5 (benchmark
      precision, so it may differ from our float32), the unknown data file and the edited script copies.
      pylearn2's data order is a per-epoch shuffle, like ours, so it differs only as a random seed does.
    - Suppl. Table 3 gives single values with no run count.
+   - After E002 (2026-12-11): on validation the two-seed mean is 0.0018 below the published test AUC (seed 1
+     0.0043 below), a difference smaller than its own uncertainty (about 0.003) in a val-vs-test, 2-vs-5-seed
+     proxy. These candidates are neither needed nor excluded at the 0.002 level; the final model's test
+     evaluation (5 seeds) measures the residual.
 4. **Initialization.** Ruled out as a protocol difference. N(0, 0.1), N(0, 0.05) and N(0, 0.001) with zero
    biases (`src/higgs/model.py:80-86`), the values of the paper and of the released 4-layer scripts (card,
    Training protocol table, "init"). The seed alone moves val AUC by 0.0038 (paired z 15.5). A 0.02 effect would
@@ -184,6 +207,14 @@ implementation, so this cannot localize the gap to Table 1.
 - Calibration: ECE 0.0125 (s1) and 0.0186 (s2), with the opposite offsets noted under cause 1.
 - Reading: consistent with a model still moving at epoch 200. The slicing cannot reveal a difference shared by
   all our runs, such as one against the published models.
+- After E002 (validation only; `analysis/e002_val_slices.py`, report figures `e002-error-by-region` and
+  `e002-score-region-and-calibration`): training to the published length gained in all 130 decile bins per seed
+  (+0.0129 to +0.0257 and +0.0134 to +0.0298; medians +0.0177 / +0.0190), more in AUC where the control was
+  weaker. The hardest regions are unchanged: the lowest deciles of m_wwbb (0.809 / 0.817), m_wbb (0.811 / 0.819)
+  and m_bb (0.814 / 0.819), and 0-b-tag events (0.821 / 0.826). 61-64% of the AUC gain lies at background
+  efficiency 0.01-0.3. The seeds' difference (+0.0050 at the stop, +0.0038 at epoch 200) is stable from epoch 300
+  on and present in all 133 bins; against the published SD of 0.002 it is not distinguishable with 2 seeds
+  (F(1, 4) one-sided p = 0.15).
 
 ## Literature
 Searched 2026-12-10 (literature scout, fix workflow step 2): arXiv, the papers citing arxiv:1402.4735, the authors'
@@ -213,15 +244,30 @@ Ranked 2026-12-10 (report section 2, Table 2):
 1. **Train to the published length**: continue each E001 run from epoch 200 under the authors' 2014 rule (stop
    on the 200th MonitorBased stop signal on `valid_objective`), capped at 1000 epochs. Source: the protocol
    itself (card arxiv:1402.4735, Ambiguities 2, README l.10); mechanism support arxiv:2310.07831. Cost 158-800
-   more epochs, 2.2-11 h per seed. **Test first.**
+   more epochs, 2.2-11 h per seed. **Tested in E002 (2026-12-11): effective, supported on validation (2 seeds),
+   +0.0182 mean val AUC; becomes the protocol (`configs/baldi2014/dn_all_published.yaml`).** 693 / 685 more
+   epochs, 13.8 h with the two seeds in parallel.
 2. **Late-iterate averages (EMA, SWA)** logged during the same runs (arxiv:1803.05407, arxiv:2411.18704): almost
    free; a diagnostic of how much of the gap is iterate noise, a separate model rather than the reproduction.
+   **Tested in E002 as a diagnostic:** a 1-epoch EMA was +0.0062 / +0.0070 above the live weights at epochs
+   201-205 (about a third of the anneal's gain) and only +0.00004-0.00005 at the stop; no value as a separate
+   model once the step has annealed.
 3. **Cooldown** of the lr to zero over 20-50 epochs from epoch 200 (arxiv:2405.18392): 0.3-0.7 h per seed; a probe
-   of the mechanism if the main test leaves a gap; departs from the published schedule.
+   of the mechanism if the main test leaves a gap; departs from the published schedule. Not needed for the
+   reproduction after E002; the one experiment that would separate the step's fall from the extra epochs (rigor
+   review 2026-12-11), so a probe for a mechanism claim beyond "consistent with".
 4. Grow the batch after epoch 200 (arxiv:1711.00489): set aside, changes the per-step lr decay of the protocol.
 5. NT-ASGD, averaging from the first trigger (arxiv:1708.02182): set aside, departs from the protocol.
 6. Decoupled weight decay (arxiv:1711.05101): set aside, the L2 convention already matches (cause 2).
 7. Other stopping rules; ensembles: set aside (not the protocol; Table 1 reports single networks).
 
 ## Resolution
-Open.
+Mitigated on validation, 2026-12-11 (final model pending). Training to the published length under the authors'
+2014 stopping rule (E002; run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, stopped at epochs 893 / 885)
+raised val AUC at the protocol checkpoint from 0.8650 ± 0.0027 to 0.8832 ± 0.0035 (2 seeds), a paired gain of
++0.0182 ± 0.0009 (paired t 29.2, df 1, p = 0.022; per-seed DeLong z 76 / 79). E002's rule (two-seed mean >= 0.881)
+passed by the mean's point estimate; seed 1 alone (0.8807) is below it. No test evaluation yet: the comparison
+with 0.885 is a validation proxy (difference −0.0018, uncertainty about 0.003). The protocol is now
+`configs/baldi2014/dn_all_published.yaml`. Resolved only if the final model's pre-registered 5-seed test
+evaluation lies within 0.004 of 0.885; otherwise this stays mitigated with the residual recorded, and the
+cooldown probe and the remaining candidates of cause 3 come next.

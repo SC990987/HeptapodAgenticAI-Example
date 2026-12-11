@@ -96,7 +96,9 @@ Not on this project's task.
   annealing would remove; +0.002 or more val AUC if the two-checkpoint probe is representative. Cost at 50 s per
   epoch: 0.7-1.4 h per seed. Needs a resume-from option and a running weight average; no BN pass.
 - **SWA on top of the published-length run.** Average the last epochs of a run trained to about 1000 epochs; by then
-  the step is at the 1e-6 floor, so the expected extra gain is small.
+  the step is at the 1e-6 floor, so the expected extra gain is small. Result for weight EMAs instead of SWA, E002
+  (2026-12-11, validation): +0.00004-0.00005 at the stop (epochs 893 / 885). SWA from the epoch-200 state at a
+  constant step remains untested.
 
 ## Citation
 

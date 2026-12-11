@@ -7,10 +7,11 @@ kind: pitfall
 status: supported
 scope: [early-stopping, training-loop]
 evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2']
+  'run:baldi2014-dn-all-200/e5ba492053-s2', E002-train-the-paper-protocol-dn-to-the-publi,
+  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2']
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-10'
+updated: '2026-12-11'
 ---
 
 ## Lesson
@@ -36,8 +37,15 @@ al.: after momentum saturates, 200-1000 epochs), start or reset the countdown at
   early_stopping` at exactly epoch 200.
 - So `configs/baldi2014/dn_all.yaml` (`max_epochs` 1000, `min_epochs` 200) would also have stopped at epoch 200
   with these seeds. The existing config cannot test training past 200 epochs.
-- Code: `src/higgs/train.py:257-279`. The countdown is decremented from epoch 1; at line 276 it stops once
-  `countdown <= 0 and done >= min_epochs`.
+- Code: `src/higgs/train.py:257-279` before commit 74ec760; since that commit the countdown is
+  `stopping.monitor_update` (`src/higgs/stopping.py:42`) and the stop test is `src/higgs/train.py:352`. The
+  countdown is decremented from epoch 1, and rule `monitor_based` stops once `countdown <= 0 and done >=
+  min_epochs`.
+- E002 (2026-12-11), run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2: the same seeds under the 2014 rule
+  (rule `pylearn2_2014`: stop signals counted from epoch 1 across countdown resets, stop on the 200th) trained to
+  epochs 893 / 885 and reached val AUC 0.8807 / 0.8857, against 0.8631 / 0.8669 at the deferred stop at epoch
+  200. The rule replayed on the joined val objective (E001 epochs 1-200, E002 201-stop) gives exactly the logged
+  stops (`analysis/e002_curves.py`).
 - Paper text, per card `arxiv:1402.4735` (Training protocol table, "stopping"): after momentum saturates, stop
   when the validation error has not decreased by a factor 1e-5 over 10 epochs; 200-1000 epochs.
 
@@ -51,4 +59,8 @@ al.: after momentum saturates, 200-1000 epochs), start or reset the countdown at
   epoch 210 at the earliest. To reproduce the published training length, implement that rule instead
   (I001-dn-complete-below-table-1).
 - Before queueing a long run, replay the stopping rule on an earlier run's logged curve
-  (`analysis/e001_curves.py`). It shows where the run will stop.
+  (`analysis/e001_curves.py`, or `higgs.stopping.replay`). It shows where the run will stop if the stop falls
+  within the logged epochs; beyond them it gives only a lower bound. E001's 200 epochs bounded the 2014 rule's
+  stop at no earlier than epochs 370 / 358; the runs stopped at 893 / 885 (E002), because the signal rate
+  changes once the lr reaches its floor. Budget a queue for the cap (here 1000 epochs) unless the replay covers
+  the stop.

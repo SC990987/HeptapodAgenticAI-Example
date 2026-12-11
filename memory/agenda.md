@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-10'
+updated: '2026-12-11'
 ---
 
 ## Objective
@@ -12,7 +12,14 @@ updated: '2026-12-10'
    selection on validation only and pre-registered test evaluations.
 
 ## Current best
-A reference point, not a candidate: it falls below the reproduction band (E001, I001).
+- `baldi2014-dn-all-published` [21642f2c], the paper protocol trained to the published length under the authors'
+  2014 stopping rule (E002, 2026-12-11), final weights at the stop (epochs 893 / 885): val AUC 0.8832 ± 0.0035
+  (n=2: run:baldi2014-dn-all-published/21642f2c1e-s1 0.8807, -s2 0.8857), +0.0182 ± 0.0009 paired over epoch 200.
+  Validation only: no test evaluation yet. The comparison with the published 0.885 ± 0.002 is a proxy (difference
+  −0.0018, uncertainty about 0.003; rigor review accept with caveats). The final model E003 (5 seeds, registered
+  test evaluation) decides it.
+
+Reference points below the reproduction band (E001, I001):
 - `baldi2014-dn-all-200` [e5ba4920], paper protocol, final checkpoint (200 epochs): val AUC 0.8650 ± 0.0027
   (n=2: run:baldi2014-dn-all-200/e5ba492053-s1 0.8631, -s2 0.8669). Pre-registered test (E001): 0.8654 ± 0.0029,
   against the published 0.885 ± 0.002.
@@ -25,11 +32,16 @@ A reference point, not a candidate: it falls below the reproduction band (E001, 
   samples/s).
 
 ## In flight
-- `queue/q004-i001-published-length.yaml` (E002, I001 step 3): each E001 seed continued from epoch 200 under
-  the authors' 2014 stopping rule (200th MonitorBased stop signal, cap 1000 epochs), with weight EMAs and
-  snapshots every 25 epochs. Runs `baldi2014-dn-all-published/21642f2c1e-s1` and `-s2`. 4.6-22.5 h one
-  after the other, or at most about 12 h with the two entries in parallel (`--only 0` and `--only 1` in two
-  terminals: 1.85x aggregate throughput measured on this M5). Waiting for the human to run it.
+- `queue/q005-i001-final-model.yaml` (E003, I001 step 5, final model): seeds 3-5 of `dn_all_published`, each as
+  `dn_all_200` (epochs 1-200) then the continuation under the 2014 rule; with E002's seeds 1-2 they give 5 seeds
+  for the pre-registered test evaluation. About 37 h one after the other, about 30 h with two terminals
+  (`--only 0,1` and `--only 2,3`, then `--only 4,5`). Waiting for the human to run it. Run at a commit whose
+  `src/`, `configs/` and `labmind.yaml` match 74ec760.
+- E002 (q004, I001 step 3) finished on 2026-12-11 (seed 2 at 06:53 UTC, seed 1 at 07:00 UTC; both seeds in
+  parallel for 13.8 h at about 140k samples/s each, 1.37x aggregate) and has been analyzed: both runs stopped by
+  the 2014 rule at epochs 893 / 885, val AUC 0.8807 / 0.8857 (mean 0.8832 ± 0.0035), **Reproduced on
+  validation** by its rule; result supported (record E002). I001 step 4 done on 2026-12-11 (rigor review: accept
+  with caveats).
 - E001 (q003) finished on 2026-12-10 and has been analyzed.
 
 ## Open issues
@@ -40,26 +52,26 @@ A reference point, not a candidate: it falls below the reproduction band (E001, 
   authors' statement; how much it recovers is unknown (extrapolations of the noise term alone give 0.004-0.010
   and do not bound it). Data, split, AUC computation and val/test mismatch are ruled out; momentum form,
   initialization and the L2 convention (pylearn2 source) are ruled out as protocol differences. E001's result is
-  inconclusive (the released script's actual rule was not run). Fix workflow at step 3 (phase testing): the
-  literature step is done (13 new cards, report section 2 passed the reference check), and E002 is queued as
-  q004, waiting for the human to run it.
+  inconclusive (the released script's actual rule was not run). Mitigated on validation on 2026-12-11: E002
+  (training to the published length) gives val AUC 0.8832 ± 0.0035 (2 seeds), +0.0182 paired over epoch 200;
+  seed 1 alone (0.8807) is below the 0.881 threshold. Fix workflow at step 5 (phase final): E003 is queued as
+  q005; resolved only if its 5-seed test mean lies within 0.004 of 0.885.
 
 ## Next up
-1. **I001-dn-complete-below-table-1 through the fix workflow** (fix-issue). The evidence and the ranked causes
-   are in the issue.
-   - First decisive test: continue each E001 run from its epoch-200 state under the authors' 2014 termination
-     rule (stop on the 200th MonitorBased stop signal; the README's ~1000 epochs), full fidelity, 2 seeds.
-   - The L2 arms are dropped: pylearn2's source settles the convention (I001, cause 2).
-   - As implemented, `dn_all.yaml` stops at epoch 200 (lesson
-     `deferred-early-stopping-countdown-stops-at-min-epochs`). The screening protocol changes the lr decay per
-     epoch. Neither tests training length as it stands.
+1. **I001-dn-complete-below-table-1, final model** (fix-issue step 5): run q005 (E003, seeds 3-5), then the
+   pre-registered 5-seed test evaluation and the final report (step 6). If the test mean falls below 0.881, the
+   cooldown probe (separates the step's fall from the extra epochs) and the cause-3 candidates come next.
+   - The paper protocol for every later comparison is `configs/baldi2014/dn_all_published.yaml` (the 2014 rule).
+     For work that keeps this schedule but is not the reproduction, 99% of the gain came by the lr floor (epoch
+     541): a fixed ~550-epoch budget would save about 4.8 h per seed for about 0.0002 val AUC (E002).
 2. Screening baseline `configs/screen/dn_all.yaml` (first 2.6M rows, ≤ 200 epochs at ~13 s, ≤ 45 min): the
    reference every screened idea is ranked against. It can run at any time.
 3. Modern recipe `configs/modern/mlp_adamw.yaml` (5×512 SiLU, AdamW, cosine, batch 1024, 40 epochs).
    Hypothesis: modern optimization matches the paper's DN at a fraction of the cost. Cost unmeasured at this
    width (batch 1024 runs ~6x faster per sample than batch 100 for 4×300); calibrate with 1 epoch first.
 4. `configs/baldi2014/dn6_all.yaml` (5 hidden layers, Suppl. Table 3: 0.893): the number to beat, on our own
-   hardware and seeds. It waits for I001: q003 validated no stopping rule, so the protocol is not settled.
+   hardware and seeds. It waits for I001's final model, and it needs the 2014 rule too (a `dn6_all_published`
+   config: the same stopping semantics, about 4.4 times E001's epochs).
 5. Screening sweeps: dropout (the released code has dropout variants), width (300 → 512, 1024), depth (4 → 6,
    8), normalization and residual connections, learning-rate schedule and batch size with retuned learning
    rate.
@@ -137,3 +149,14 @@ A reference point, not a candidate: it falls below the reproduction band (E001, 
 - 2026-12-10: CLAUDE.md corrected with the user's approval: the stopping-rule note (the authors' 2014 rule, ~1000
   epochs), the `dn_all_released`, `dn_all_200` and `dn_all_published` descriptions, and the checkpoint list
   (`post2015`, `ema<k>`).
+- 2026-12-11: E002 (q004) decided by its pre-registered rule: **Reproduced on validation**. The 2-seed mean val
+  AUC at the 2014-rule stop (epochs 893 / 885) is 0.8832 ± 0.0035 (0.8807 / 0.8857), +0.0182 over the same seeds
+  at epoch 200 (paired DeLong z 76 and 79); no test evaluation. The gain came as the effective step annealed
+  (99% by the lr floor at epoch 541) and is spread over every input region. Seed 1 alone is below 0.881, and
+  the seed gap (+0.0050) is stable, not iterate noise. By the rule, next is I001's final model (at least 3 seeds,
+  pre-registered test evaluation within 0.004 of 0.885), after fix-issue step 4 and the rigor review.
+- 2026-12-11: I001 step 4 (selection): rigor review of E002 accepts the decision and the gain with caveats and
+  limits the mechanism to "the gain tracked the step's decline; about a third was iterate noise" (no constant-step
+  or cooldown arm). I001 moved to mitigated, phase final; `dn_all_published` becomes the protocol. E003 registered
+  for step 5 (5 seeds: E002's two plus seeds 3-5 in q005; test rule within 0.004 of 0.885 with Welch reporting, a
+  seeds-3-5 sensitivity readout and an F(4, 4) spread readout).

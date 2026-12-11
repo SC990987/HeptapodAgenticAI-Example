@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,epochs_min,epochs_max,active_seconds_mean
+E002,Train the paper-protocol DN to the published length (authors' 2014 stopping rule),True,21642f2c1e,2,2,0.8832421171646132,0.0035435592362178586,0.8514045005923374,0.915079733736889,,,885,893,49779.1
