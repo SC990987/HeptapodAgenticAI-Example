@@ -34,13 +34,20 @@ Reference points below the reproduction (E001, E003, I001):
   samples/s).
 
 ## In flight
-- q006-modern-screen (E006-E010; 12 runs, seeds 1-2 per arm; written and checked 2026-12-13, not started yet):
-  about 7.4 h alone, about 8.9 h beside q007. When it finishes, apply each record's rule to `eval/val.json` (the
-  final weights; not `labmind compare`'s "best" column; "early_stopping" at the last epoch is not an early stop),
-  plot val AUC against active hours across the arms, then Next up 1.
-- q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; written and checked
-  2026-12-13, not started yet): 13.9-14.8 h per seed alone, 70-74 h for the five in a row, about 3.9 h more while
-  q006 runs beside it. While it runs, write `analysis/e005_probe_validation.py` to E005's registered text and
+- q006-modern-screen (E006-E010; 12 runs, seeds 1-2 per arm; started 2026-12-13 at 09:00 CST beside q007):
+  planned at about 7.4 h alone and 8.9 h beside q007. The control's two seeds took 26 and 28 min at a median
+  257k and 248k samples/s, about 70% of the solo 359k (their `metrics.jsonl`); at that rate the other ten runs
+  need about 9-10 h, so it ends around 19:00-20:00 CST, later than `labmind queue status` estimates. When it
+  finishes, apply each record's rule to `eval/val.json` (the final weights; not `labmind compare`'s "best"
+  column; "early_stopping" at the last epoch is not an early stop), plot val AUC against active hours across the
+  arms, then Next up 1.
+- q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at
+  09:00 CST): 13.9-14.8 h per seed alone, 70-74 h for the five in a row. Beside q006, seed 1's median rate per
+  epoch fell from 94k samples/s in epoch 0 to 46-61k from epoch 6 on, 27-35% of the solo 172k (its
+  `metrics.jsonl`), against the 56% of the synthetic contention benchmark in the lesson
+  `batch-100-sgd-is-overhead-bound-on-apple-m5`: about 7-8 h more than alone while q006 runs, so q007 should end
+  on 2026-12-16 in the afternoon or evening. Correct the lesson with whole-run timings at the q006 analysis.
+  While it runs, write `analysis/e005_probe_validation.py` to E005's registered text and
   check the code on E003's snapshots (a code check, not evidence). When it finishes: E004's validation part
   (`python analysis/e004_test_readout.py --validation`), the rigor review, the readout committed as it stands,
   then the registered test evaluation (E004, Setup), then E005.
@@ -57,18 +64,50 @@ Reference points below the reproduction (E001, E003, I001):
    directions (for example depth with length), move the learning rate if E007 says so, and confirm the leader
    with 5 seeds before any test look. Plot val AUC against active hours across the arms to choose where the
    compute goes on the way to 0.893.
-2. Literature, which needs no GPU and can run while the queues train (`/research`): papers citing 1402.4735 that
-   report HIGGS (UCI) results above 0.893 and the techniques behind them (`labmind lit citations 1402.4735
-   --query "HIGGS AUC"`), each read into a paper card before it shapes an experiment.
-3. Directions left for the modern family, at full data: residual connections and normalization (for deeper
-   networks), dropout and weight decay once the networks are large, batch size with a retuned learning rate, the
-   schedule's shape (linear decay or warmup-stable-decay; cards `arxiv:2310.07831`, `arxiv:2405.18392`), weight
-   EMA.
-4. Ensembles of seeds and architectures (`labmind ensemble` on stored validation scores). Five annealed DN seeds
-   gain only +0.0013 on validation over the best member (E003): a small lever, not a route to 0.893.
-5. Optional mechanism probe (no longer needed for I001): a cooldown of the step from epoch 200 would separate the
+2. Candidates for the next modern batch, from the literature search of 2026-12-13 (16 new cards). No published
+   result reaches 0.893 on the full HIGGS data, and none of these techniques has been measured at 10M rows: the
+   gains below come from HIGGS subsets or other data. Ranked by expected gain per hour on this machine. Their
+   experiment records and decision rules are written when the batch is planned after q006, against its winner.
+   a. Prediction ensembles of seeds and architectures on stored validation scores (`labmind ensemble`): minutes,
+      no new code. Five annealed DN seeds gained +0.0013 over their best member (E003). On HIGGS-small (98k rows,
+      accuracy) five-model ensembles helped a residual network more than an MLP: 0.7256 to 0.7307 against 0.7180
+      to 0.7192 (arxiv:2410.24210, per-dataset table). A claim with an ensemble needs five independent ensembles.
+   b. Symmetry check, then averaging at evaluation over eight copies (all azimuthal angles rotated together by
+      pi, all of them negated, all pseudorapidities negated): minutes on existing checkpoints, about 20 lines of
+      evaluation code. First score rotated and flipped validation copies: an AUC drop means the model is not
+      invariant. On the ATLAS HiggsML data (another collider dataset, AMS metric) augmentation by these
+      transformations, with the mean over the eight copies at inference (arxiv:2002.01427, l.565), was the largest
+      single gain over a baseline, +7.98 ± 0.05% against +7.58 ± 0.05% for ensembling (Table `tab:add_test`).
+      In scope (the user's decision of 2026-12-13, Open questions 5). Units: the UCI data rescales the six azimuthal
+      columns, each spanning about -1.74 to +1.74 rather than ±pi (`data/processed/manifest.json`,
+      `train_feature_stats`, every 10th training row), so the rotation by pi is a shift by the measured half-period
+      with wrap-around; negating the angles or the pseudorapidities (all centred on zero) needs no scale.
+   c. Pre-norm residual MLP blocks (arxiv:2106.11959, eq. `resnet`), above all if E008 shows that depth helps:
+      a new block type (the existing `residual: true` is a different, one-linear variant), about 46 min per
+      40-epoch seed at hidden factor 1. Tuned, it beat the tuned MLP on a 500,000-row HIGGS subsample over ten
+      splits, classification error 0.244 ± 0.001 against 0.252 ± 0.001 (arxiv:2407.04491, table of tuned
+      methods). Technique note `residual-mlp-with-normalization-on-higgs-like-tabular-data`.
+   d. AdamW beta2 = 0.95 instead of 0.999: config only, about 19 min per seed. In RealMLP's ablation, 0.999 raised
+      the benchmark-wide classification error by 2.0% [1.6, 2.4] (arxiv:2407.04491, ablation table; not HIGGS,
+      not AUC, with a large weight decay).
+   e. Training augmentation with the transformations of b, if b shows the model is not invariant: about 30 lines,
+      the same cost per epoch, perhaps more epochs. In scope, like b.
+   f. TabM, k = 4-8 weight-sharing members (arxiv:2410.24210): HIGGS-small accuracy 0.7394 ± 0.0018 against
+      0.7180 ± 0.0027 for the MLP. Here about k times the MLP's cost (batch 1024 is compute-bound), so it must
+      beat a k-seed ensemble at equal compute.
+   g. Per-feature numerical embeddings (PLR, arxiv:2203.05556): MLP 0.720 to 0.728 accuracy on HIGGS-small, but
+      no gain on the 500,000-row subsample (MLP-PLR and MLP both 0.252 error, arxiv:2407.04491); new code.
+   h. Diagnostics and schedule: the gradient noise scale, to weigh batch size against epochs (it grew by at least
+      an order of magnitude during training in arxiv:1812.06162, appendix on dynamic batch sizes); linear decay or
+      warmup-stable-decay (arxiv:2310.07831, arxiv:2405.18392), the latter to map training length within one
+      run; weight EMA. Dropout and weight decay only if the larger networks start to overfit.
+   Not recommended: label smoothing (it harmed RealMLP's AUC, arxiv:2407.04491, l.1292); tabular transformers
+   (FT-Transformer took 2.8 times a ResNet's time on HIGGS-small, arxiv:2106.11959); gradient-boosted trees and
+   kernel methods, whose best full-data AUCs are 0.8573 (LightGBM, its own split, arxiv:1809.04559) and 0.8213
+   (LogFalkon, 80/20 splits, arxiv:2006.10350).
+3. Optional mechanism probe (no longer needed for I001): a cooldown of the step from epoch 200 would separate the
    step's fall from the extra epochs (`arxiv:2405.18392`; 0.3-0.7 h per seed).
-6. For any work that keeps the paper's SGD schedule without being a reproduction: 99% of the gain came by epochs
+4. For any work that keeps the paper's SGD schedule without being a reproduction: 99% of the gain came by epochs
    537-580 (E003), so a fixed ~600-epoch budget saves 4-5 h per seed at full fidelity. Ranking ideas at 200 epochs
    of the 2.6M-row screen (`configs/screen/dn_all.yaml`) is superseded (Decision log, 2026-12-13).
 
@@ -88,6 +127,10 @@ Reference points below the reproduction (E001, E003, I001):
    measures our 6-layer DN under the 2014 rule with five seeds and its spread (registered test rule).
 4. Which 2.6M / 100k rows the authors tuned on (we use the first 2.6M training rows and the full validation
    split).
+5. **Physics symmetries.** Resolved 2026-12-13 by the user: in scope. Averaging predictions over rotated and
+   mirrored copies of each event, or augmenting training with them (Next up 2b, 2e), encodes physics knowledge
+   but adds no input feature; the models still see the 28 features, so the task's rule against new
+   hand-engineered features does not apply.
 
 ## Decision log
 - 2026-12-09: Splits follow the UCI convention and the authors' code: train [0, 10M), val [10M, 10.5M), test
@@ -186,3 +229,16 @@ Reference points below the reproduction (E001, E003, I001):
   modern screen: control 5x512 AdamW with a cosine schedule over 40 epochs; learning rate 1e-3 and 4e-3; 8x512;
   120 epochs; 5x1024 at 1e-3). Queues q006 (7.4 h alone) and q007 (70-74 h alone), for two terminals.
   CLAUDE.md's cost notes do not carry these numbers yet (next /consolidate).
+- 2026-12-13: Literature search for objective 2 (/research; 16 new cards, all `labmind lit verify` VERIFIED, key
+  numbers re-checked in the sources). Nothing published reaches 0.893 on the full HIGGS data. On the paper's split
+  only the paper's own single value exists; full-data numbers elsewhere use other splits or metrics, such as SAINT
+  at 88.3% AUC in a 5-fold cross-validation that changed a feature (arxiv:2110.01889), a polyharmonic cascade at
+  about 0.884-0.885 in one run trained on rows that include our validation split (arxiv:2512.19524; PDF only, not
+  re-checked), and NODE and an MLP at 0.2101 and 0.2140 classification error (arxiv:1909.06312). The technique
+  evidence comes from HIGGS subsets of at most 500,000 rows or from other data; ranked in Next up 2. Experiment
+  records wait for the planning after q006, whose winner is their baseline. New technique note
+  `residual-mlp-with-normalization-on-higgs-like-tabular-data` (untested).
+- 2026-12-13: The user ruled the physics symmetries in scope for objective 2 (Open questions 5): averaging
+  predictions at evaluation over rotated and mirrored copies of each event (Next up 2b) and training on such
+  copies (2e). Neither adds an input feature. The UCI data rescales the azimuthal angles (about ±1.74, not ±pi;
+  `data/processed/manifest.json`), so the rotation by pi must use the measured period (Next up 2b).
