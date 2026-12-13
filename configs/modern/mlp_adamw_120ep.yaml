@@ -1,0 +1,10 @@
+# E009: the modern MLP control (mlp_adamw.yaml, E006) trained for 120 epochs instead of 40. The cosine schedule has
+# no total_epochs, so it spans train.max_epochs: 1 warm-up epoch, then down to 1e-5 at the end of epoch 120.
+# min_epochs 120: nothing stops early. Nothing else changed.
+extends: mlp_adamw.yaml
+experiment:
+  name: modern-mlp-adamw-120ep
+train:
+  max_epochs: 120
+  early_stopping:
+    min_epochs: 120              # run the full cosine schedule

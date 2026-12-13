@@ -1,0 +1,7 @@
+# E008: the modern MLP control (mlp_adamw.yaml, E006) with 8 hidden layers of 512 instead of 5 (1,853,953
+# parameters); nothing else changed: no residual connections, no normalization, learning rate 2e-3.
+extends: mlp_adamw.yaml
+experiment:
+  name: modern-mlp-adamw-8x512
+model:
+  widths: [512, 512, 512, 512, 512, 512, 512, 512]

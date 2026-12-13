@@ -1,0 +1,34 @@
+name: q006-modern-screen
+description: "E006-E010, the modern MLP screen on the full protocol data (train rows [0, 10M), the whole 500k validation split), seeds 1-2 per arm, 12 runs: the control (5x512 SiLU, AdamW lr 2e-3, weight decay 1e-4, batch 1024, cosine with 1 warm-up epoch to 1e-5 over 40 epochs), lr 1e-3 and 4e-3, 8x512, 120 epochs, 5x1024 at lr 1e-3. Registered metric: the val AUC of the final weights (train.select: final, eval/val.json). No test evaluation. Alone about 7.4 h, from one full-data epoch of each network (2026-12-13, validation included): 28.6 s per epoch for 5x512 (calibrate/1a609792d6-s1), 49.7 s for 8x512 (calibrate/a3afab5705-s1), 109.5 s for 5x1024 (calibrate/fd66f6dfbd-s1); per seed 19 min (5x512, 40 epochs), 33 min (8x512), 57 min (120 epochs), 73 min (5x1024). With q007 (batch 100) running in a second terminal about 8.9 h: in a synthetic timing a batch-1024 process ran at 83% of its solo speed beside a batch-100 one (not measured on real runs)."
+created: '2026-12-13'
+created_by: agent
+estimated_hours: 7.4
+runs:
+  # Every arm extends configs/modern/mlp_adamw.yaml and differs from it only in the keys its record names
+  # (tests/test_configs.py). Nothing depends on the order; an interrupted queue resumes where it stopped.
+  # stop_reason "early_stopping" at epoch 40 (120) is not an early stop: MonitorBased is deferred to min_epochs,
+  # so it only names the reason at the last epoch when the val loss had stopped improving.
+  - config: configs/modern/mlp_adamw.yaml
+    seeds: [1, 2]
+    note: "E006 control (run ids modern-mlp-adamw/2e42d05b76-s1, -s2): 5x512 SiLU, AdamW lr 2e-3, cosine over 40 epochs; about 19 min per seed"
+    record: E006-modern-mlp-baseline-5x512-silu-adamw-cos
+  - config: configs/modern/mlp_adamw_lr1e-3.yaml
+    seeds: [1, 2]
+    note: "E007, lr 1e-3 (also E010's 5x512 reference); about 19 min per seed"
+    record: E007-learning-rate-1e-3-and-4e-3-against-2e-3
+  - config: configs/modern/mlp_adamw_lr4e-3.yaml
+    seeds: [1, 2]
+    note: "E007, lr 4e-3; about 19 min per seed"
+    record: E007-learning-rate-1e-3-and-4e-3-against-2e-3
+  - config: configs/modern/mlp_adamw_8x512.yaml
+    seeds: [1, 2]
+    note: "E008, 8 hidden layers of 512 (1,853,953 parameters), lr 2e-3; about 33 min per seed"
+    record: E008-depth-8-hidden-layers-of-512-against-5-m
+  - config: configs/modern/mlp_adamw_120ep.yaml
+    seeds: [1, 2]
+    note: "E009, 120 epochs with the cosine over all 120 (min_lr at the last step); about 57 min per seed"
+    record: E009-training-length-120-epochs-against-40-co
+  - config: configs/modern/mlp_adamw_5x1024_lr1e-3.yaml
+    seeds: [1, 2]
+    note: "E010, 5x1024 at lr 1e-3 (4,229,121 parameters), compared with the lr 1e-3 entry above; about 73 min per seed"
+    record: E010-width-5x1024-against-5x512-both-at-learn

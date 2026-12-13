@@ -34,45 +34,43 @@ Reference points below the reproduction (E001, E003, I001):
   samples/s).
 
 ## In flight
-- Nothing in flight.
-- q005 (E003, I001 step 5) finished at 01:52 UTC on 2026-12-13, 19:52 CST on 2026-12-12 local time (35.5 h wall
-  clock, 30.5 h of training; seeds 3 and 4 in parallel, then seed 5 alone), and was analyzed that evening:
-  validation part, rigor review, the pre-test commit 2d3b217, then the registered test evaluation and readout
-  (21:14 CST). I001 resolved (Decision log).
-- E002 (q004) finished on 2026-12-11 and E001 (q003) on 2026-12-10; both analyzed.
+- q006-modern-screen (E006-E010; 12 runs, seeds 1-2 per arm; written and checked 2026-12-13, not started yet):
+  about 7.4 h alone, about 8.9 h beside q007. When it finishes, apply each record's rule to `eval/val.json` (the
+  final weights; not `labmind compare`'s "best" column; "early_stopping" at the last epoch is not an early stop),
+  plot val AUC against active hours across the arms, then Next up 1.
+- q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; written and checked
+  2026-12-13, not started yet): 13.9-14.8 h per seed alone, 70-74 h for the five in a row, about 3.9 h more while
+  q006 runs beside it. While it runs, write `analysis/e005_probe_validation.py` to E005's registered text and
+  check the code on E003's snapshots (a code check, not evidence). When it finishes: E004's validation part
+  (`python analysis/e004_test_readout.py --validation`), the rigor review, the readout committed as it stands,
+  then the registered test evaluation (E004, Setup), then E005.
+- Finished and analyzed: q005 (E003) on 2026-12-12 at 19:52 CST, with the registered test evaluation at 21:14 CST,
+  5 s after the pre-test commit 2d3b217; q004 (E002) on 2026-12-11; q003 (E001) on 2026-12-10.
 
 ## Open issues
 - None open. I001-dn-complete-below-table-1 was resolved on 2026-12-12 (E003, pre-registered test evaluation;
   report `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. `configs/baldi2014/dn6_all.yaml` (5 hidden layers, Suppl. Table 3: 0.893), the number objective 2 must beat,
-   measured on our hardware and seeds. It needs the 2014 rule too: a `dn6_all_published` config with the same
-   stopping semantics (about 850-900 epochs; about 1.3 times the DN's cost per epoch, card `arxiv:1402.4735`, so
-   roughly 15-17 h per seed alone). Suppl. Table 3 gives no spread or run count (Open questions 3). Keep
-   snapshots over epochs 180-200 and near the stop, so the probe lesson's validation rule can be registered and
-   tested on new runs (lesson `late-checkpoint-weight-average-probes-sgd-noise-floor`, Status). If two terminals
-   share the queue, give each one `--only` list that covers all its entries, each seed's chain in one terminal
-   (q005 sat idle 5.0 h waiting for a third command).
-2. Screening baseline `configs/screen/dn_all.yaml` (first 2.6M rows, ≤ 200 epochs at ~13 s, ≤ 45 min): the
-   reference every screened idea is ranked against. It can run at any time. For work that keeps the paper's
-   schedule but is not a reproduction, 99% of the gain came by epochs 537-580 (E003): a fixed ~600-epoch budget
-   saves 4-5 h per seed at full fidelity.
-3. Modern recipe `configs/modern/mlp_adamw.yaml` (5×512 SiLU, AdamW, cosine, batch 1024, 40 epochs).
-   Hypothesis: modern optimization matches the paper's DN at a fraction of the cost. Cost unmeasured at this
-   width (batch 1024 runs ~6x faster per sample than batch 100 for 4×300 in one synthetic benchmark; the first
-   real batch-1024 run is the second measurement lesson `batch-100-sgd-is-overhead-bound-on-apple-m5` needs);
-   calibrate with 1 epoch first.
-4. Screening sweeps: dropout (the released code has dropout variants), width (300 → 512, 1024), depth (4 → 6,
-   8), normalization and residual connections, learning-rate schedule and batch size with retuned learning
-   rate.
-5. Ensembles of seeds and architectures (`labmind ensemble` on stored validation scores). Five annealed DN seeds
+1. When q006 finishes (`/analyze`): apply the rules of E006-E010. The best configuration by 2-seed mean val AUC,
+   with every direction that passes its rule, is the base of the next modern batch: combine the passing
+   directions (for example depth with length), move the learning rate if E007 says so, and confirm the leader
+   with 5 seeds before any test look. Plot val AUC against active hours across the arms to choose where the
+   compute goes on the way to 0.893.
+2. Literature, which needs no GPU and can run while the queues train (`/research`): papers citing 1402.4735 that
+   report HIGGS (UCI) results above 0.893 and the techniques behind them (`labmind lit citations 1402.4735
+   --query "HIGGS AUC"`), each read into a paper card before it shapes an experiment.
+3. Directions left for the modern family, at full data: residual connections and normalization (for deeper
+   networks), dropout and weight decay once the networks are large, batch size with a retuned learning rate, the
+   schedule's shape (linear decay or warmup-stable-decay; cards `arxiv:2310.07831`, `arxiv:2405.18392`), weight
+   EMA.
+4. Ensembles of seeds and architectures (`labmind ensemble` on stored validation scores). Five annealed DN seeds
    gain only +0.0013 on validation over the best member (E003): a small lever, not a route to 0.893.
-6. Literature: papers citing 1402.4735 that report HIGGS (UCI) results above 0.893 and the techniques behind
-   them (`labmind lit citations 1402.4735 --query "HIGGS AUC"`), each read into a paper card before it shapes
-   an experiment.
-7. Optional mechanism probe (no longer needed for I001): a cooldown of the step from epoch 200 would separate the
+5. Optional mechanism probe (no longer needed for I001): a cooldown of the step from epoch 200 would separate the
    step's fall from the extra epochs (`arxiv:2405.18392`; 0.3-0.7 h per seed).
+6. For any work that keeps the paper's SGD schedule without being a reproduction: 99% of the gain came by epochs
+   537-580 (E003), so a fixed ~600-epoch budget saves 4-5 h per seed at full fidelity. Ranking ideas at 200 epochs
+   of the 2.6M-row screen (`configs/screen/dn_all.yaml`) is superseded (Decision log, 2026-12-13).
 
 ## Open questions
 1. **Stopping rule.** Resolved 2026-12-12: the authors' 2014 rule (stop on the 200th MonitorBased stop signal,
@@ -86,7 +84,8 @@ Reference points below the reproduction (E001, E003, I001):
    0.885 (DN). Simple variants fit neither point. Do not compare σ values until the paper's definition is
    reconstructed (note in `benchmarks/higgs_baldi2014_significance.yaml`).
 3. **Suppl. Table 3** (6-layer DN 0.893 etc.) gives no spread or run count: single run, mean or best of 5?
-   Treat 0.893 as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread.
+   Treat 0.893 as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread. E004
+   measures our 6-layer DN under the 2014 rule with five seeds and its spread (registered test rule).
 4. Which 2.6M / 100k rows the authors tuned on (we use the first 2.6M training rows and the full validation
    split).
 
@@ -172,3 +171,18 @@ Reference points below the reproduction (E001, E003, I001):
   approval on 2026-12-13: queue splitting across terminals, committing a registered test readout before the test
   look, card BibTeX venues, reference checks for technique notes, current costs, and the resolved stopping-rule
   note.
+- 2026-12-13: Next batch planned (/next). The user agreed that the 6-layer DN may run past the one-night queue
+  limit (TASK, Constraints). Re-ranked by expected gain per compute: the modern family first, at full data, with
+  the 6-layer DN beside it as the measured target. Timings (synthetic: `analysis/bench_modern_throughput.py`,
+  `analysis/bench_contention.py`; real one-epoch runs `calibrate/*` agreed within 6%): batch 1024 is
+  compute-bound from width 512 up (5x512 359k samples/s, 8x512 208k, 5x1024 93k), 4x300 trains 5.7x faster at
+  batch 1024 than at batch 100, and a batch-100 and a batch-1024 process sharing the GPU keep 56% and 83% of their
+  solo speeds. Ranking ideas on the 2.6M-row screen (`configs/screen/dn_all.yaml`) is superseded: it keeps the
+  paper's per-step decay and the patience-10 stop, so at 200 epochs (about 5.2M steps, the learning rate still
+  about a third of its start) it ranks models before the anneal, the failure I001 found. Registered before any
+  run: E004 (6-layer DN under the 2014 rule, five seeds; test rule within 0.004 of 0.893 with a one-sample t,
+  readout as code in `analysis/e004_test_readout.py`; its validation rule amended the same day, before any run,
+  to name a significant loss), E005 (the probe lesson's validation rule on E004's snapshots) and E006-E010 (the
+  modern screen: control 5x512 AdamW with a cosine schedule over 40 epochs; learning rate 1e-3 and 4e-3; 8x512;
+  120 epochs; 5x1024 at 1e-3). Queues q006 (7.4 h alone) and q007 (70-74 h alone), for two terminals.
+  CLAUDE.md's cost notes do not carry these numbers yet (next /consolidate).

@@ -1,0 +1,6 @@
+# E007: the modern MLP control (mlp_adamw.yaml, E006) at learning rate 4e-3 instead of 2e-3; nothing else changed.
+extends: mlp_adamw.yaml
+experiment:
+  name: modern-mlp-adamw-lr4e-3
+optim:
+  lr: 4.0e-3

@@ -23,4 +23,4 @@ train:
   early_stopping:
     monitor: val_loss
     min_epochs: 40               # run the full cosine schedule
-  select: best
+  select: final                  # E006-E010's registered metric: the final weights at the end of the cosine schedule

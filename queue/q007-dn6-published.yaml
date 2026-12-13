@@ -1,0 +1,31 @@
+name: q007-dn6-published
+description: "E004: the 6-layer DN of Suppl. Table 3 (5 hidden layers of 300, 370,201 parameters) under the authors' 2014 stopping rule (stop on the 200th MonitorBased stop signal on valid_objective, cap 1000 epochs), trained from scratch, seeds 1-5, one entry per seed so the queue can be split with --only. One full-data epoch alone took 59.5 s with validation and weight-EMA updates (calibrate/7c633cfe84-s1, 2026-12-13; 172k samples/s training only). If it stops at epochs 843-893 like the 4-layer DN: 13.9-14.8 h per seed (16.5 h at the cap), 70-74 h for the five one after another (83 h if every seed reaches the cap). Beside q006 (batch 1024) a batch-100 process ran at 56% of its solo speed in a synthetic timing (106 s per epoch), so q006's ~8.9 h of overlap delays this queue by about 3.9 h. Two terminals (--only 0,1,2 and --only 3,4): batch-100 pairs of the 4-layer DN ran at 1.31-1.40x the aggregate of one (E002, E003), which would give 85-91 s per epoch each and about 54-60 h for the five (not measured for this network). Each process peaks near 4 GB of memory. Disk: every 10-epoch snapshot is kept for E005 (8.9 MB each), about 0.8 GB per seed and 4.2 GB for the five (4.6 GB if every seed reaches the cap)."
+created: '2026-12-13'
+created_by: agent
+estimated_hours: 74
+runs:
+  # Run ids baldi2014-dn6-all-published/0e71ceec0f-s1 to -s5 (analysis/e004_test_readout.py reads exactly these).
+  # Never evaluate them on the test split before E004's registered evaluation (the five explicit run ids,
+  # --checkpoint final, the registered reason), and never pass the experiment name baldi2014-dn6-all-published to
+  # higgs.evaluate: a name resolves to every run in its folder. The checkpoints/epoch_XXXX.pt snapshots are E005's
+  # input: keep them.
+  - config: configs/baldi2014/dn6_all_published.yaml
+    seeds: [1]
+    note: "E004 seed 1; about 14-15 h alone (16.5 h at the 1000-epoch cap)"
+    record: E004-6-layer-dn-5-hidden-layers-of-300-under
+  - config: configs/baldi2014/dn6_all_published.yaml
+    seeds: [2]
+    note: "E004 seed 2; about 14-15 h alone"
+    record: E004-6-layer-dn-5-hidden-layers-of-300-under
+  - config: configs/baldi2014/dn6_all_published.yaml
+    seeds: [3]
+    note: "E004 seed 3; about 14-15 h alone"
+    record: E004-6-layer-dn-5-hidden-layers-of-300-under
+  - config: configs/baldi2014/dn6_all_published.yaml
+    seeds: [4]
+    note: "E004 seed 4; about 14-15 h alone"
+    record: E004-6-layer-dn-5-hidden-layers-of-300-under
+  - config: configs/baldi2014/dn6_all_published.yaml
+    seeds: [5]
+    note: "E004 seed 5; about 14-15 h alone"
+    record: E004-6-layer-dn-5-hidden-layers-of-300-under

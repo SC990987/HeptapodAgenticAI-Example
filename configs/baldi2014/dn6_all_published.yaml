@@ -1,0 +1,22 @@
+# 'DN 6 layers' of Supplementary Table 3 (5 hidden layers of 300, 370,201 parameters; AUC 0.893 with no spread or
+# run count) trained with exactly the training and stopping semantics of dn_all_published.yaml (E004, queue q007):
+# the released script's Or(MonitorBased(valid_objective, prop_decrease=1e-5, N=10), EpochCounter(200)) as the
+# pylearn2 of 2013-2014 executes it, i.e. stop on the 200th epoch with a MonitorBased stop signal, counted from
+# epoch 1 across countdown resets, capped at 1000 epochs (paper card arxiv:1402.4735, Ambiguities 2). Trains from
+# scratch (train.init_from: null). Information only (summary.stopping, not the protocol checkpoint): the first stop
+# signal, and the epoch where pylearn2 from April 2015 on would stop (weights in checkpoints/post2015.pt).
+# Diagnostics that do not change training, as in dn_all_published.yaml: weight EMAs with windows of 1, 5 and 20
+# epochs (val AUC and loss as auc_ema<k>/loss_ema<k> every 5 epochs, at new bests and at the stop; weights in
+# checkpoints/ema<k>.pt). Only here: a full snapshot every 10 epochs, every one kept (checkpoints/epoch_0010.pt up
+# to at most epoch_1000.pt, 100 files of about 9 MB each); E005 reads epoch_0180, epoch_0200 and the snapshots
+# before the stop. Against dn_all_published.yaml only model.widths changes the run id.
+extends: dn_all_published.yaml
+experiment:
+  name: baldi2014-dn6-all-published
+benchmark: higgs_baldi2014:dn6_all
+model:
+  widths: [300, 300, 300, 300, 300]
+runtime:
+  snapshot_every_epochs: 10
+  keep_snapshots: 100            # CheckpointManager deletes the oldest snapshots beyond this count: 100 keeps
+                                 # every multiple of 10 up to epoch 1000
