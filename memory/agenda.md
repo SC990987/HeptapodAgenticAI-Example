@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-11'
+updated: '2026-12-12'
 ---
 
 ## Objective
@@ -32,11 +32,16 @@ Reference points below the reproduction band (E001, I001):
   samples/s).
 
 ## In flight
-- `queue/q005-i001-final-model.yaml` (E003, I001 step 5, final model): seeds 3-5 of `dn_all_published`, each as
-  `dn_all_200` (epochs 1-200) then the continuation under the 2014 rule; with E002's seeds 1-2 they give 5 seeds
-  for the pre-registered test evaluation. About 37 h one after the other, about 30 h with two terminals
-  (`--only 0,1` and `--only 2,3`, then `--only 4,5`). Waiting for the human to run it. Run at a commit whose
-  `src/`, `configs/` and `labmind.yaml` match 74ec760.
+- `queue/q005-i001-final-model.yaml` (E003, I001 step 5, final model) **finished** on 2026-12-13 at 01:52 UTC
+  (started 2026-12-11 14:25 UTC at commit f19504a; seeds 3 and 4 in parallel, then seed 5 alone; 35.5 h wall
+  clock, of which 5.0 h idle between seeds 3 and 5). All six runs completed without resumes, non-finite values or
+  warnings; the continuations stopped by the 2014 rule at epochs 869 / 843 / 884. Validation part analyzed on
+  2026-12-12 (record E003): five-seed val AUC at the protocol checkpoint 0.8831 ± 0.0018, paired gain over epoch
+  200 +0.0177 ± 0.0014 (t 27.7, df 4, p = 1.0e-5), so **training length helps on validation** by the registered
+  rule. No test evaluation yet. Rigor review of the validation part (2026-12-12): accept with caveats, fixes applied;
+  the test evaluation may go ahead once this pre-test state is committed. Next: that commit, then the registered
+  test evaluation and
+  `python analysis/e003_test_readout.py` (the registered readout as code, written before any test look).
 - E002 (q004, I001 step 3) finished on 2026-12-11 (seed 2 at 06:53 UTC, seed 1 at 07:00 UTC; both seeds in
   parallel for 13.8 h at about 140k samples/s each, 1.37x aggregate) and has been analyzed: both runs stopped by
   the 2014 rule at epochs 893 / 885, val AUC 0.8807 / 0.8857 (mean 0.8832 ± 0.0035), **Reproduced on

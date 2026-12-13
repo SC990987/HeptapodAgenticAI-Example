@@ -3,14 +3,17 @@ type: experiment
 id: E003-final-model-paper-protocol-dn-trained-to
 title: 'Final model: paper-protocol DN trained to the published length, 5 seeds, pre-registered
   test evaluation'
-status: queued
+status: running
 result: pending
 hypothesis: 'The paper-protocol DN/complete trained to the published length under
   the authors'' 2014 pylearn2 stopping rule reproduces Table 1: the 5-seed mean test
   AUC at the protocol checkpoint lies within 0.004 of 0.885'
 stage: final
 baseline: E002-train-the-paper-protocol-dn-to-the-publi
-runs: []
+runs: [baldi2014-dn-all-published/21642f2c1e-s1, baldi2014-dn-all-published/21642f2c1e-s2,
+  baldi2014-dn-all-published/21642f2c1e-s3, baldi2014-dn-all-published/21642f2c1e-s4,
+  baldi2014-dn-all-published/21642f2c1e-s5, baldi2014-dn-all-200/e5ba492053-s3, baldi2014-dn-all-200/e5ba492053-s4,
+  baldi2014-dn-all-200/e5ba492053-s5]
 queue: queue/q005-i001-final-model.yaml
 sources: ['arxiv:1402.4735', I001-dn-complete-below-table-1]
 tags: [reproduction, baldi2014, final-model, I001]
@@ -107,7 +110,271 @@ Disclosed with the result:
   been measured.
 
 ## Results
+*Validation part (2026-12-12); the test part follows the registered evaluation.* No test evaluation has been made:
+none of the five runs holds an `eval/test.json` or any other test file, and the test ledger still holds E001's 4
+entries only.
+
+Runs (q005, 2026-12-11 14:25 UTC to 2026-12-13 01:52 UTC; seeds 3 and 4 in parallel in two terminals for both
+stages, then seed 5 alone): run:baldi2014-dn-all-200/e5ba492053-s3, -s4 and -s5 (epochs 1-200) and
+run:baldi2014-dn-all-published/21642f2c1e-s3, -s4 and -s5 (continuations), with E002's
+run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2 counted as registered. Commit f19504a (this registration was
+committed at 14:23:49 UTC; the first q005 run was created at 14:25:25 UTC). Its `src/`, `configs/` and
+`labmind.yaml` equal 74ec760's; the only uncommitted file during the runs was `memory/experiments/runs.jsonl`
+(`meta.json` env.git.modified). All six q005 runs exited 0 and completed; the three continuations stopped by the
+2014 rule (200 stop signals) at epochs 869 / 843 / 884, before the 1000-epoch cap. Resumes 0, no non-finite
+training loss or validation value, one launch per `stdout.log`, no warning, error or traceback line, and every log
+ends with its completion line (`analysis/e003_curves.py`, section 7).
+
+Start checks (`analysis/e003_curves.py`, section 0, all five seeds): the restored weights reproduced the source's
+epoch-200 val AUC, loss and objective exactly (seeds 3-5: 0.8675809110, 0.8646050895, 0.8647343509). Each
+`checkpoints/epoch_0200.pt` equals its source's `last.pt` bit for bit in weights, momentum buffers, optimizer
+hyper-parameters, the Python, NumPy, torch and MPS RNG states, the step / epoch / best counters and the
+MonitorBased best and countdown. The sha256 of each source's `last.pt` is unchanged since its continuation started.
+The 2014 rule replayed on the joined val objective (epochs 1-200 from the control, 201-stop from the continuation)
+gives each run's logged stop, first trigger (seeds 3-5: epochs 83 / 62 / 65) and post-2015 stop.
+
+Validation rule. Protocol checkpoint: the final weights at the 2014-rule stop (`eval/val.json`). Control: the same
+seed's epoch-200 final (`eval/val.json`). Paired DeLong: `labmind delong <control> <run> --split val`, equal to
+`analysis/e003_val_slices.py` section 2.
+
+| seed | control, epoch 200 | stop epoch | val AUC at the stop [95% DeLong CI] | paired gain on val (DeLong) |
+|---|---|---|---|---|
+| 1 | 0.863112 | 893 | 0.880717 [0.8798, 0.8816] | +0.01760 ± 0.00023 (z 76.2) |
+| 2 | 0.866883 | 885 | 0.885735 [0.8848, 0.8866] | +0.01885 ± 0.00024 (z 79.4) |
+| 3 | 0.867581 | 869 | 0.882838 [0.8819, 0.8837] | +0.01526 ± 0.00021 (z 71.3) |
+| 4 | 0.864605 | 843 | 0.882969 [0.8821, 0.8839] | +0.01836 ± 0.00023 (z 79.2) |
+| 5 | 0.864734 | 884 | 0.883089 [0.8822, 0.8840] | +0.01835 ± 0.00023 (z 79.6) |
+| 5-seed mean ± SD | 0.8654 ± 0.0018 | | **0.8831 ± 0.0018** | **+0.0177 ± 0.0014** |
+
+- Paired t on the five gains: t 27.7 (df 4), two-sided p = 1.0e-5, 95% CI [+0.0159, +0.0195]. The smallest gain
+  is +0.0153 (seed 3). Seeds 3-5 alone gained +0.0173 ± 0.0018 (E002's seeds 1-2: +0.0182 ± 0.0009).
+- Rule: mean gain +0.0177 > 0.0054 with paired p = 1.0e-5 < 0.05, so **training length helps on validation**.
+- Five-seed val mean against 0.881 (one-sample t, descriptive; the registration fixes no side): t 2.60 (df 4),
+  one-sided p = 0.030, two-sided p = 0.060; the 95% t-interval [0.8809, 0.8853] includes 0.881. Seeds 3-5 alone: 0.8830 ± 0.0001. Seed 1 alone (0.8807) is below 0.881.
+
+`labmind compare baldi2014-dn-all-published baldi2014-dn-all-200 --baseline baldi2014-dn-all-200 --also auc_ema1
+--also auc_ema5 --also auc_ema20 --benchmark higgs_baldi2014:dn_all`. These columns are not protocol values:
+- "best val_auc" is each run's val-selected epoch. For the arm these are epochs 885 / 872 / 828 / 832 / 872, mean
+  0.88310, within 0.00003 of the protocol 0.88307. For the control they are epochs 181 / 195 / 184 / 182 / 164,
+  0.8675 ± 0.0012, against its protocol 0.8654 ± 0.0018.
+- The `@sel` EMA columns are read at those epochs.
+- The Welch line (+0.01556, p = 7.3e-7) compares val-selected bests, unpaired; the paired table above is the
+  protocol comparison.
+- The control's "test" column is E001's two seeds at epoch 200 (4 ledger entries), not E003's.
+- [A]'s benchmark line compares validation with the published test result (a proxy only).
+- The arm's "time/run" counts the continuation only (epochs 201 to the stop).
+```
+grp  config    experiment                  n  states       best val_auc     val_auc_ema1 @sel  val_auc_ema5 @sel  val_auc_ema20 @sel  test             epochs   time/run  train.max_epochs  train.early_stopping.min_epochs  train.early_stopping.rule  train.early_stopping.max_stop_signals  train.init_from           train.ema_windows_epochs  train.ema_every_steps
+---  --------  --------------------------  -  -----------  ---------------  -----------------  -----------------  ------------------  ---------------  -------  --------  ----------------  -------------------------------  -------------------------  -------------------------------------  ------------------------  ------------------------  ---------------------
+A    21642f2c  baldi2014-dn-all-published  5  completed:5  0.8831 ± 0.0018  0.8831 ± 0.0018    0.8831 ± 0.0018    0.8831 ± 0.0018     -                843-893  12h51m    1000              0                                pylearn2_2014              200                                    runs/baldi2014-dn-all-2…  [1, 5, 20]                16
+B    e5ba4920  baldi2014-dn-all-200        5  completed:5  0.8675 ± 0.0012  -                  -                  -                   0.8654 ± 0.0029  200      3h21m     200               200                              None                       None                                   None                      None                      None
+A vs B: val_auc diff +0.01556 (Welch p=7.26e-07)
+@sel: read at the evaluation where val_auc is best (the checkpoint selection keeps)
+[A] vs higgs_baldi2014:dn_all = 0.885 ± 0.002 (n=5) [Table 1 (tab:auc), DN complete] | ours on val (proxy: test not evaluated): 0.8831 ± 0.0018 (n=5) | diff -0.0019 (Welch p=0.151) -> consistent with published (difference not significant) [proxy only: val vs published test; not evidence for a claim]
+[B] vs higgs_baldi2014:dn_all = 0.885 ± 0.002 (n=5) [Table 1 (tab:auc), DN complete] | ours on test: 0.8654 ± 0.0029 (n=2) | diff -0.0196 (Welch p=0.0348) -> significantly worse
+```
+
+Secondary readouts and the replication of E002's pattern on seeds 3-5 (`analysis/e003_curves.py` sections 2-6,
+`analysis/e003_val_slices.py` sections 8-9; val AUC of the live weights unless stated):
+
+| readout | epoch s1 / s2 / s3 / s4 / s5 | val AUC s1 / s2 / s3 / s4 / s5 | 5-seed mean ± SD |
+|---|---|---|---|
+| first MonitorBased trigger | 67 / 92 / 83 / 62 / 65 | 0.8544 / 0.8574 / 0.8580 / 0.8525 / 0.8540 | 0.8553 ± 0.0023 |
+| epoch 200 (control) | 200 | 0.8631 / 0.8669 / 0.8676 / 0.8646 / 0.8647 | 0.8654 ± 0.0018 |
+| post-April-2015 stop (`summary.stopping.post2015`) | 345 / 339 / 427 / 448 / 337 | 0.8775 / 0.8818 / 0.8819 / 0.8822 / 0.8797 | 0.8806 ± 0.0020 |
+| lr reaches its 1e-6 floor (logged lr) | 541 | 0.8805 / 0.8855 / 0.8827 / 0.8828 / 0.8829 | 0.8829 ± 0.0018 |
+| 2014-rule stop (protocol) | 893 / 885 / 869 / 843 / 884 | 0.8807 / 0.8857 / 0.8828 / 0.8830 / 0.8831 | 0.8831 ± 0.0018 |
+| EMA of 1 / 20 epochs at the stop (`eval/val@ema<k>.json`) | at the stop | 0.88078/0.88077, 0.88579/0.88578, 0.88291/0.88290, 0.88306/0.88305, 0.88317/0.88316 | |
+
+- Stop signals, seeds 3 / 4 / 5: 30 / 30 / 36 by epoch 200; 26 / 16 / 30 in epochs 201-541, while the val
+  objective set 86 / 81 / 72 new bests; 144 / 154 / 134 at the floor (epochs 542 to the stop) in 328 / 302 / 343
+  epochs, 0.44 / 0.51 / 0.39 per epoch, with 22 / 23 / 24 new bests (E002: 0.42 / 0.38 per epoch). At the floor the
+  val objective drifts down by 1.3e-5 / 1.7e-5 / 1.4e-5 per 10 epochs with a residual SD of 9.1e-5 / 7.2e-5 /
+  7.4e-5, against a new-best threshold of 4.4e-6. Seed 4 stopped first although it reached the floor needing the
+  most signals (154), because its objective signalled on 51% of the floor epochs (the other seeds 38-44%).
+- Pace of the gain (5-epoch means), seeds 3 / 4 / 5: half by epochs 271 / 283 / 267, 90% by 397 / 384 / 386, 99%
+  by 548 / 580 / 537 (E002: 270 / 265, 382 / 384, 547 / 558). From the lr floor to the stop: +0.00014 / +0.00019 /
+  +0.00017 (E002: +0.00018 / +0.00021).
+- 2014-rule stop minus post-2015 stop (paired DeLong): +0.00089 ± 0.00005 (z 17.4), +0.00075 ± 0.00004 (z 17.3),
+  +0.00342 ± 0.00010 (z 34.4) for seeds 3 / 4 / 5 (E002: +0.00321, +0.00393). The post-2015 rule stops at the
+  first signal at least 200 epochs after the first trigger. Seeds 3 and 4 gave no signal from epochs 207 / 214 until
+  427 / 448, while the val objective kept setting new bests, so their post-2015 stops came late; seeds 1, 2 and 5
+  gave theirs at epochs 345 / 339 / 337.
+- EMA minus live val AUC, 1-epoch window, mean over the readouts in each block, seeds 3 / 4 / 5: +0.0072 / +0.0064 /
+  +0.0075 over epochs 201-205 (5 / 4 / 4 readouts), which is 47% / 35% / 41% of each seed's anneal gain (E002:
+  +0.0062 / +0.0070, 35% / 37%); +0.0030 / +0.0030 / +0.0029 over 276-300; +0.0011 over 351-400; +0.0002 over
+  451-500; +0.000065 / +0.000058 / +0.000062 at the floor (epochs 542 to the stop). At the stop, ema20 − live =
+  +0.000061 ± 0.000013 (z 4.7), +0.000076 ± 0.000014 (z 5.6), +0.000066 ± 0.000014 (z 4.9) (paired DeLong).
+- Train vs val loss (BCE, no L2 term), seeds 3 / 4 / 5. The running gap (val − train) is +0.0005 / +0.0008 /
+  +0.0021 over epochs 191-200 and +0.0050 / +0.0051 / +0.0049 over the last 10 epochs. At fixed weights over all
+  10M training rows: at epoch 200, train 0.45174 / 0.45719 / 0.45521 against val 0.45361 / 0.45895 / 0.45717 (gap
+  +0.0019 / +0.0018 / +0.0020); at the stop, train 0.42120 / 0.42086 / 0.42095 against val 0.42629 / 0.42610 /
+  0.42594 (gap +0.0051 / +0.0052 / +0.0050). The val loss reaches its minimum at epochs 857 / 832 / 872, 11-12
+  epochs before the stops. It still falls at the floor (−0.00006 / −0.00012 / −0.00008 per 100 epochs; train
+  −0.00012 / −0.00016 / −0.00012). Seeds 1-2 recomputed give E002's values.
+
+Seed spread on validation (`analysis/e003_val_slices.py` section 3, `analysis/e003_curves.py` section 6; figure
+`reports/I001-dn-complete-below-table-1/figures/e003-five-seed-curves.png`). This is descriptive; the registered
+spread readout is on test.
+- SD over five seeds at the protocol checkpoint 0.00178, 95% CI [0.00107, 0.00512] (chi-square, df 4). Against the
+  published SD 0.002 (n = 5): variance ratio 0.79, one-sided F(4, 4) p = 0.59.
+- Standardized deviations from the five-seed mean: seed 1 −1.32, seed 2 +1.50, seeds 3-5 −0.13 / −0.06 / +0.01.
+  Grubbs' G is 1.50 against a critical 1.715 (n 5, α 0.05; the largest G possible at n 5 is 1.789). Each seed
+  against the other four (prediction t, df 3, uncorrected): seed 1 −1.89 (p = 0.16), seed 2 +2.64 (p = 0.08).
+- Seeds 3-5: SD 0.00013, range 0.00025. Post hoc (a statistic chosen after seeing the data, a description only):
+  three of five i.i.d. normal values fall this close, relative to their SD, with probability 0.026.
+- Pairwise paired DeLong at the stop. Every pair with seed 1 or seed 2 differs: seed 2 − seed 1 is +0.00502 ±
+  0.00017 (z 28.8); seeds 3-5 minus seed 1 are +0.00212 to +0.00237 (z 13.6-14.5); seeds 3-5 minus seed 2 are
+  −0.00265 to −0.00290 (|z| 16.6-18.5). Seeds 3, 4 and 5 do not differ: +0.00013 (z 0.9), +0.00025 (z 1.7), +0.00012
+  (z 0.8). At epoch 200 they did: seed 4 − seed 3 −0.00298 (z −12.7), seed 5 − seed 3 −0.00285 (z −11.6).
+- Over epochs: the five-seed SD of the live val AUC was 0.0014 over epochs 151-200 and 0.0017-0.0020 from epoch 201 on (epochs 351-400: 0.00171). Each seed's deviation from the five-seed mean held from about epoch 400: over epochs 601-843, −0.00236,
+  +0.00264, −0.00022, −0.00009 and +0.00002, each with a per-epoch SD of 0.00002-0.00003. Ranking at epoch 200
+  (best first): seeds 3, 2, 5, 4, 1; from epoch 541 on: 2, 5, 4, 3, 1 (at 302 of the 303 epochs to 843; at epoch 829: 2, 4, 5, 3, 1).
+- By region: at the stop, seed 1 is below the mean of seeds 3-5 in all 130 input deciles (−0.0054 to −0.0005,
+  median −0.0023; whole split −0.0023), and seed 2 is above it in all 130 (+0.0014 to +0.0052, median +0.0028; whole
+  split +0.0028) (`analysis/e003_val_slices.py`, section 6). Panel b of `e003-five-seed-regions.png` shows the
+  same pattern as each seed minus the five-seed mean over 133 bins (130 deciles and 3 b-tag bins).
+
+Where the models fail, five seeds (validation only; `analysis/e003_val_slices.py` sections 1 and 4-7, the method of
+`analysis/e002_val_slices.py`; figures `e003-five-seed-curves.png` and `e003-five-seed-regions.png` in
+`reports/I001-dn-complete-below-table-1/figures/`):
+- Checks: the stored AUCs equal those recomputed from the saved scores. A CPU recompute of each `last.pt` gives the
+  stored AUC (max |score difference| against the saved MPS scores 9e-6 to 1.3e-5). Labels match `y.npy`.
+- Input region: every seed gains over epoch 200 in all 130 deciles of the 13 continuous inputs. Seeds 3 / 4 / 5
+  gain +0.0109 to +0.0243, +0.0137 to +0.0281 and +0.0126 to +0.0254 (medians +0.0154 / +0.0184 / +0.0186, against
+  whole-split gains of +0.0153 / +0.0184 / +0.0184). They also gain in every b-tag multiplicity: for 0 / 1 / 2
+  b-tags, +0.0125 / +0.0148 / +0.0155, +0.0128 / +0.0191 / +0.0185 and +0.0122 / +0.0182 / +0.0186. The gain is
+  larger where the control was weaker (correlation with the control's within-bin AUC −0.67 / −0.71 / −0.83; E002:
+  −0.82 / −0.75). In log-loss, each decile's share of the five-seed gain is 0.81-1.24 times its share of events;
+  for 0-b-tag events it is 0.63.
+- Hardest regions at the stop, the same in every seed (five-seed mean within-bin AUC; whole split 0.8831): the
+  lowest decile of m_wwbb 0.8119, of m_wbb 0.8138 and of m_bb 0.8162; 0-b-tag events 0.8222 (0.9% of events); the
+  second decile of m_bb 0.8331; the ninth decile of m_jj 0.8379; the lowest jet1-pT decile 0.8393. In every seed
+  the three lowest bins are the lowest deciles of m_wwbb, m_wbb and m_bb.
+- Score region (five-seed means): signal efficiency at background efficiency 0.01 rose from 0.2378 to 0.2731, and
+  at 0.1 from 0.6034 to 0.6466. 63% of the AUC gain lies at background efficiency 0.01-0.3 (0.22 + 0.41) and 6% at
+  0.6-1; every seed is within 0.01 of these shares. The log-loss gain sits in the middle deciles of the control's
+  score (1.16-1.56 times uniform in deciles 3-7) and is small at the confident ends (0.22-0.35 in deciles 1 and
+  10).
+- Calibration (20 equal-count bins): ECE fell from 0.0290 / 0.0338 / 0.0230 at epoch 200 to 0.0025 / 0.0030 /
+  0.0030 at the stop (seeds 3-5); the five-seed mean fell from 0.0234 to 0.0034 (range 0.0025-0.0048). The
+  epoch-200 offsets had both signs (mean predicted probability 0.501 / 0.564 / 0.507 for seeds 3-5, against 0.530
+  observed). At the stop the means are 0.5273 / 0.5259 / 0.5293 / 0.5300 / 0.5289 (seeds 1-5), with per-bin
+  deviations of −0.015 to +0.009.
+- Five-seed score ensemble (a diagnostic, not a model of the protocol): val AUC 0.88707 [0.88618, 0.88795],
+  +0.00133 ± 0.00011 over its best member (seed 2) and +0.0040 over the five-seed mean AUC (`labmind ensemble`
+  agrees). At epoch 200 the same ensemble gained +0.00643 ± 0.00015 over its best member. The logit correlation
+  between seeds was 0.948 (mean of 10 pairs) at epoch 200 and 0.977 at the stop; decisions differ on 10.7% and 6.6%
+  of events.
+
+Throughput and cost (`analysis/e003_curves.py` section 7; timestamps in `metrics.jsonl`, `status.json` and
+`runs/_queue/q005-i001-final-model.jsonl`):
+- Seeds 3 and 4 in parallel: epochs 1-200 in 4.25 h each (76.6 s per epoch, 130.6k samples/s wall clock); the
+  continuations in 13.62 h / 13.25 h (73.3 / 74.2 s per epoch, 136.5k / 134.8k). Seed 5 alone: 2.78 h (50.1 s per
+  epoch, 199.8k) and 9.81 h (51.6 s per epoch, 193.7k).
+- The pair's aggregate was 1.31x (epochs 1-200) and 1.40x (continuations) of seed 5 alone (E002's pair: 1.37x).
+  Seed 3 ran its last 22 minutes alone (195.7k training-only). Seed 5's continuation ran 3% slower per epoch than
+  its first stage (EMA updates and evaluations, 25-epoch snapshots).
+- q005 took 35.5 h of wall clock, of which 5.0 h passed between the end of seed 3 (08:17 UTC) and the start of seed
+  5 (13:17 UTC): 30.5 h of training against the registered ~30 h, 48.0 process-hours.
+
+Anomalies:
+1. None in the runs: no resume, non-finite value or warning. The longest pauses (4.9 s at 17:06:18 UTC, 4.9 / 5.8
+   s at 22:36:27 UTC) hit seeds 3 and 4 at the same moment, as E002's pair at epoch 261, without effect.
+2. `summary.samples_per_second`, and the `labmind report` progress line, are means of the last 200 logging
+   intervals: 196.4k for seed 3, whose last 22 minutes ran alone, and 143.2k for seed 4. Neither is the run's
+   throughput (as in E002).
+3. `labmind compare`, `labmind status` and the leaderboard use the val-selected best, not the protocol checkpoint:
+   0.8831 ± 0.0018 for the arm is close to its protocol value; 0.8675 for the control is not (protocol 0.8654).
+4. The continuations copied their source's `best.pt` and `es_trigger.pt`, as in E002. `best.pt` now holds each
+   continuation's own val-best (epochs 828 / 832 / 872); `es_trigger.pt` holds the first-trigger weights (epochs 83
+   / 62 / 65). E003 evaluates neither.
+5. Seeds 1-2 ran epochs 1-200 at b9f1fdf (E001) and seeds 3-5 at f19504a; E002's code arrived in between, at
+   74ec760. The code split is ruled out (rigor review, 2026-12-12; `analysis/e003_codepath_check.py`, re-run
+   2026-12-12, exit 0). On this path the `train.py` change is a refactor: `stopping.monitor_update` is the former
+   countdown code moved into a function, the stop and `es_trigger` conditions are the same under the default rule,
+   and EMA, `init_from`, snapshots and the 2014 rule are off by default and draw no random numbers. `data.py`,
+   `model.py` and `schedules.py` are unchanged, the configs differ only in comments (hash e5ba492053 at both
+   commits), and the runs' `config.yaml` files differ only in the seed. Trained on the same 2,000-row synthetic
+   project with the `dn_all_200` settings (CPU, seeds 1 and 2), both commits give bit-identical weights, momentum
+   buffers, stopping state, `best.pt`, `es_trigger.pt`, `eval/val.json` and per-epoch validation records. Only the
+   saved Python `random` state differs, and it differs as much between two runs of the same commit; nothing in
+   `src/higgs` seeds or draws from it. All ten runs used torch 2.11.0, numpy 2.4.4, Python 3.14.3, macOS 26.5.2 and
+   labmind 0.2.0. What remains of the split is the dates and the scheduling, and neither lines up with seeds 1-2
+   against 3-5: the first stage ran alone for seeds 1, 2 and 5 and in parallel for 3 and 4; the continuation ran in
+   parallel for 1-2 and for 3-4, and alone for 5. Seed 5 sits with seeds 3 and 4, and seeds 1 and 2 deviate in
+   opposite directions.
+6. Checked, not an anomaly: `labmind report` shows an epoch-1 val AUC of 0.8275 for seeds 3-5. The values differ
+   in the fifth decimal (0.82747 / 0.82753 / 0.82752), as do their val losses (0.5068 / 0.5127 / 0.5177) and train
+   losses, so these are different models and the agreement is a coincidence.
 
 ## Analysis
+*Validation part (2026-12-12); the test part follows the registered evaluation. Status and result wait for it.*
+
+**Validation rule (as written 2026-12-11): training length helps on validation.** Five seeds were each continued
+from epoch 200 under the authors' 2014 rule, to epochs 843-893. This raised val AUC at the protocol checkpoint by
++0.0177 (SD 0.0014; paired t 27.7, df 4, p = 1.0e-5; 95% CI [+0.0159, +0.0195]), 3.3 times the rule's 0.0054. Every
+seed gained (+0.0153 to +0.0189, DeLong z 71 to 80). Seeds 3-5, run after the decision that started this
+experiment, gained +0.0173 ± 0.0018, as E002's two seeds did (+0.0182 ± 0.0009). This re-measures E002's evidence
+with five seeds. It does not decide I001: the primary rule is on the test split.
+
+What validation shows before the test readout (descriptive; the registered evaluation decides): the five-seed val
+mean is 0.8831 ± 0.0018, 0.0019 below Table 1's 0.885 and 0.0021 above 0.881 (one-sample t 2.60, df 4,
+one-sided p = 0.030, two-sided p = 0.060; the 95% t-interval [0.8809, 0.8853] includes 0.881). Comparing validation with a published test value is a proxy only
+(labmind's benchmark line: difference −0.0019, Welch p = 0.15). In E001, test exceeded validation by +0.0003 to
++0.0006 at the same weights.
+
+Replication on seeds 3-5: E002's account holds on every readout of the mechanism.
+- The gain came while the effective step annealed: half by epochs 267-283, 99% by 537-580. The 302-343 epochs at
+  the lr floor added +0.00014 to +0.00019.
+- Part of the epoch-200 shortfall was iterate noise. A 1-epoch EMA recovered 35-47% of the eventual gain at epochs
+  201-205 (all five seeds), and the EMA gap fell with the step to +0.00006 at the floor. As in E002, without a
+  constant-step or cooldown arm this design cannot say whether the extra epochs contributed apart from the step's
+  decline.
+- Noise at the floor sets the stop epoch, not convergence. Signals came at 0.38-0.51 per epoch over the five seeds,
+  because the epoch-to-epoch scatter of the val objective is 14-21 times the new-best threshold. The models had 99%
+  of their gain by epochs 537-580.
+- No late overfitting: the generalization gap at fixed weights grew from +0.0018-0.0020 to +0.0050-0.0052 while the
+  val BCE fell by 0.027-0.033, and the val loss was still falling at the floor.
+- Every input decile gained, calibration offsets disappeared, and the hardest regions did not change. These fit the
+  account but are not specific to it, since any global improvement would produce them.
+- One difference: seeds 3 and 4 gave no stop signal from epochs 207 / 214 until 427 / 448, so the post-April-2015
+  rule would have stopped them late, within 0.0009 of the protocol value. It would have stopped seeds 1, 2 and 5 at
+  epochs 337-345, 0.0032-0.0039 below. Over five seeds the post-2015 reading of the released script gives
+  0.8806 ± 0.0020 (information only; the 2014 rule is the protocol).
+
+Seed spread: with five seeds, the spread on validation (SD 0.0018, 95% CI [0.0011, 0.0051]) is indistinguishable
+from the published 0.002 (F 0.79, one-sided p = 0.59). E002's two-seed SD of 0.0035 came from seeds 1 and 2, which
+turn out to be the two ends of the five. Neither seed is an outlier by the tests available at n = 5 (Grubbs' G 1.50
+against 1.715; each seed against the other four: t −1.89 and +2.64, p = 0.16 and 0.08 uncorrected). They sit on
+opposite sides of seeds 3-5, which cluster within 0.00025. That cluster formed during the anneal: seeds 3-5 differed
+by up to 0.003 at epoch 200. The deviations are fixed properties of the solutions from about epoch 400 (per-epoch
+SD 0.00002-0.00003) and are global: seeds 1 and 2 each differ from seeds 3-5 with the same sign in all 130 input
+deciles. Five seeds cannot tell whether the seed distribution is normal with SD 0.0018 or has a tight core with
+spread-out tails (post hoc and a description only: the cluster's tightness has p = 0.026 under normal seeds). The registration (f19504a) had
+already made the test-spread readout descriptive, before any of these data existed, because its power at n = 5 is
+about 0.25; the seed structure is a further reason to read it with care.
+
+Where it fails: in every seed, the hardest regions are those of epoch 200 and E002: the lowest deciles of m_wwbb,
+m_wbb and m_bb (0.81-0.82), 0-b-tag events (0.82) and the lowest jet1-pT decile (0.84). With references only from
+this implementation, the slicing cannot locate any remaining difference to the published models.
+
+Go/no-go conditioning, updated post hoc from validation only (rigor review, 2026-12-12;
+`analysis/e003_conditioning_bias.py`). The registered figures (about +0.0001 to +0.0006 if the true mean is
+0.882-0.885, up to +0.0011 at 0.880) come exactly from one model: the go decision required the two-seed val mean to
+reach 0.881, seeds are normal with E002's two-seed SD of 0.0035, test equals validation, and seeds 1-2 make up 2/5
+of the five-seed mean. With the five-seed SD of 0.0018 the same model gives +0.0007 at a true mean of 0.880, +0.0002
+at 0.882 and at most +0.0001 at 0.883-0.885. On validation, seeds 1-2's mean exceeds seeds 3-5's by +0.0003. These
+figures are reported next to the registered ones; no correction is applied.
+
+The registered test readout is written as code: `analysis/e003_test_readout.py` computes it from the five
+`eval/test.json` files (final checkpoint) once the registered evaluation has run, and exits with an error before
+that. It was written on 2026-12-12, before any test look, and tested on synthetic numbers only (`--selftest`).
 
 ## Follow-ups
+- Validation part done (2026-12-12); rigor review of it: accept with caveats (2026-12-12), fixes applied above. Its
+  pre-test verdict: go once the pre-test state is committed (readout, this validation part, analysis scripts) and
+  the readout prints the registered disclosures verbatim. Next, as registered: the one registered test evaluation
+  (Setup: the five explicit run ids, `--checkpoint final` and the registered reason), then
+  `python analysis/e003_test_readout.py` for the primary rule, the sensitivity and spread readouts, and the wording
+  the reporting rules allow. The test part of Results and Analysis, and the status and result, follow it.

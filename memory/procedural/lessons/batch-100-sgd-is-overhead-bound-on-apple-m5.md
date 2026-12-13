@@ -7,18 +7,19 @@ status: supported
 scope: [apple-silicon, mlp, small-batch]
 evidence: ['run:calibrate/3ec2472cc5-s1', 'bench:synthetic step timing on this M5,
     MPS vs CPU, batch 100/1024/4096 (2026-12-09)', E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2']
+  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2', E003-final-model-paper-protocol-dn-trained-to,
+  'run:baldi2014-dn-all-200/e5ba492053-s3', 'run:baldi2014-dn-all-published/21642f2c1e-s3', 'run:baldi2014-dn-all-200/e5ba492053-s4', 'run:baldi2014-dn-all-published/21642f2c1e-s4', 'run:baldi2014-dn-all-200/e5ba492053-s5', 'run:baldi2014-dn-all-published/21642f2c1e-s5']
 sources: []
 created: '2026-12-09'
-updated: '2026-12-11'
+updated: '2026-12-12'
 ---
 
 ## Lesson
 On an Apple M5, SGD at batch 100 on a ~280k-parameter MLP is limited by per-step overhead, not arithmetic:
 MPS reaches ~190-200k samples/s, barely more than the CPU. Budget **50 s per 10M-row epoch** for the batch-100
 paper protocol, and use batch >= 1024 (~1.2M samples/s on MPS, about 6x) whenever the protocol leaves the
-batch size free. Two such runs in parallel on one MPS GPU raise the aggregate rate by **1.37x sustained** (72 s
-per epoch each), not the 1.85x a 41 s benchmark showed: plan parallel queues on the sustained figure.
+batch size free. Two such runs in parallel on one MPS GPU raise the aggregate rate by **1.31-1.40x sustained** (72-77 s
+per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 s benchmark showed: plan parallel queues on the sustained figure.
 
 ## When it applies (and when it does not)
 - Applies: small MLPs (up to ~1M parameters) at small batches (up to ~256) on Apple-silicon MPS.
@@ -53,10 +54,19 @@ per epoch each), not the 1.85x a 41 s benchmark showed: plan parallel queues on 
     after seed 2 finished: 197k. The drop came within the first hour and did not recover while both ran; the
     logs do not say whether thermal or power limits or GPU contention caused it.
   - Against the two seeds one after the other (19.0 h at 49.6 s per epoch), the parallel run saved 5.1 h (27%).
+- Two processes in parallel again, E003 (q005, 2026-12-11/12; seeds 3 and 4 in parallel, then seed 5 alone, the
+  same code and protocol; `analysis/e003_curves.py`, section 7, wall clock per epoch with validation):
+  - Epochs 1-200 (`dn_all_200`): 76.6 s per epoch for each of seeds 3 and 4 in parallel, against 50.1 s for seed 5
+    alone, an aggregate of 1.31x.
+  - Continuations to the 2014-rule stop: 73.3 and 74.2 s per epoch in parallel against 51.6 s alone, 1.40x.
+  - Queue q005 took 35.5 h of wall clock, of which 5.0 h was an idle gap between seeds 3-4 and seed 5, so 30.5 h of
+    training against the registered estimate of about 30 h.
+  - `summary.samples_per_second` read 196.4k for seed 3 and 143.2k for seed 4, which ran side by side throughout:
+    the field reflects only the last few epochs.
 
 ## How to apply
 - Estimate a queue before writing it: hours = epochs x (n_train / samples_per_s + eval seconds) / 3600; for
-  the paper protocol 200 epochs x 50 s = 2.8 h per seed. Two seeds in parallel: 72 s per epoch each.
+  the paper protocol 200 epochs x 50 s = 2.8 h per seed. Two seeds in parallel: 72-77 s per epoch each (1.31-1.40x the aggregate of one).
 - Benchmark parallel throughput for at least an hour before planning on it: a 41 s measurement gave 1.85x, 35%
   above the sustained 1.37x.
 - Measure a run's throughput from the `metrics.jsonl` timestamps (samples over wall time).
