@@ -1,34 +1,60 @@
 ---
 type: lesson
 id: reproduction-stopped-before-lr-anneal-falls-short
-title: 'A reproduction that stops before its learning-rate schedule anneals falls
-  short: train to the published length under the stopping semantics of the code''s
-  own library version'
+title: 'Baldi et al. DN on HIGGS: stopping before the learning-rate anneal costs about
+  0.018 AUC; training to the published length under pylearn2''s 2014 stopping semantics
+  reproduces Table 1''s DN/complete within the pre-registered ±0.004'
 kind: troubleshooting
-status: supported
-scope: [higgs, tanh-mlp, sgd-momentum, baldi2014-schedule, reproduction]
-evidence: [E001-reproduce-table-1-dn-complete-under-both, E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-200/e5ba492053-s1', 'run:baldi2014-dn-all-200/e5ba492053-s2',
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2']
+status: validated
+scope: [higgs, baldi2014-dn-4x300-tanh, sgd-momentum-0.99, per-step-exp-lr-decay,
+  batch-100, pylearn2-2014-stopping]
+evidence:
+- E001-reproduce-table-1-dn-complete-under-both
+- E002-train-the-paper-protocol-dn-to-the-publi
+- run:baldi2014-dn-all-200/e5ba492053-s1
+- run:baldi2014-dn-all-200/e5ba492053-s2
+- run:baldi2014-dn-all-published/21642f2c1e-s1
+- run:baldi2014-dn-all-published/21642f2c1e-s2
+- E003-final-model-paper-protocol-dn-trained-to
+- run:baldi2014-dn-all-200/e5ba492053-s3
+- run:baldi2014-dn-all-200/e5ba492053-s4
+- run:baldi2014-dn-all-200/e5ba492053-s5
+- run:baldi2014-dn-all-published/21642f2c1e-s3
+- run:baldi2014-dn-all-published/21642f2c1e-s4
+- run:baldi2014-dn-all-published/21642f2c1e-s5
 sources: ['arxiv:1402.4735']
 created: '2026-12-11'
-updated: '2026-12-11'
+updated: '2026-12-12'
 ---
 
 ## Lesson
-When a reproduction falls short, check where the learning-rate schedule stands at the stopping epoch: if the
-effective step lr/(1−μ) is still far above its final value, the run stopped before the anneal, and the gap can be
-mostly training length. Establish the published length from the stopping criterion as the library version of the
-publication date executes it, and from the authors' own notes, not from the criterion's name or the current
+In the Baldi et al. (2014) protocol on HIGGS (4×300 tanh DN, SGD with momentum rising to 0.99, per-step
+exponential lr decay, batch 100), stopping at epoch 200 leaves the effective step lr/(1−μ) at 0.092, far above its
+1e-4 floor (reached near epoch 541), and costs about 0.018 AUC. Training to the published length under the
+stopping semantics of the pylearn2 of 2014 (stop on the 200th MonitorBased stop signal: epochs 843-893 here)
+reproduces Table 1's DN/complete within the pre-registered tolerance: five-seed test AUC 0.8836 ± 0.0019 against
+0.885 ± 0.002 (E003). Establish a published training length from the stopping criterion as the library version of
+the publication date executes it, and from the authors' own notes, not from the criterion's name or the current
 library.
+
+The diagnostic advice below (read the effective step at the stopping epoch; the probes that say a run is
+noise-limited) generalizes this case and is untested outside this setting.
 
 ## When it applies (and when it does not)
 - Symptom pattern (E001): the score plateaus or creeps up slowly, epoch-to-epoch validation noise is large, a
-  two-checkpoint weight average beats both checkpoints, and seeds' calibration offsets point in opposite
-  directions; train and validation loss stay close (no overfitting). Together these say "still noisy", not
-  "converged".
-- Measured only on the HIGGS 4×300 tanh DN with SGD, momentum 0.99 and a per-step exponential lr decay (Baldi et
-  al. 2014 protocol), 2 seeds, on validation; the final model's test evaluation is pending (I001).
+  two-checkpoint weight average beats the better checkpoint by a large margin (+0.0009 to +0.0025 val AUC at epoch
+  200 over five seeds, against at most +0.00003 once annealed: beating both checkpoints alone does not separate the
+  states; lesson `late-checkpoint-weight-average-probes-sgd-noise-floor`), and seeds' calibration offsets point in
+  opposite directions; train and validation loss stay close (no overfitting). Together these say "still noisy",
+  not "converged".
+- Validated in this setting only (rigor review 2026-12-12): the HIGGS 4×300 tanh DN with SGD, momentum 0.99 and a
+  per-step exponential lr decay at batch 100 (Baldi et al. 2014 protocol). Three confirmations, all from this one
+  setting: seeds 1-2 on validation (E002), seeds 3-5 on validation, run after the decision that started E003, and
+  E003's pre-registered five-seed test evaluation. Not promoted to global memory.
+- What this design does not separate: the lr decays with every step, so the longer run also brings the step to
+  its floor; the step's fall and the extra epochs are confounded. A cooldown probe (a fast decay of the step from
+  epoch 200) would separate them. Part of the epoch-200 shortfall was iterate noise (a 1-epoch weight EMA recovered
+  35-47% of the eventual gain at epochs 201-205); the rest needed the step itself to fall.
 - The size of the gain depends on the problem (the technique note `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate`
   lists a case with none); the probe and the step reading say that a run is noise-limited, not how much training
   longer returns. Here noise-only extrapolations (+0.004 to +0.010) were 2-5 times below the observed gain.
@@ -45,6 +71,16 @@ library.
   stopped at epochs 893 / 885 and reached val AUC 0.8807 / 0.8857 (mean 0.8832 ± 0.0035), paired gains +0.0176 /
   +0.0189 over epoch 200 (DeLong z 76 / 79). Half the gain came by epochs 270 / 265 and 99% by about epoch 550,
   when the lr reached its floor (rigor review 2026-12-11: accept with caveats; validation only, 2 seeds).
+- E003 (I001 final model; run:baldi2014-dn-all-200/e5ba492053-s3..s5 for epochs 1-200, then
+  run:baldi2014-dn-all-published/21642f2c1e-s3..s5; seeds 1-2 from E002): five seeds stopped by the 2014 rule at
+  epochs 843-893. Validation: 0.8831 ± 0.0018 at the stop, a paired gain of +0.0177 ± 0.0014 over each seed's own
+  epoch-200 weights (paired t 27.7, df 4, p = 1.0e-5; every seed +0.0153 to +0.0189; seeds 3-5 alone +0.0173 ±
+  0.0018). Test, pre-registered (2026-12-12, one evaluation of the five final checkpoints): 0.8836 ± 0.0019, 0.0014
+  below 0.885 ± 0.002, consistent with it (Welch t −1.12, df 7.98, p = 0.29; 95% CI [−0.0042, +0.0015]) and
+  equivalent within ±0.004 (90% CI [−0.00369, +0.00091]; a margin of 0.0003, which a published SD of 0.0025 or a
+  selection bias of 0.0003 would remove). On test, seeds 1-2 went from 0.8634 / 0.8675 at epoch 200 (E001) to
+  0.8810 / 0.8864 at the stop (descriptive, two seeds). Rigor review 2026-12-12: accept with caveats (E003,
+  Analysis).
 - The authors' README (l.10, card Ambiguities 2) states that the deep networks trained for about 1000 epochs
   because of a pylearn2 termination bug.
 
@@ -57,3 +93,7 @@ library.
   pylearn2_2014`).
 - To test length without retraining, continue the short run from its last checkpoint into a new run directory
   (`train.init_from`), with weight EMAs logged to read the iterate noise as the step falls.
+- Budget the published length before planning: here 843-893 epochs, 12.6-17.9 h per seed at batch 100 on the M5
+  (epochs 1-200 in 2.8-4.25 h, the continuation in 9.8-13.6 h; the longer figures with two seeds in parallel),
+  against 2.8 h for 200 epochs. For later work that keeps this schedule but is not a reproduction, 99% of the gain
+  came by epochs 537-580.

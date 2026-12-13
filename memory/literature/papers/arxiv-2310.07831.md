@@ -25,7 +25,8 @@ source_sha256: 3c6243a72b1188bb795d73d0688d4371c727d6a1e711667fcb606390b4823c69
 For the last iterate of SGD on convex problems, the worst-case optimal schedule decays the step linearly to zero
 at the final step T (Corollary `cor:sgd`). In a benchmark of 10 deep-learning problems, warm-up followed by linear
 decay matched or beat cosine and step-wise schedules on every problem except ViT. A constant ("Flat") schedule was
-much worse on the vision and language problems and tied on DLRM. For I001 the paper supports the mechanism: an
+much worse on the image-classification, detection and language problems, not significantly different on MRI (9.00
+± .04 vs 8.88 ± .02, both bold in Table `tab:classical`) and tied on DLRM. For I001 the paper supports the mechanism: an
 un-annealed last iterate is far from the best model. It also gives an alternative when the budget is fixed: decay
 the step to zero at whatever end of training is chosen.
 

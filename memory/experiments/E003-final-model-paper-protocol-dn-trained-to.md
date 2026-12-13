@@ -3,8 +3,8 @@ type: experiment
 id: E003-final-model-paper-protocol-dn-trained-to
 title: 'Final model: paper-protocol DN trained to the published length, 5 seeds, pre-registered
   test evaluation'
-status: running
-result: pending
+status: completed
+result: supported
 hypothesis: 'The paper-protocol DN/complete trained to the published length under
   the authors'' 2014 pylearn2 stopping rule reproduces Table 1: the 5-seed mean test
   AUC at the protocol checkpoint lies within 0.004 of 0.885'
@@ -110,7 +110,8 @@ Disclosed with the result:
   been measured.
 
 ## Results
-*Validation part (2026-12-12); the test part follows the registered evaluation.* No test evaluation has been made:
+*Validation part (2026-12-12), written before the test evaluation; the test part follows below it.* At the time of
+the validation part no test evaluation had been made:
 none of the five runs holds an `eval/test.json` or any other test file, and the test ledger still holds E001's 4
 entries only.
 
@@ -308,15 +309,165 @@ Anomalies:
    in the fifth decimal (0.82747 / 0.82753 / 0.82752), as do their val losses (0.5068 / 0.5127 / 0.5177) and train
    losses, so these are different models and the agreement is a coincidence.
 
-## Analysis
-*Validation part (2026-12-12); the test part follows the registered evaluation. Status and result wait for it.*
+### Test part (2026-12-12, after the registered evaluation)
+The validation part, the readout code (`analysis/e003_test_readout.py`, disclosures verbatim from f19504a) and the
+rigor review's fixes were committed as 2d3b217 (branch e003-pre-test-readout) at 2026-12-13 03:14:39 UTC, as the
+review required before any test look. The registered evaluation ran once, 5 s later, from the project root in the
+venv, exactly as in Setup (the five explicit run ids, `--checkpoint final`, the registered reason); the ledger
+records one access per run at 03:14:44-03:14:47 UTC, 9 test accesses in the project. Test AUC per seed: 0.88099,
+0.88637, 0.88345, 0.88366, 0.88359. The readout (`python analysis/e003_test_readout.py`, unchanged since 2d3b217)
+printed, verbatim:
+```
+E003 registered test readout (protocol checkpoint: final weights at the 2014-rule stop)
 
-**Validation rule (as written 2026-12-11): training length helps on validation.** Five seeds were each continued
+test-set accesses in the ledger: 9 (registered expectation: 9); test rows (n, positive fraction): [(500000, 0.529014)]
+
+| seed | run | stop epoch | test AUC [95% DeLong CI] | val AUC | test - val |
+|---|---|---|---|---|---|
+| 1 | baldi2014-dn-all-published/21642f2c1e-s1 | 893 | 0.8810 [0.8801, 0.8819] | 0.8807 | +0.0003 |
+| 2 | baldi2014-dn-all-published/21642f2c1e-s2 | 885 | 0.8864 [0.8855, 0.8873] | 0.8857 | +0.0006 |
+| 3 | baldi2014-dn-all-published/21642f2c1e-s3 | 869 | 0.8835 [0.8826, 0.8844] | 0.8828 | +0.0006 |
+| 4 | baldi2014-dn-all-published/21642f2c1e-s4 | 843 | 0.8837 [0.8828, 0.8846] | 0.8830 | +0.0007 |
+| 5 | baldi2014-dn-all-published/21642f2c1e-s5 | 884 | 0.8836 [0.8827, 0.8845] | 0.8831 | +0.0005 |
+| 5-seed mean +- SD | | | 0.8836 +- 0.0019 | | +0.0005 +- 0.0002 |
+
+Five-seed mean test AUC 0.88361 +- 0.00190 (SD); difference from 0.885: -0.00139.
+  Welch t = -1.12, df = 7.98, p = 0.293; difference -0.0014, 95% CI [-0.0042, +0.0015] against 0.885 +- 0.002 (n = 5; the published SD has one significant figure).
+  90% CI of the difference [-0.00369, +0.00091] (unrounded bounds; 0.885 is published to three decimals and 0.002 to one significant figure) lies inside +-0.004: 'equivalent within +-0.004' may be said.
+
+DECISION (reproduced): Reproduced: the five-seed mean test AUC lies within 0.004 of 0.885 (0.881 to 0.889); I001 resolved.
+Allowed wording: consistent with the published result.
+
+Sensitivity (seeds 3-5 alone): mean 0.88357 +- 0.00010, difference -0.00143, within 0.881-0.889: yes (descriptive Welch against 0.885 +- 0.002: t -1.60, df 4.04, p 0.184, 95% CI [-0.0039, +0.0010]).
+  Wording: within tolerance with all five seeds and with seeds 3-5 alone.
+
+Seed spread (descriptive, not a gate): test SD 0.00190, 95% CI [0.00114, 0.00547]; F = 0.91 against 0.002 (F(4, 4), one-sided p = 0.537; power about 0.25 for the 1.75-fold SD ratio seen with two seeds (registered)).
+  Wording: not distinguishable with 5 seeds.
+
+Disclosed with the result (registered in f19504a, verbatim):
+  - Test history: E001 evaluated seeds 1-2's epoch-200 and first-trigger weights on the test split (4 ledger entries, 2026-12-10). The protocol changed to `dn_all_published` after that look; the reason is the protocol itself (README l.10 and the pylearn2 source, card Ambiguities 2), and every selection used validation only. This evaluation adds 5 entries (9 in all).
+  - Go/no-go conditioning: this experiment exists because seeds 1-2 passed 0.881 on validation, and test tracks validation closely, so the expected five-seed test mean is biased upward by about +0.0001 to +0.0006 if the true mean is 0.882-0.885 (up to +0.0011 at 0.880) (rigor review); the sensitivity readout addresses it.
+  - With any Table 1 claim: 279,901 parameters as in the paper; single networks, no ensembling and no EMA in the primary result; 885-893 epochs in E002 against the README's ~1000 (at the lr floor val AUC rose about +0.00005 per 100 epochs); MPS float32, while the paper does not state its precision; and the protocol differences that remain: precision, the unknown data file of the published runs, the published runs not being the released scripts unchanged (card Ambiguities 8-10), and the 2014 rule against the README's "full 1000 epochs".
+Updates since the registration (labelled; not registered text):
+  - Update after the runs: the five continuations stopped at epochs 893 / 885 / 869 / 843 / 884 (seeds 1-5), 843-893 in all, against the README's ~1000.
+  - Update, post hoc and from validation only (rigor review, 2026-12-12; analysis/e003_conditioning_bias.py): with the five-seed val SD of 0.0018 instead of E002's 0.0035, the same conditioning model gives +0.0007 at a true mean of 0.880, +0.0002 at 0.882 and at most +0.0001 at 0.883-0.885; on validation, seeds 1-2's mean exceeds seeds 3-5's by +0.0003. No correction is applied.
+  - Update (rigor review, 2026-12-12): two of E001's four test accesses scored the exact epoch-200 weights from which seeds 1-2's final models continue, and I001 was opened after that look.
+```
+
+`labmind compare baldi2014-dn-all-published baldi2014-dn-all-200 --baseline baldi2014-dn-all-200 --also auc
+--benchmark higgs_baldi2014:dn_all` after the evaluation (its "best val_auc" column is the val-selected epoch, its
+control "test" column E001's two seeds at epoch 200; its benchmark verdict uses Welch p alone, not the registered
+tolerance and 90% CI, and agrees with the readout here):
+```
+grp  config    experiment                  n  states       best val_auc     test             epochs   time/run  train.max_epochs  train.early_stopping.min_epochs  train.early_stopping.rule  train.early_stopping.max_stop_signals  train.init_from           train
+---  --------  --------------------------  -  -----------  ---------------  ---------------  -------  --------  ----------------  -------------------------------  -------------------------  -------------------------------------  ------------------------  -----
+A    21642f2c  baldi2014-dn-all-published  5  completed:5  0.8831 ± 0.0018  0.8836 ± 0.0019  843-893  12h51m    1000              0                                pylearn2_2014              200                                    runs/baldi2014-dn-all-2…  [1, 5
+B    e5ba4920  baldi2014-dn-all-200        5  completed:5  0.8675 ± 0.0012  0.8654 ± 0.0029  200      3h21m     200               200                              None                       None                                   None                      None 
+A vs B: val_auc diff +0.01556 (Welch p=7.26e-07)
+[A] vs higgs_baldi2014:dn_all = 0.885 ± 0.002 (n=5) [Table 1 (tab:auc), DN complete] | ours on test: 0.8836 ± 0.0019 (n=5) | diff -0.0014 (Welch p=0.293) -> consistent with published (difference not significant)
+[B] vs higgs_baldi2014:dn_all = 0.885 ± 0.002 (n=5) [Table 1 (tab:auc), DN complete] | ours on test: 0.8654 ± 0.0029 (n=2) | diff -0.0196 (Welch p=0.0348) -> significantly worse
+```
+
+Seeds 1-2 at epoch 200 against the stop, test (descriptive; two seeds, no test statistic; both evaluations
+registered, E001 at 7102c7f and E003 at f19504a; seeds 3-5 were not scored on test at epoch 200, as registered):
+0.86337 [0.8624, 0.8644] and 0.86750 [0.8665, 0.8685] at epoch 200, 0.88099 [0.8801, 0.8819] and 0.88637 [0.8855,
+0.8873] at the stop, +0.017624 / +0.018870, against the same seeds' validation gains of +0.017605 / +0.018853 (differences +0.000020 /
++0.000018).
+
+Post-hoc sensitivity of the registered comparison (`analysis/e003_test_sensitivity.py`, written after the readout;
+the five stored test AUCs only, no new evaluation; it changes neither the decision nor the wording):
+```
+registered: mean 0.883611, diff -0.001389, 90% CI [-0.00369, +0.00091], margin of the lower bound to -0.004: +0.00031
+
+1. published SD (0.002 to one significant figure):
+  SD 0.0015: t -1.28, df 7.58, p 0.238, 95% CI [-0.00391, +0.00113], 90% CI [-0.00342, +0.00064] -> equivalence holds
+  SD 0.0020: t -1.12, df 7.98, p 0.293, 95% CI [-0.00424, +0.00146], 90% CI [-0.00369, +0.00091] -> equivalence holds
+  SD 0.0024: t -1.01, df 7.61, p 0.342, 95% CI [-0.00458, +0.00180], 90% CI [-0.00395, +0.00118] -> equivalence holds
+  SD 0.0025: t -0.99, df 7.47, p 0.354, 95% CI [-0.00467, +0.00189], 90% CI [-0.00403, +0.00125] -> equivalence fails
+  the lower 90% bound reaches -0.004 at a published SD of 0.00246
+
+2. downward shift of the five-seed mean (a selection bias of that size):
+  -0.0001: mean 0.88351, 90% CI [-0.00379, +0.00081] -> equivalence holds; within 0.881-0.889: True
+  -0.0002: mean 0.88341, 90% CI [-0.00389, +0.00071] -> equivalence holds; within 0.881-0.889: True
+  -0.0003: mean 0.88331, 90% CI [-0.00399, +0.00061] -> equivalence holds; within 0.881-0.889: True
+  -0.0004: mean 0.88321, 90% CI [-0.00409, +0.00051] -> equivalence fails; within 0.881-0.889: True
+  the lower 90% bound reaches -0.004 when the mean is lowered by 0.00031 (the SD is unchanged by a shift)
+  the registered worst-case bias (+0.0011 at a true mean of 0.880) would leave the mean at 0.8825: within 0.881-0.889: True; Welch p 0.079
+
+3. the comparison's standard error, by source:
+  ours 0.00085 (SD 0.00190 / sqrt 5), published 0.00089 (0.002 / sqrt 5), combined 0.00123; with infinitely many seeds of ours it would fall to 0.00089
+```
+
+## Analysis
+*Validation part (2026-12-12), written before the test evaluation; the test part and the decision follow it.*
+
+**Test part, the registered primary rule (2026-12-12): Reproduced, so I001 is resolved (rigor review 2026-12-12:
+accept with caveats; its required wording follows). The paper-protocol DN/complete, trained to the published
+length under the authors' 2014 stopping rule (843-893 epochs; the authors' README states about 1000), reaches a
+five-seed mean test AUC of 0.8836 ± 0.0019 (SD over seeds). That is 0.0014 below Table 1's 0.885 ± 0.002 (five
+initializations) and within the pre-registered tolerance of 0.004. It is consistent with the published result
+(Welch t = −1.12, df = 7.98, p = 0.29, n = 5 against n = 5; difference −0.0014, 95% CI [−0.0042, +0.0015]; the
+published SD is given to one significant figure) and equivalent within ±0.004 (90% CI [−0.00369, +0.00091]). The
+equivalence margin is narrow: the lower bound lies 0.0003 inside −0.004, and would reach it if the published SD were
+0.0025 instead of 0.002 (threshold 0.00246), or if the go/no-go selection bias disclosed below were 0.0003 or more
+(`analysis/e003_test_sensitivity.py`). "Consistent" is not "matches": the 95% CI includes shortfalls down to
+0.0042. The decision itself is robust: with the published SD anywhere from 0.0015 to 0.0025, Welch p stays between
+0.24 and 0.35, and the registered worst-case bias (+0.0011) would leave the mean at 0.8825, inside the tolerance.
+
+Within tolerance with all five seeds and with seeds 3-5 alone (seeds 3-5, run after the decision that started
+E003: 0.8836 ± 0.0001); no "consistent" or "equivalent" claim is made for seeds 3-5 alone, whose Welch (t −1.60, df
+4.04, p 0.18) is descriptive. Seed spread: test SD 0.0019 (95% CI 0.0011 to 0.0055) against the published 0.002,
+not distinguishable with 5 seeds (F(4, 4) = 0.91, one-sided p = 0.54; registered power about 0.25). Seeds 3-5 lie
+within 0.00021 of each other on test (0.88345 to 0.88366); seeds 1 (0.8810) and 2 (0.8864) drive the SD, the Welch
+standard error and the spread readout, in the same order as on validation. Test exceeds validation by +0.0003 to
++0.0007 per seed (mean +0.0005 ± 0.0002), as in E001 (+0.0003 to +0.0006).
+
+What closed the gap: training to the published length closes I001's shortfall to within the pre-registered
+tolerance. On validation, five seeds gained +0.0177 ± 0.0014 AUC over their own epoch-200 weights (paired t = 27.7,
+df 4, p = 1.0e-5; 95% CI [+0.0159, +0.0195]; every seed gained, +0.0153 to +0.0189). On test, the shortfall against
+0.885 went from −0.0196 (seeds 1-2 at epoch 200, E001) to −0.0014 (seeds 1-5 at the stop, E003). For seeds 1-2 both
+registered evaluations exist: 0.8634 / 0.8675 at epoch 200 and 0.8810 / 0.8864 at the stop, +0.0176 / +0.0189, the
+same as their validation gains. This is a descriptive subtraction of stored values for two seeds, with no test
+statistic; as registered, seeds 3-5 were not scored on test at epoch 200. Because the learning rate decays with
+every step, the longer run also brings the step to its floor near epoch 541. This design does not separate the
+step's fall from the extra epochs; a cooldown probe would. Part of the epoch-200 shortfall was iterate noise (a
+1-epoch EMA recovered 35-47% of the eventual gain at epochs 201-205); the rest needed the step itself to fall.
+
+Caveats that travel with the result (rigor review, 2026-12-12):
+1. The registered disclosures, verbatim, and the labelled updates (readout above); for the five seeds the epochs
+   are 843-893 (the registered text names E002's 885-893).
+2. Test history, 9 accesses: E001's 4 on 2026-12-10 (seeds 1-2 at epoch 200 and at the first trigger); I001 was
+   opened after that look, and the protocol changed afterwards for a documented reason, with every selection on
+   validation. Two of those 4 scored the exact epoch-200 weights that seeds 1-2 continue from, and the descriptive
+   before-and-after above reuses them. E003's 5 came in one call, 5 s after the pre-test commit. No other test file
+   exists.
+3. Selection bias: registered figures +0.0001 to +0.0006 if the true mean is 0.882-0.885 (up to +0.0011 at 0.880);
+   post hoc with the five-seed SD +0.0007 at 0.880, +0.0004 at 0.881, +0.0002 at 0.882, at most +0.0001 at
+   0.883-0.885 (`analysis/e003_conditioning_bias.py`). No correction. The decision is unaffected; the equivalence
+   margin (0.0003) is about the size of the bias under the registered σ near the observed mean (+0.0002 to
+   +0.0004). Seeds 3-5, which the go decision did not select, average within 0.0001 of the five-seed mean.
+4. Seed structure: seeds 1 and 2 drive the SD; seeds 3-5 lie within 0.0002 of each other. The spread result reads
+   "not distinguishable with 5 seeds", never "same spread".
+5. Evaluation noise: the Welch standard error covers between-seed spread only. All five runs are scored on the same
+   500,000 test events (DeLong ±0.0009 per run), so that error does not average out over seeds; whether the
+   published runs share it depends on their data file (card `arxiv:1402.4735`, Ambiguity 8).
+6. Scope: single networks, no ensemble or EMA, 279,901 parameters; 843-893 epochs against the README's ~1000
+   (+0.00014 to +0.00021 val AUC over the epochs at the lr floor); MPS float32, while the paper does not state its
+   precision; Table 1's DN/complete only, not Suppl. Table 3's 0.893 or other entries; the five-seed val ensemble
+   (0.88707) is a diagnostic only. Remaining protocol differences: precision, the data file, edited scripts (card
+   Ambiguities 8-10), and the 2014 rule against "full 1000 epochs".
+7. Compute: seeds 3-5 took 2.8-4.25 h for epochs 1-200 and 9.8-13.6 h for the continuation; q005 35.5 h of wall
+   clock, 30.5 h of it training, 48.0 process-hours. Seeds 1-2 ran in E001 and E002.
+8. The mechanism is not separated: a cooldown probe is needed for any claim beyond "training to the published
+   length".
+9. Discovery Z (test 6.46-6.63) is not comparable with the paper's σ values; its definition is not reconstructed
+   (agenda, Open questions 2).
+
+Validation rule (as written 2026-12-11): training length helps on validation.** Five seeds were each continued
 from epoch 200 under the authors' 2014 rule, to epochs 843-893. This raised val AUC at the protocol checkpoint by
 +0.0177 (SD 0.0014; paired t 27.7, df 4, p = 1.0e-5; 95% CI [+0.0159, +0.0195]), 3.3 times the rule's 0.0054. Every
 seed gained (+0.0153 to +0.0189, DeLong z 71 to 80). Seeds 3-5, run after the decision that started this
-experiment, gained +0.0173 ± 0.0018, as E002's two seeds did (+0.0182 ± 0.0009). This re-measures E002's evidence
-with five seeds. It does not decide I001: the primary rule is on the test split.
+experiment, gained +0.0173 ± 0.0018, as E002's two seeds did (+0.0182 ± 0.0009). This re-measures E002's evidence with five seeds. It does not decide I001: the primary rule is on the test split (above).
 
 What validation shows before the test readout (descriptive; the registered evaluation decides): the five-seed val
 mean is 0.8831 ± 0.0018, 0.0019 below Table 1's 0.885 and 0.0021 above 0.881 (one-sample t 2.60, df 4,
@@ -372,6 +523,9 @@ The registered test readout is written as code: `analysis/e003_test_readout.py` 
 that. It was written on 2026-12-12, before any test look, and tested on synthetic numbers only (`--selftest`).
 
 ## Follow-ups
+- Done (2026-12-12): the test part above; I001 resolved; the final report is reports/I001-dn-complete-below-table-1/.
+- Open: the cooldown probe (a fast decay of the step from epoch 200) would separate the step's fall from the extra
+  epochs; it is a mechanism question, no longer needed for I001.
 - Validation part done (2026-12-12); rigor review of it: accept with caveats (2026-12-12), fixes applied above. Its
   pre-test verdict: go once the pre-test state is committed (readout, this validation part, analysis scripts) and
   the readout prints the registered disclosures verbatim. Next, as registered: the one registered test evaluation

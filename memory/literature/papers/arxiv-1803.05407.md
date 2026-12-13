@@ -72,7 +72,7 @@ Experiments). All convolutional with batch normalization; none resembles a tanh 
 | SWA learning rate | constant 0.01 (VGG, WRN), 0.01 / 0.05 (ResNet, CIFAR-10 / -100); cyclic for PyramidNet, Shake-Shake and ImageNet (Appendix, SWA learning rates) | stated |
 | capture | each epoch for constant rates; at the cycle minimum for cyclical rates (Sec. SWA Algorithm) | stated |
 | optimizer | SGD with momentum (the conventional schedule's optimizer) | inferred from the paper's SGD baselines; momentum value not read |
-| runs | mean ± sd in Table `table:main_experiments`; number of runs not read | unknown here |
+| runs | mean ± sd over 3 runs in Table `table:main_experiments` ("For all models we report the mean and standard deviation of test accuracy over 3 runs", Sec. CIFAR Datasets) | stated |
 
 ## Published results
 Table `table:main_experiments` (accuracy %, mean ± sd): CIFAR-100 VGG-16 (200 epochs) SGD 72.55 ± 0.10, SWA 1 /

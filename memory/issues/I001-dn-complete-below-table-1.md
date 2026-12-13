@@ -3,23 +3,36 @@ type: issue
 id: I001-dn-complete-below-table-1
 title: Paper-protocol DN/complete is 0.020 test AUC below Table 1 (0.865 vs 0.885)
   after 200 epochs
-status: mitigated
+status: resolved
 severity: high
 metric: auc
-evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2']
+evidence:
+- E001-reproduce-table-1-dn-complete-under-both
+- run:baldi2014-dn-all-200/e5ba492053-s1
+- run:baldi2014-dn-all-200/e5ba492053-s2
+- E002-train-the-paper-protocol-dn-to-the-publi
+- E003-final-model-paper-protocol-dn-trained-to
+- run:baldi2014-dn-all-published/21642f2c1e-s1
+- run:baldi2014-dn-all-published/21642f2c1e-s2
+- run:baldi2014-dn-all-published/21642f2c1e-s3
+- run:baldi2014-dn-all-published/21642f2c1e-s4
+- run:baldi2014-dn-all-published/21642f2c1e-s5
+- run:baldi2014-dn-all-200/e5ba492053-s3
+- run:baldi2014-dn-all-200/e5ba492053-s4
+- run:baldi2014-dn-all-200/e5ba492053-s5
 sources: ['arxiv:1402.4735', 'arxiv:2310.07831', 'arxiv:1803.05407', 'arxiv:2411.18704',
   'arxiv:2405.18392', 'arxiv:1711.00489', 'arxiv:1704.04289', 'arxiv:1708.02182',
   'arxiv:1711.05101', 'arxiv:2002.07971', 'arxiv:2110.01889']
 experiments: [E002-train-the-paper-protocol-dn-to-the-publi, E003-final-model-paper-protocol-dn-trained-to]
 tags: [reproduction, baldi2014, optimization, stopping-rule]
 created: '2026-12-10'
-updated: '2026-12-11'
+updated: '2026-12-12'
 metric_mode: max
 target: 'E002: two-seed mean val_auc >= 0.881 at the protocol checkpoint (final weights
   at the 2014-rule stop), passed 2026-12-11; final model: a pre-registered test evaluation
-  whose 5-seed mean lies within 0.004 of 0.885 (rules in the final experiment)'
-phase: final
+  whose 5-seed mean lies within 0.004 of 0.885 (rules in the final experiment), passed
+  2026-12-12 (E003: 0.8836)'
+phase: done
 ---
 
 ## Symptom
@@ -67,7 +80,9 @@ Table 1's DN with complete features, test AUC 0.885 ± 0.002 over n=5 (benchmark
 **Candidate causes, ranked on the evidence (E001's order was 1-4):**
 
 1. **Training length: the schedule's annealing phase was never reached.** Supported on validation by E002 (2 seeds,
-   2026-12-11; rigor review: accept with caveats). Before E002 it was the leading candidate, on the authors'
+   2026-12-11; rigor review: accept with caveats) and confirmed by E003's pre-registered test evaluation (5 seeds,
+   2026-12-12; rigor review: accept with caveats): five-seed mean test AUC 0.8836 ± 0.0019, 0.0014 below 0.885 and
+   within the 0.004 tolerance. Before E002 it was the leading candidate, on the authors'
    statement that the published deep networks trained for about 1000 epochs, five times as long as ours.
    - Measured (E002; run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, the same seeds continued from epoch 200
      under the authors' 2014 rule to epochs 893 / 885): val AUC at the protocol checkpoint 0.8807 / 0.8857
@@ -174,6 +189,11 @@ Table 1's DN with complete features, test AUC 0.885 ± 0.002 over n=5 (benchmark
      0.0043 below), a difference smaller than its own uncertainty (about 0.003) in a val-vs-test, 2-vs-5-seed
      proxy. These candidates are neither needed nor excluded at the 0.002 level; the final model's test
      evaluation (5 seeds) measures the residual.
+   - After E003 (2026-12-12): the residual on test is −0.0014 (95% CI [−0.0042, +0.0015]), within the
+     pre-registered tolerance, so these candidates were not pursued. They remain possible explanations of a residual
+     of up to about 0.004, which five seeds against a published SD given to one significant figure cannot exclude;
+     half of the comparison's standard error (0.00089 of 0.00123) is the published value's own
+     (`analysis/e003_test_sensitivity.py`).
 4. **Initialization.** Ruled out as a protocol difference. N(0, 0.1), N(0, 0.05) and N(0, 0.001) with zero
    biases (`src/higgs/model.py:80-86`), the values of the paper and of the released 4-layer scripts (card,
    Training protocol table, "init"). The seed alone moves val AUC by 0.0038 (paired z 15.5). A 0.02 effect would
@@ -215,6 +235,11 @@ implementation, so this cannot localize the gap to Table 1.
   efficiency 0.01-0.3. The seeds' difference (+0.0050 at the stop, +0.0038 at epoch 200) is stable from epoch 300
   on and present in all 133 bins; against the published SD of 0.002 it is not distinguishable with 2 seeds
   (F(1, 4) one-sided p = 0.15).
+- After E003 (five seeds, validation; `analysis/e003_val_slices.py`, report figure `e003-five-seed-regions`): every
+  seed gains in all 130 decile bins, and the hardest regions are the same in all five (five-seed mean within-bin
+  AUC: lowest deciles of m_wwbb 0.8119, m_wbb 0.8138, m_bb 0.8162; 0-b-tag events 0.8222). Seeds 1 and 2 are the
+  two ends of the five and differ from seeds 3-5 with the same sign in all 130 deciles; seeds 3-5 lie within
+  0.00025 of each other. On test the order is the same (0.8810, 0.8864; seeds 3-5 0.8835-0.8837).
 
 ## Literature
 Searched 2026-12-10 (literature scout, fix workflow step 2): arXiv, the papers citing arxiv:1402.4735, the authors'
@@ -224,9 +249,13 @@ technique note `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate`.
   1M-event subset after 1000 epochs, Sec. Ablation study) and arxiv:2110.01889 (a tuned MLP at 0.856 under 5-fold
   CV on 11M events, Table `tab:experiment_result`) train differently.
 - Mechanism: the stationary scatter of SGD iterates grows with lr/(1-mu) and shrinks with the batch size
-  (arxiv:1704.04289, Sec. Stochastic Gradient with Momentum; arxiv:1711.00489, noise scale). Where both were
-  compared, a cooldown beat averaging at a constant step (arxiv:2405.18392); the annealing gain depends on the
-  problem, none on DLRM (arxiv:2310.07831, Table `tab:classical`).
+  (arxiv:1704.04289, Sec. Stochastic Gradient with Momentum; arxiv:1711.00489, noise scale). In LLM pre-training a
+  cooldown beat SWA at a constant step (arxiv:2405.18392); in image classification and LSTM language modelling
+  averaging matched or beat the annealed baseline (arxiv:1803.05407, arxiv:2411.18704, arxiv:1708.02182). The
+  annealing gain depends on the problem: small and not significant on MRI, none on DLRM (arxiv:2310.07831, Table
+  `tab:classical`). (Corrected
+  2026-12-12: this said "where both were compared, a cooldown beat averaging"; the reference check of the technique
+  note `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate` found that only arxiv:2405.18392 says so.)
 Phrasings used:
 - the symptom: reproducing the Baldi, Sadowski & Whiteson 2014 HIGGS deep network (AUC 0.885); deep MLP on
   HIGGS (UCI), number of training epochs;
@@ -246,7 +275,8 @@ Ranked 2026-12-10 (report section 2, Table 2):
    itself (card arxiv:1402.4735, Ambiguities 2, README l.10); mechanism support arxiv:2310.07831. Cost 158-800
    more epochs, 2.2-11 h per seed. **Tested in E002 (2026-12-11): effective, supported on validation (2 seeds),
    +0.0182 mean val AUC; becomes the protocol (`configs/baldi2014/dn_all_published.yaml`).** 693 / 685 more
-   epochs, 13.8 h with the two seeds in parallel.
+   epochs, 13.8 h with the two seeds in parallel. **Confirmed by E003's pre-registered test evaluation (2026-12-12):
+   five-seed test AUC 0.8836 ± 0.0019, within 0.004 of 0.885; I001 resolved.**
 2. **Late-iterate averages (EMA, SWA)** logged during the same runs (arxiv:1803.05407, arxiv:2411.18704): almost
    free; a diagnostic of how much of the gap is iterate noise, a separate model rather than the reproduction.
    **Tested in E002 as a diagnostic:** a 1-epoch EMA was +0.0062 / +0.0070 above the live weights at epochs
@@ -255,19 +285,36 @@ Ranked 2026-12-10 (report section 2, Table 2):
 3. **Cooldown** of the lr to zero over 20-50 epochs from epoch 200 (arxiv:2405.18392): 0.3-0.7 h per seed; a probe
    of the mechanism if the main test leaves a gap; departs from the published schedule. Not needed for the
    reproduction after E002; the one experiment that would separate the step's fall from the extra epochs (rigor
-   review 2026-12-11), so a probe for a mechanism claim beyond "consistent with".
+   review 2026-12-11), so a probe for a mechanism claim beyond "consistent with". Still untested after E003 (2026-12-12): the open
+   mechanism question, no longer needed for the reproduction.
 4. Grow the batch after epoch 200 (arxiv:1711.00489): set aside, changes the per-step lr decay of the protocol.
 5. NT-ASGD, averaging from the first trigger (arxiv:1708.02182): set aside, departs from the protocol.
 6. Decoupled weight decay (arxiv:1711.05101): set aside, the L2 convention already matches (cause 2).
 7. Other stopping rules; ensembles: set aside (not the protocol; Table 1 reports single networks).
 
 ## Resolution
-Mitigated on validation, 2026-12-11 (final model pending). Training to the published length under the authors'
-2014 stopping rule (E002; run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, stopped at epochs 893 / 885)
-raised val AUC at the protocol checkpoint from 0.8650 ± 0.0027 to 0.8832 ± 0.0035 (2 seeds), a paired gain of
-+0.0182 ± 0.0009 (paired t 29.2, df 1, p = 0.022; per-seed DeLong z 76 / 79). E002's rule (two-seed mean >= 0.881)
-passed by the mean's point estimate; seed 1 alone (0.8807) is below it. No test evaluation yet: the comparison
-with 0.885 is a validation proxy (difference −0.0018, uncertainty about 0.003). The protocol is now
-`configs/baldi2014/dn_all_published.yaml`. Resolved only if the final model's pre-registered 5-seed test
-evaluation lies within 0.004 of 0.885; otherwise this stays mitigated with the residual recorded, and the
-cooldown probe and the remaining candidates of cause 3 come next.
+Resolved, 2026-12-12, under the pre-registered rule of E003 (rigor review 2026-12-12: accept with caveats). The
+paper-protocol DN/complete, trained to the published length under the authors' 2014 stopping rule (843-893 epochs;
+the authors' README states about 1000), reaches a five-seed mean test AUC of 0.8836 ± 0.0019 (SD over seeds;
+run:baldi2014-dn-all-published/21642f2c1e-s1 to -s5, final weights: 0.8810, 0.8864, 0.8835, 0.8837, 0.8836). That
+is 0.0014 below Table 1's 0.885 ± 0.002 (five initializations) and within the pre-registered tolerance of 0.004. It
+is consistent with the published result (Welch t = −1.12, df = 7.98, p = 0.29, n = 5 against n = 5; difference
+−0.0014, 95% CI [−0.0042, +0.0015]; the published SD is given to one significant figure) and equivalent within
+±0.004 (90% CI [−0.00369, +0.00091]). The equivalence margin is narrow: the lower bound lies 0.0003 inside −0.004,
+and would reach it if the published SD were 0.0025 instead of 0.002, or if the go/no-go selection bias (E003,
+caveat 3) were 0.0003 or more. Seeds 3-5 alone, run after the decision that started E003, are within the tolerance
+too (0.8836 ± 0.0001); the seed spread (SD 0.0019) is not distinguishable from the published 0.002 with 5 seeds.
+
+Training to the published length closes the shortfall to within the pre-registered tolerance. On validation, five
+seeds gained +0.0177 ± 0.0014 AUC over their own epoch-200 weights (paired t = 27.7, df 4, p = 1.0e-5). On test, the
+shortfall against 0.885 went from −0.0196 (seeds 1-2 at epoch 200, E001) to −0.0014 (seeds 1-5 at the stop, E003);
+for seeds 1-2 the two registered evaluations differ by +0.0176 / +0.0189 (descriptive, two seeds). Because the
+learning rate decays with every step, the longer run also brings the step to its floor near epoch 541; the design
+does not separate the step's fall from the extra epochs (a cooldown probe would).
+
+The protocol for every later comparison is `configs/baldi2014/dn_all_published.yaml` (epochs 1-200 with
+`configs/baldi2014/dn_all_200.yaml`, then the continuation). The final model's checkpoints are
+`runs/baldi2014-dn-all-published/21642f2c1e-s1/checkpoints/last.pt` to `-s5` (the final weights at each seed's
+2014-rule stop). The caveats that travel with the result (test history of 9 accesses, the selection bias, the seed
+structure, shared evaluation noise, the scope) are listed in E003, Analysis. Before E003 the issue was mitigated on
+validation (2026-12-11; E002, two seeds, val 0.8832 ± 0.0035). Report: `reports/I001-dn-complete-below-table-1/`.

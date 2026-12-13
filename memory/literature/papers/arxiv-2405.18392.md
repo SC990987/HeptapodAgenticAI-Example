@@ -25,8 +25,10 @@ source_sha256: 661f3aeaef2c32a0b891eb0958696809186c2f09fc0f4425ea42aa8090befea0
 
 For LLM pre-training, a constant learning rate followed by a short cooldown to zero matches a tuned cosine
 schedule, the cooldown's benefit plateaus at about 20% of the steps, and SWA on a constant learning rate recovers
-part, not all, of the cooldown's gain. For I001: it ranks the two fixes for an un-annealed run. Annealing the step
-(the paper's schedule continued past epoch 200) is the stronger fix; averaging is a cheaper, partial substitute.
+part, not all, of the cooldown's gain. For I001, the card's reading, a hypothesis outside LLM pre-training (see
+Ambiguities): it ranks the two fixes for an un-annealed run, annealing the step (the paper's schedule continued
+past epoch 200) first and averaging as a cheaper, partial substitute. In image classification and LSTM language
+modelling averaging matched or beat annealing (technique `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate`).
 
 ## Claims
 - **Constant + cooldown matches cosine.** Replacing the cosine decay with "a constant LR and a cooldown for 20% of

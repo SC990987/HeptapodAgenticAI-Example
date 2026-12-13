@@ -226,7 +226,11 @@ DN 3/4/5/6 layers 0.850/0.872/0.885/**0.893** (low-level: DN 6 layers 0.888).
 9. **The released scripts are not the exact published runs.** They set no seed (Training protocol table, "seeds"),
    the first committed `physics.py` could not have run as written (`'$s/HIGGS.pkl' % path` raises a TypeError), and
    the README says that if training ends after about 200 epochs "the termination criteria should be changed to
-   train for the full 1000 epochs". Theano and pylearn2 versions are not recorded.
+   train for the full 1000 epochs". Theano and pylearn2 versions are not recorded. Numerical precision (checked
+   2026-12-12): the paper states none; Methods, Computation (source l.532) names only the GPU-accelerated Theano and
+   Pylearn2 libraries on an NVIDIA Tesla C2070. The released `physics.py` loads the data as float32 (l.36
+   `np.loadtxt(inputfile, dtype='f4', ...)`, l.39-40 `np.array(..., dtype='float32')`), and no released file sets
+   Theano's floatX or a `.theanorc`, so the precision of the training arithmetic is unknown.
 10. **One outside replication report (not a paper).** Issue 5 of the released repository (2016-08-04, account since
     deleted, no reply): "I have tried to replicate the results of the paper using 32 bit floats and the best I got
     was 0.845 ROC AUC." Its training length and protocol are unknown (`_github_api/issues.json`). No published
@@ -236,7 +240,7 @@ DN 3/4/5/6 layers 0.850/0.872/0.885/**0.893** (low-level: DN 6 layers 0.888).
 - **Reproduce first** (DN complete, released stopping rule, ≥ 2 seeds): expect 0.885 ± 0.002; ~3.5 h per seed on an M5.
   Result, E001: not reproduced. Test AUC was 0.8563 ± 0.0021 at the first MonitorBased trigger (`es_trigger`,
   which E001 called the released rule) and 0.8654 ± 0.0029 with 200 epochs (2 seeds, 2.75 h each);
-  I001-dn-complete-below-table-1 tracks the gap.
+  I001-dn-complete-below-table-1 tracks the gap. Reproduced by E003 (2026-12-12, below): I001 resolved.
 - **Train to the published length** (corrected reading, Ambiguities 2): the published deep networks trained about
   1000 epochs (README l.10), E001's 200. Continue the schedule past epoch 200 (μ = 0.99, per-step lr decay to the
   1e-6 floor near epoch 541) under the 2013-2014 pylearn2 rule (stop on the 200th MonitorBased stop signal) or a
@@ -244,8 +248,11 @@ DN 3/4/5/6 layers 0.850/0.872/0.885/**0.893** (low-level: DN 6 layers 0.888).
   more epochs (2.4 / 2.2 h per seed) before the 2014 rule could fire, 800 epochs (11.1 h per seed) for 1000 epochs;
   13.9 h per seed from scratch. Result, E002 (2026-12-11, validation, 2 seeds): the 2014 rule stopped at epochs
   893 / 885 with val AUC 0.8807 / 0.8857 (mean 0.8832 ± 0.0035), +0.0176 / +0.0189 over epoch 200; under the
-  April-2015 semantics the script would have stopped at 345 / 339 (mean 0.8797). Test evaluation pending in I001's
-  final model.
+  April-2015 semantics the script would have stopped at 345 / 339 (mean 0.8797). Result, E003 (2026-12-12, I001's
+  final model, five seeds, stops at epochs 843-893): val 0.8831 ± 0.0018; pre-registered test AUC 0.8836 ± 0.0019,
+  0.0014 below Table 1's 0.885 ± 0.002, consistent with it (Welch t −1.12, df 7.98, p = 0.29; 95% CI [−0.0042,
+  +0.0015]) and equivalent within ±0.004 (90% CI [−0.00369, +0.00091], a narrow margin). Under the April-2015
+  semantics the five seeds would have stopped at epochs 337-448 (val 0.8806 ± 0.0020).
 - **DN 6 layers** (5 hidden): the paper's own 0.893; about 1.3× the DN cost.
 - **Modern training**: AdamW, cosine schedule, batch ≥ 1024 (6× higher throughput on the M5 GPU), 30-60 epochs:
   could match or beat the DN at a fraction of the cost; then widen and deepen (512+, 5-8 layers, SiLU, normalization,

@@ -59,7 +59,10 @@ EMA; Sec. Batch Norm Statistics and EMA decay).
 
 ## Mathematical formulations
 $\xema_{t+1} = \alpha \, \xema_t + (1-\alpha)\,\xx_{t+1}$ (Introduction, l.809); an averaging window of roughly
-$1/(1-\alpha)$ updates (standard reading of an EMA; not stated in the text read).
+$1/(1-\alpha)$ updates (standard reading of an EMA; not stated in the text read). Sampled every T steps, the decay
+must be raised to the power T to keep the same window: "to keep the same effective decay rate, the decay of the EMA
+sequence has to be updated as $\alpha' = \alpha^T$" (App. Detailed experimental setup; Table `tab:ema_decay`: 0.998
+at T = 16 is 0.999875 at T = 1; also Sec. Experimental Setup).
 
 ## Architecture
 ResNet-18, VGG-16, WRN-28-10 on CIFAR-10/100 and Tiny-ImageNet (Sec. Experimental Setup).
@@ -79,7 +82,7 @@ Table `tab:generalization_results` (test accuracy %, mean ± sd): CIFAR-100 ResN
 82.72 ± 0.16, SWA 82.71 ± 0.19; CIFAR-10 ResNet-18 95.25 ± 0.11, 95.62 ± 0.11, SWA 95.75 ± 0.13; Tiny-ImageNet
 ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's task.
 - In that table "EMA models' BN statistics are recomputed once" (caption), and the baseline is the final iterate of
-  the cosine schedule. WRN-28-10 on CIFAR-100, full training set (Table `tab:wrn_c100_fulltrain`): SGD 81.07 ± 0.12
+  the cosine schedule. It "is the subsequent training with 100% of data" (App. `app:extended_results`, l.1373). WRN-28-10 on CIFAR-100, full training set (Table `tab:wrn_c100_fulltrain`): SGD 81.07 ± 0.12
   at epochs [200, 200, 200]; EMA (acc.) at epochs [126, 131, 123], 81.88 ± 0.09 without BN recomputation (EMA decays
   [0.984, 0.992, 0.992]) and 82.73 ± 0.16 with it (decay 0.998: "we report the EMA with the largest decay (α = 0.998)
   and recompute BN stats once after training", Sec. Experimental Setup). The budget is 200 epochs for CIFAR-10/100
@@ -96,7 +99,8 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
 
 ## Ideas to test
 - **EMA alongside the continuation run (I001).** Keep 3-5 EMAs (e.g. windows of 1, 5 and 20 epochs: $\alpha = 1 - 1/(k
-  \cdot 10^5)$ for k epochs of 100,000 updates) while continuing the paper's schedule past epoch 200; evaluate the
+  \cdot 10^5)$ per step for k epochs of 100,000 updates; sampled every T steps, use $\alpha^T$, as `src/higgs/ema.py`
+  does) while continuing the paper's schedule past epoch 200; evaluate the
   EMAs on validation every epoch. Cost: negligible compute, one extra copy of 279,901 parameters per EMA. It shows
   at every epoch how much of the remaining gap is iterate noise, and it is a candidate final model if it beats the
   annealed iterate. Result, E002 (2026-12-11, validation, 2 seeds): the 1-epoch EMA was +0.0062 / +0.0070 above
@@ -113,6 +117,6 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   eprint = {2411.18704},
   archivePrefix = {arXiv},
   primaryClass = {cs.LG},
-  journal = {Transactions on Machine Learning Research 2024}
+  journal = {Transactions on Machine Learning Research}
 }
 ```

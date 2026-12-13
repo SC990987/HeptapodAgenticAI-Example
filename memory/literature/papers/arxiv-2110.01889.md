@@ -87,6 +87,9 @@ None directly. It is a second independent data point that a tuned modern MLP on 
   eprint = {2110.01889},
   archivePrefix = {arXiv},
   primaryClass = {cs.LG},
-  doi = {10.1109/TNNLS.2022.3229161}
+  doi = {10.1109/TNNLS.2022.3229161},
+  journal = {IEEE Transactions on Neural Networks and Learning Systems},
+  volume = {35},
+  pages = {7499--7519}
 }
 ```

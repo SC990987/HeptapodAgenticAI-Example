@@ -1,15 +1,25 @@
 ---
 type: lesson
 id: patience-10-early-stopping-fires-on-validation-noise
-title: Patience-10, 1e-5 early stopping first signals stop on validation noise, 0.009
-  AUC below the epoch-200 model (Baldi et al. DN)
+title: Patience-10, 1e-5 early stopping first signals stop on validation noise, 0.009-0.012
+  val AUC below the epoch-200 model (Baldi et al. DN, five seeds)
 kind: pitfall
-status: supported
+status: validated
 scope: [higgs, baldi2014-schedule, sgd-momentum, batch-100, early-stopping]
-evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2', E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2', E003-final-model-paper-protocol-dn-trained-to,
-  'run:baldi2014-dn-all-200/e5ba492053-s3', 'run:baldi2014-dn-all-published/21642f2c1e-s3', 'run:baldi2014-dn-all-200/e5ba492053-s4', 'run:baldi2014-dn-all-published/21642f2c1e-s4', 'run:baldi2014-dn-all-200/e5ba492053-s5', 'run:baldi2014-dn-all-published/21642f2c1e-s5']
+evidence:
+- E001-reproduce-table-1-dn-complete-under-both
+- run:baldi2014-dn-all-200/e5ba492053-s1
+- run:baldi2014-dn-all-200/e5ba492053-s2
+- E002-train-the-paper-protocol-dn-to-the-publi
+- run:baldi2014-dn-all-published/21642f2c1e-s1
+- run:baldi2014-dn-all-published/21642f2c1e-s2
+- E003-final-model-paper-protocol-dn-trained-to
+- run:baldi2014-dn-all-200/e5ba492053-s3
+- run:baldi2014-dn-all-published/21642f2c1e-s3
+- run:baldi2014-dn-all-200/e5ba492053-s4
+- run:baldi2014-dn-all-published/21642f2c1e-s4
+- run:baldi2014-dn-all-200/e5ba492053-s5
+- run:baldi2014-dn-all-published/21642f2c1e-s5
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
 updated: '2026-12-12'
@@ -18,14 +28,17 @@ updated: '2026-12-12'
 ## Lesson
 Under the Baldi et al. schedule (SGD with momentum at batch 100), pylearn2's `MonitorBased(prop_decrease=1e-5,
 N=10)` criterion first signals stop while the model is still improving. The trigger is epoch-to-epoch noise in the
-validation loss, not the L2 term in `valid_objective`. Do not use a 1e-5 relative threshold with patience 10 to
+validation loss, not the L2 term in `valid_objective`. In five seeds it first fired at epochs 62-92, with val AUC
+0.009-0.012 below the same run at epoch 200 (mean 0.010). Do not use a 1e-5 relative threshold with patience 10 to
 decide when such a run has converged.
 
 ## When it applies (and when it does not)
-- Expected to apply to SGD runs with a large effective step lr/(1−μ) (here 0.49 falling to 0.07), where the val
-  loss moves by more than 1e-5 relative between epochs while still trending down. Measured only for the Baldi
-  schedule at batch 100 on HIGGS: in E001 val AUC rose about +0.0013 per 10
-  epochs over epochs 51-100.
+- Measured in one setting: the Baldi schedule at batch 100 on HIGGS (4×300 tanh DN). In all five seeds the first
+  trigger came at epochs 62-92, during the momentum ramp and the per-step lr decay, while val AUC was rising
+  +0.0014 to +0.0027 per 10 epochs. Its behaviour under other schedules or batch sizes is untested.
+- Hypothesis, untested outside that setting: it applies to SGD runs with a large effective step lr/(1−μ) (here
+  0.49 falling to 0.07), where the val loss moves by more than 1e-5 relative between epochs while still trending
+  down.
 - A 500k-row validation set does not remove this noise. The noise comes from the moving weights, not from
   sampling the validation set.
 - It also applies at the end of an annealed schedule. At the lr floor (effective step 1e-4) the val objective
@@ -51,6 +64,16 @@ decide when such a run has converged.
   DeLong z 35 and 38) and by 0.0085 and 0.0097 test AUC (pre-registered evaluations, E001).
 - This corrects the earlier expectation, in the agenda and paper card `arxiv:1402.4735` (Ambiguities 2), that
   the growing L2 term would stop the rule.
+- Five seeds (`analysis/consolidation_checks.py`, sections 1, 2 and 5; 2026-12-12; seeds 3-5 ran after this
+  lesson was written, so they replicate it out of sample):
+  - First triggers at epochs 67 / 92 / 83 / 62 / 65 (seeds 1-5). Replayed on the val loss alone, the rule fires at
+    the same epochs for seeds 2-5 and earlier for seed 1 (epoch 53).
+  - The L2 term fell over the 10 epochs before every trigger (seeds 3-5: 0.01826 → 0.01807, 0.01895 → 0.01855,
+    0.01828 → 0.01786; seeds 1-2 above), so it did not cause any of them.
+  - Val AUC rose +0.0014 to +0.0027 per 10 epochs over the 50 epochs before the trigger and stood +0.0053 to
+    +0.0102 higher 50 epochs after it.
+  - Logged val AUC at epoch 200 minus at the first trigger: +0.0087, +0.0095, +0.0096, +0.0121 and +0.0107 (mean
+    +0.0101). Test differences exist for seeds 1-2 only (E001, above).
 - E002 (q004), run:baldi2014-dn-all-published/21642f2c1e-s1 and -s2, the same seeds trained on under the 2014 rule
   to epochs 893 / 885 (`analysis/e002_curves.py`, `analysis/e002_val_slices.py`):
   - The first-trigger models are 0.0263 / 0.0283 val AUC below the models at the 2014-rule stop (paired DeLong

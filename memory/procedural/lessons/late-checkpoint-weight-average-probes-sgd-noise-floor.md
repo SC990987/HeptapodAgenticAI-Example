@@ -6,24 +6,56 @@ title: Average the weights of two late checkpoints to test whether a run is limi
 kind: strategy
 status: supported
 scope: [higgs, tanh-mlp, sgd-momentum, baldi2014-schedule]
-evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2', E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2']
+evidence:
+- E001-reproduce-table-1-dn-complete-under-both
+- run:baldi2014-dn-all-200/e5ba492053-s1
+- run:baldi2014-dn-all-200/e5ba492053-s2
+- E002-train-the-paper-protocol-dn-to-the-publi
+- run:baldi2014-dn-all-published/21642f2c1e-s1
+- run:baldi2014-dn-all-published/21642f2c1e-s2
+- E003-final-model-paper-protocol-dn-trained-to
+- run:baldi2014-dn-all-200/e5ba492053-s3
+- run:baldi2014-dn-all-200/e5ba492053-s4
+- run:baldi2014-dn-all-200/e5ba492053-s5
+- run:baldi2014-dn-all-published/21642f2c1e-s3
+- run:baldi2014-dn-all-published/21642f2c1e-s4
+- run:baldi2014-dn-all-published/21642f2c1e-s5
 sources: ['arxiv:2310.07831']
 created: '2026-12-10'
-updated: '2026-12-11'
+updated: '2026-12-12'
 ---
 
 ## Lesson
 Before calling a plateaued SGD run converged, average the weights of two of its late checkpoints and score the
-average on validation; it takes seconds and no training. If the average beats both checkpoints, the two
-checkpoints lie in one basin and make partly different errors, which is consistent with iterate noise.
-Supported by E002 (2026-12-11): the weight-average gap shrank as the effective step annealed, and annealing to
-the lr floor gained 4-5 times what the probe showed at epoch 200. The probe detects the state; it does not size the gain.
+average on validation; it takes seconds and no training. Read the size of the gain, not its sign or its z. In the
+origin project (five seeds in each state) the weight average beat the better checkpoint by +0.0009 to +0.0025 val
+AUC at epoch 200, where the runs were still noise-limited (annealing later added +0.0153 to +0.0189), and by only
++0.00001 to +0.00003 at the 2014-rule stop, after the anneal. The average beat both checkpoints in all ten pairs,
+and the paired z exceeded 3 in one annealed pair (z 3.4), so "beats both" and "significant" do not separate the two
+states. No threshold on the size has passed a test fixed in advance: the one registered (more than +0.001 and
+z > 3 in every seed at epoch 200) failed in one of three seeds (+0.00091). The probe flags a large noise floor; it
+does not size what annealing will return.
+
+## Status
+`supported`, not `validated` (rigor review, 2026-12-12): the only threshold registered in advance failed in one
+seed, and the sign and significance of the gain do not separate the noisy state from the annealed one. To validate
+it, write a rule before the data. Pair: two snapshots that no selection touched, a fixed number of epochs apart, on
+a plateau. Threshold: a minimum gain set relative to a noise scale measured in the same run, plus z > 3. Then test
+the rule on runs not used to set it, in at least two seeds; for example `dn6_all`, with snapshots kept over epochs
+180-200 and at its 2014-rule stop.
 
 ## When it applies (and when it does not)
-- Applies to checkpoints of one continuous run, a few epochs apart, late in training. They then lie in one
-  basin: in E001 the weight average and the prediction average agreed to 5e-5 AUC.
+- Applies to checkpoints of one continuous run, late in training, on a plateau. The weight average beat both
+  checkpoints in all ten pairs measured, so no barrier separated them. It did not always match the average of the
+  two checkpoints' predictions: weight minus prediction average at epoch 200 was −0.000019 (z −0.6), +0.000057
+  (z 2.1), −0.000268 (z −9.7), +0.000041 (z 1.4) and −0.000739 (z −17.7) for seeds 1-5 (E001 had seen agreement to
+  5e-5 in seeds 1-2). At the stop the two agreed to under 1e-6.
+- The epoch-200 pairs used the val-selected `best.pt` and `last.pt`, 5-36 epochs apart, because the 200-epoch runs
+  kept no other snapshots. The widest pair (seed 5, 36 epochs) gave the smallest gain, +0.00091, and the largest
+  gap to the prediction average.
+- Which pair is averaged changes the reading. Away from a plateau, mid-anneal snapshots that no selection touched
+  (epochs 200 and 225) read +0.00023 (z 1.9) for seed 2, whose anneal later gained the most (+0.0189), against
+  +0.0006 to +0.0026 for the other seeds.
 - Does not apply across seeds or across restarts. Different seeds do not lie in one basin; average their
   predictions instead (`labmind ensemble`).
 - If one of the checkpoints was selected on validation (`best`), the average carries part of that selection
@@ -32,8 +64,9 @@ the lr floor gained 4-5 times what the probe showed at epoch 200. The probe dete
 - Other signs of the same state, seen in E001: a plateau while the effective step lr/(1−μ) stops falling;
   epoch-to-epoch val AUC noise on a fixed validation set; seeds whose mean predicted probability is offset from
   the base rate in opposite directions.
-- Measured only on the HIGGS 4×300 tanh DN with SGD and momentum (2 seeds; E001, E002). There a +0.004 probe
-  preceded a +0.018 anneal: do not read the probe as an estimate of what annealing will give.
+- Measured only on the HIGGS 4×300 tanh DN with SGD and momentum (five seeds in each state: E001, E003 and the
+  consolidation probe). There a +0.004 probe preceded a +0.018 anneal: do not read the probe as an estimate of
+  what annealing will give.
 - The gain from annealing depends on the problem (none on DLRM in arxiv:2310.07831, Table `tab:classical`); the
   probe says the run is noise-limited, not how much a schedule change will return.
 
@@ -60,19 +93,35 @@ the lr floor gained 4-5 times what the probe showed at epoch 200. The probe dete
     the step 0.58 / 0.59 over epochs 201-450). Step and epoch move together over epochs 201-541 (the step falls
     by e^-0.02 per epoch), so the slope cannot separate them; the observation that discriminates is that the gap
     stays flat once the step stops falling at the floor.
-  - At the stop the EMAs add only +0.000050 / +0.000043 (paired DeLong z 4.0 / 3.5): the probe reads "no
-    noise" once the step has annealed.
+  - At the stop the 20-epoch EMA adds only +0.000050 / +0.000043: small, though still paired DeLong z 4.0 / 3.5.
   - The opposite calibration offsets vanished (mean predicted probability 0.5273 / 0.5259, ECE 0.0036 / 0.0048,
     against 0.0125 / 0.0186 at epoch 200), and the 2-seed ensemble's gain over the better seed fell from +0.0036
     to +0.0006: both are consistent with iterate noise, though any global improvement would also produce them.
-  - E002's evidence is for the EMA variant. The two-checkpoint probe itself was not re-run at the stop
-    (averaging `epoch_0875.pt` with `last.pt` would do it in seconds).
+  - E002's evidence is for the EMA variant; the two-checkpoint probe at the stop is below (consolidation probe).
+- E003 (2026-12-12; seeds 3-5, `analysis/e003_curves.py`, `analysis/e003_val_slices.py`, validation only): a
+  1-epoch EMA was +0.0072 / +0.0064 / +0.0075 above the live weights at epochs 201-205 and +0.00006 at the floor;
+  at the stop the 20-epoch EMA added +0.000061 / +0.000076 / +0.000066 (paired DeLong z 4.7 / 5.6 / 4.9). The
+  anneal then gained +0.0153 to +0.0189 over each seed's epoch-200 weights (five seeds).
+- Consolidation probe, 2026-12-12 (`analysis/consolidation_probe.py`; validation only). Its predictions were
+  written in its docstring before its first run but not committed first, so the order rests on file times.
+  - A, epoch 200, seeds 3-5 (`best.pt` at epochs 184 / 182 / 164 and `last.pt`): the weight average beat the
+    val-selected best by +0.00223 (z 23.3), +0.00246 (z 25.0) and +0.00091 (z 8.5). The registered prediction,
+    more than +0.001 and z > 3 in every seed, failed in seed 5.
+  - B, the 2014-rule stop, seeds 1-5 (`last.pt` and the latest snapshot, 9-19 epochs earlier): +0.00002 (z 2.4),
+    +0.00001 (z 1.9), +0.00002 (z 2.1), +0.00003 (z 3.4) and +0.00002 (z 2.1) over the better of the two. The
+    registered prediction, less than +0.0002 in every seed, held; but the two snapshots there differ by at most
+    5e-5 AUC, so almost any explanation predicts it.
+- Post hoc, after the rigor review (`analysis/consolidation_probe_posthoc.py`): the weight-minus-prediction
+  averages and the epoch 200 / 225 readings quoted under "When it applies".
 
 ## How to apply
 - Load two `checkpoints/*.pt` state dicts, average them key by key, and score the validation split. See
-  `analysis/e001_val_slices.py`, section 4: it only reads checkpoints and writes nothing into run directories.
-- Keep a few late snapshots (`runtime.keep_snapshots`) so that the probe does not depend on the val-selected
-  `best`.
-- During training, a weight EMA gives the same reading continuously (`train.ema_windows_epochs`, logged as
-  `auc_ema<k>`): when EMA minus live falls to the paired DeLong SE (about 1e-5 to 2e-4 here), iterate noise no
-  longer limits the run.
+  `analysis/consolidation_probe.py` or `analysis/e001_val_slices.py`, section 4: both only read checkpoints and
+  write nothing into run directories.
+- Keep late snapshots (`runtime.keep_snapshots`, `runtime.snapshot_every_epochs`), so that the pair does not
+  depend on the val-selected `best` and its separation can be fixed in advance.
+- During training, a weight EMA gives a continuous reading (`train.ema_windows_epochs`, logged as `auc_ema<k>`).
+  Read its size: in the origin project EMA minus live was +0.0062 to +0.0075 at epochs 201-205 (1-epoch EMA, while
+  noise-limited) and +0.000043 to +0.000076 at the stop (20-epoch EMA), which was still 3.5-5.6 paired DeLong SE.
+  A criterion such as "the gap falls within one SE" is never met there; judge the gap's size against the gains
+  that matter, not its significance.

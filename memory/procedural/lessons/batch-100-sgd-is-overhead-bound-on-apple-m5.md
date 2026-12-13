@@ -7,8 +7,11 @@ status: supported
 scope: [apple-silicon, mlp, small-batch]
 evidence: ['run:calibrate/3ec2472cc5-s1', 'bench:synthetic step timing on this M5,
     MPS vs CPU, batch 100/1024/4096 (2026-12-09)', E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2', E003-final-model-paper-protocol-dn-trained-to,
-  'run:baldi2014-dn-all-200/e5ba492053-s3', 'run:baldi2014-dn-all-published/21642f2c1e-s3', 'run:baldi2014-dn-all-200/e5ba492053-s4', 'run:baldi2014-dn-all-published/21642f2c1e-s4', 'run:baldi2014-dn-all-200/e5ba492053-s5', 'run:baldi2014-dn-all-published/21642f2c1e-s5']
+  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2',
+  E003-final-model-paper-protocol-dn-trained-to, 'run:baldi2014-dn-all-200/e5ba492053-s3',
+  'run:baldi2014-dn-all-published/21642f2c1e-s3', 'run:baldi2014-dn-all-200/e5ba492053-s4',
+  'run:baldi2014-dn-all-published/21642f2c1e-s4', 'run:baldi2014-dn-all-200/e5ba492053-s5',
+  'run:baldi2014-dn-all-published/21642f2c1e-s5']
 sources: []
 created: '2026-12-09'
 updated: '2026-12-12'
@@ -17,8 +20,8 @@ updated: '2026-12-12'
 ## Lesson
 On an Apple M5, SGD at batch 100 on a ~280k-parameter MLP is limited by per-step overhead, not arithmetic:
 MPS reaches ~190-200k samples/s, barely more than the CPU. Budget **50 s per 10M-row epoch** for the batch-100
-paper protocol, and use batch >= 1024 (~1.2M samples/s on MPS, about 6x) whenever the protocol leaves the
-batch size free. Two such runs in parallel on one MPS GPU raise the aggregate rate by **1.31-1.40x sustained** (72-77 s
+paper protocol, and use batch >= 1024 (~1.2M samples/s on MPS, about 6x, in one synthetic benchmark; no real
+batch-1024 run yet) whenever the protocol leaves the batch size free. Two such runs in parallel on one MPS GPU raise the aggregate rate by **1.31-1.40x sustained** (72-77 s
 per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 s benchmark showed: plan parallel queues on the sustained figure.
 
 ## When it applies (and when it does not)

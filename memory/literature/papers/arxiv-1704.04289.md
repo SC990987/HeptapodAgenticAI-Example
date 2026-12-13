@@ -90,6 +90,9 @@ Covariance, not read). No numbers relevant to HIGGS; nothing to add to benchmark
   eprint = {1704.04289},
   archivePrefix = {arXiv},
   primaryClass = {stat.ML},
-  journal = {Journal of Machine Learning Research 18 (2017) 1-35}
+  journal = {Journal of Machine Learning Research},
+  volume = {18},
+  number = {134},
+  pages = {1--35}
 }
 ```
