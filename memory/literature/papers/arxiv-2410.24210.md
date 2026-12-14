@@ -120,7 +120,7 @@ No benchmarks file written.
 
 1. TabM's gain on Higgs Small (+0.021 single over the tuned MLP, +0.014 over ResNet) is measured with early
    stopping, no lr schedule and 62,751 training rows. Part of the gain is regularization (l.296), which matters
-   less at 10M rows where the plain network is not overfitting (card `arxiv:1410.3469`).
+   less at 10M rows, where the project's SGD DN is not overfitting (E003, E006); the AdamW MLP of q006 is (I002).
 2. The large-data experiment reuses hyperparameters tuned on the small versions (l.1063), so it is "a quick
    assessment ... without a strong focus on the task performance"; the MLP widths behind the 15 m timing are not in
    the table.
@@ -140,6 +140,12 @@ No benchmarks file written.
 - **Ensemble-aware selection**: the paper credits part of the gain to stopping on the ensemble's validation score
   (l.380); in the project, five-seed prediction averaging with selection on the averaged validation AUC tests the
   cheap half of that idea with no new training.
+- **Update 2026-12-13 (E006)**: the premise that the plain network is not overfitting at 10M rows holds for the SGD
+  DN only. The modern 5x512 overfits, and its two seeds agree less than DN seeds do (rank correlation of the
+  final-weight logits 0.78-0.93 between the two seeds of each arm, 0.933 at lr 4e-3, against 0.970-0.978 between DN
+  seeds; corrected 2026-12-14, the Pearson values followed a few extreme logits): averaging the two lr 4e-3 seeds gained +0.0064 val AUC over the better one, still 0.0054 below the
+  DN's mean (`analysis/q006_val_slices.py`, section 4). Ensemble-style training may gain more here than the
+  first idea above expected; plain seed averaging is the cheap check.
 
 ## Citation
 

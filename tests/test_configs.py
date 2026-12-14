@@ -1,15 +1,18 @@
-"""Configs of E004 (dn6_all_published) and of the modern screen (E006-E010): resolved values, the keys each differs in
-from its parent, run-id hashes, and the cosine schedule over a whole run (CPU, no data, no training)."""
+"""Configs of E004 (dn6_all_published), of the modern screen (E006-E010) and of the I002 screen (E011-E016, queue q008):
+resolved values, the keys each differs in from its parent, run-id hashes, and the cosine schedule over a whole run
+(CPU, no data, no training)."""
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
 import torch
 
 from labmind.checkpoint import CheckpointManager
-from labmind.config import config_hash, diff_configs, get_path, load_config
+from labmind.config import config_hash, diff_configs, get_path, load_config, load_yaml
 
 from higgs import data
+from higgs.ema import ema_name
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at
 
@@ -46,10 +49,17 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/mlp_adamw_8x512.yaml", "313046bbf4"),  # E008
     ("modern/mlp_adamw_120ep.yaml", "6f10c8bd25"),  # E009
     ("modern/mlp_adamw_5x1024_lr1e-3.yaml", "da618b206c"),  # E010
+    ("modern/i002_control.yaml", "427d380b5e"),  # E011, queue q008
+    ("modern/i002_wd1e-3.yaml", "5684e72559"),  # E012
+    ("modern/i002_wd1e-2.yaml", "352ab05af7"),  # E013
+    ("modern/i002_wd2e-2.yaml", "87a97516e5"),  # E014
+    ("modern/i002_dropout0.1.yaml", "8ee4930a6d"),  # E015
+    ("modern/i002_dropout0.2.yaml", "ead20ff4ea"),  # E016
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006 and q007 were written against these ids (and analysis/e004_test_readout.py names E004's runs by its
-    # hash): an edit that changes a run id must come with new queue entries and a new readout
+    # q006, q007 and q008 were written against these ids (and analysis/e004_test_readout.py and
+    # analysis/i002_screen_readout.py name their runs by them): an edit that changes a run id must come with new queue
+    # entries and a new readout
     assert config_hash(cfg(rel)) == expected
 
 
@@ -180,3 +190,72 @@ def test_cosine_spans_the_whole_run_and_reaches_min_lr_at_the_last_step(name, ep
     assert lr(total) == sched["min_lr"]
     if epochs == 120:  # not the 40-epoch schedule: at the end of epoch 40 the lr is still about 0.76 x 2e-3
         assert lr(40 * spe - 1) == pytest.approx(0.759 * base, rel=1e-2)
+
+
+# ---------------------------------------------------------------- the I002 screen, E011-E016 (queue q008)
+I002 = {  # file: (record, experiment.name, run-id hash, the key it changes against i002_control.yaml)
+    "i002_control.yaml": ("E011", "i002-control", "427d380b5e", {}),
+    "i002_wd1e-3.yaml": ("E012", "i002-wd1e-3", "5684e72559", {"optim.weight_decay": 1.0e-3}),
+    "i002_wd1e-2.yaml": ("E013", "i002-wd1e-2", "352ab05af7", {"optim.weight_decay": 1.0e-2}),
+    "i002_wd2e-2.yaml": ("E014", "i002-wd2e-2", "87a97516e5", {"optim.weight_decay": 2.0e-2}),
+    "i002_dropout0.1.yaml": ("E015", "i002-dropout01", "8ee4930a6d", {"model.dropout": 0.1}),
+    "i002_dropout0.2.yaml": ("E016", "i002-dropout02", "ead20ff4ea", {"model.dropout": 0.2}),
+}
+I002_ORDER = list(I002)  # the queue's order within each seed
+
+
+def test_i002_control_is_e007_lr4e3_with_two_weight_emas():
+    lr4, ctl = cfg("modern/mlp_adamw_lr4e-3.yaml"), cfg("modern/i002_control.yaml")
+    assert changed(lr4, ctl) == {"experiment.name", "train.ema_windows_epochs"}
+    assert set(diff_configs([lr4, ctl])) == {"train.ema_windows_epochs"}  # the only difference in the run id
+    assert ctl["experiment"]["name"] == "i002-control" and ctl["train"]["ema_windows_epochs"] == [1, 5]
+    # train.py's defaults apply: an EMA update every 16 steps, a validation readout every 5 epochs (and at new bests
+    # and the stop); the readout reads eval/val@ema1.json and val@ema5.json
+    assert "ema_every_steps" not in ctl["train"] and "ema_eval_every_epochs" not in ctl["runtime"]
+    assert [ema_name(k) for k in ctl["train"]["ema_windows_epochs"]] == ["ema1", "ema5"]
+    o, t, m = ctl["optim"], ctl["train"], ctl["model"]
+    assert (o["name"], o["lr"], o["weight_decay"], m["dropout"], m["dropout_top"]) == ("adamw", 4.0e-3, 1.0e-4, 0.0, 0.0)
+    assert (t["batch_size"], t["max_epochs"], t["early_stopping"]["min_epochs"], t["select"]) == (1024, 40, 40, "final")
+    d = ctl["data"]  # full protocol data, as E007
+    assert (d["protocol"], d["features"], d["train_limit"], d["val_limit"]) == ("paper", "all", None, None)
+
+
+@pytest.mark.parametrize("name", I002_ORDER[1:])
+def test_i002_arm_differs_from_the_control_only_in_its_key(name):
+    _, exp, _, keys = I002[name]
+    control, arm = cfg("modern/i002_control.yaml"), cfg(f"modern/{name}")
+    assert changed(control, arm) == {"experiment.name", *keys}
+    assert arm["experiment"]["name"] == exp
+    for key, value in keys.items():
+        got = get_path(arm, key)
+        assert got == value and type(got) is type(value), key  # floats, not strings such as "1e-3"
+
+
+def test_q008_runs_the_six_configs_by_seed_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q008-i002-screen.yaml")
+    assert q["name"] == "q008-i002-screen" and q["estimated_hours"] > 0
+    runs = q["runs"]
+    assert [(e["config"], e["seeds"]) for e in runs] == [(f"configs/modern/{n}", [s]) for s in (1, 2, 3)
+                                                          for n in I002_ORDER]
+    for e in runs:
+        rec, exp, h, _ = I002[Path(e["config"]).name]
+        assert e["record"].startswith(f"{rec}-") and (REPO / "memory" / "experiments" / f"{e['record']}.md").is_file()
+        assert f"{exp}/{h}-s{e['seeds'][0]}" in e["note"] and not e.get("overrides")
+
+
+def test_i002_readout_names_the_queued_runs():
+    path = REPO / "analysis" / "i002_screen_readout.py"
+    spec = importlib.util.spec_from_file_location("i002_screen_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # its dataclass looks the module up
+    spec.loader.exec_module(mod)
+    for name, (rec, exp, h, _) in I002.items():
+        c = cfg(f"modern/{name}")
+        assert (mod.ARMS[rec].name, mod.ARMS[rec].hash) == (c["experiment"]["name"], config_hash(c)) == (exp, h)
+    for rec, exp in (("E017", "i002-symmetry"), ("E018", "i002-cutout")):  # code arms, queue q009: by name only
+        assert (mod.ARMS[rec].name, mod.ARMS[rec].hash) == (exp, None)
+    for arm in mod.ARMS.values():
+        assert (REPO / "memory" / "experiments" / f"{arm.record}.md").is_file() and arm.record.startswith(arm.key)
+    h4 = config_hash(cfg("modern/mlp_adamw_lr4e-3.yaml"))
+    assert mod.E007_RUNS == {s: f"modern-mlp-adamw-lr4e-3/{h4}-s{s}" for s in (1, 2)}
+    assert mod.EMAS == tuple(ema_name(k) for k in cfg("modern/i002_control.yaml")["train"]["ema_windows_epochs"])

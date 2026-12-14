@@ -51,6 +51,25 @@ the paper's schedule and be read at every validation pass.
 - **Batch norm limits the window; models without BN avoid it.** "model parameters tolerate larger averaging window
   sizes than BN statistics"; "Models that do not use BN (e.g., VGG-16, Transformer models) naturally avoid this
   problem." (Sec. Batch Norm Statistics and EMA decay). Our tanh MLP has no BN.
+- **Label noise: EMA at a high learning rate resists memorization** (Sec. "Label Noise", l.1043-1117). On CIFAR-10N
+  and CIFAR-100N, "two datasets with human annotator label noise of approximately 40\%" (l.1043), with a ResNet-34,
+  an EMA of momentum-SGD weights reached 86.71 +- 0.17 / 65.15 +- 0.20 test accuracy (Table `tab:noisy_c100`, l.1089;
+  "EMA (acc.)" is the EMA at its best epoch). The table's 77.69 +- 1.55 / 55.50 +- 0.66 for "CE (standard)" (l.1099)
+  is not the paper's own run: "all other results are from~\citet{wei2022learning}" (caption, l.1104). The paper's own
+  SGD baseline on CIFAR-100N reached 55.47 +- 0.35 after 200 epochs, against 65.15 +- 0.2 for the EMA at its best
+  accuracy with batch-norm statistics recomputed, stopped at epochs 91, 82 and 85, the same epochs as its best-accuracy
+  stops when trained on 80% with a 20% hold-out (appendix tables "ResNet-34 on CIFAR-100-N (40\% noisy labels) results
+  for 3 runs", captions l.1656 and l.1676, rows l.1667, l.1682, l.1688; corrected 2026-12-14, the card had paired
+  65.15 with the leaderboard's cross-entropy row). The EMA
+  "peaks at $65.15\%$ accuracy at epoch 100, with a learning rate around $0.4$, and then decays until it plateaus at
+  $55.5\%$ at the end of training" (l.1111); "Memorization in the EMA occurs as the learning rate is decayed, and not
+  due to continued training" (l.1111). *Shown* (Fig. `fig:label_noise_acc`, 3 runs).
+- **Less memorized noise at equal clean fit** (Appendix "Memorization of noisy labels", l.1804): "when EMA reaches
+  $90\%$ clean accuracy at epoch $99$, it has memorized $28.8\%$ of the noisy labels, while for the SGD model, in epoch
+  $142$, the noisy accuracy was of $68.2\%$." *Shown*.
+- **Constant lr after the best epoch avoids the decline** (Appendix "Continued training at constant Learning Rate",
+  l.1814-1830; figure caption l.1824): "Overfitting is due to learning rate decay, not continued training."
+  *Shown* for ResNet-18 on CIFAR-100 with 40% noise.
 
 ## Methods and algorithms
 Keep several EMAs with different decays $\alpha$ (5 in the experiments, $\alpha \in [0.9, 0.9999]$ typical), train with
@@ -106,6 +125,18 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   annealed iterate. Result, E002 (2026-12-11, validation, 2 seeds): the 1-epoch EMA was +0.0062 / +0.0070 above
   the live weights at epochs 201-205 and +0.00005 at the lr floor; at the 2014-rule stop the 1-, 5- and 20-epoch
   EMAs add +0.00004-0.00005 over the annealed iterate, so they are not a candidate final model.
+- **I002: EMA readout with no anneal to the floor (2026-12-14).** Under label noise the EMA's advantage came from
+  averaging at a high learning rate, and memorization set in as the lr decayed (Claims, label noise; l.1111,
+  l.1824). The q006 recipe anneals to 1e-5, the regime in which the paper's models memorized. Two uses: (a) free in
+  every I002 arm: `train.ema_windows_epochs: [1, 5]` (existing code; one extra copy of 1.07M parameters per window)
+  as a pre-registered secondary readout (`--checkpoint ema1`, `ema5`), which shows how much of the final-weights gap is
+  iterate noise; (b) a recipe arm: hold the lr at its peak after warm-up (or decay only to a high floor) and read the
+  EMA. Caveats: the evidence is momentum SGD on CIFAR with human label noise; I002's 120-epoch arm started to decline
+  while its lr was still 0.86-0.89 of the peak (I002 Symptom), so for AdamW the passes over the data also drive the
+  decline, and an EMA of a trajectory that is itself overfitting only lags it (the paper's EMA, too, fell from 65.15
+  to 55.5 by the end of its decayed run). Expected effect: small to moderate on its own; it does not change the
+  training trajectory, so it cannot close the gap already present at the peak. The registered metric stays the
+  final live weights unless an arm pre-registers the EMA as its readout.
 
 ## Citation
 

@@ -96,3 +96,35 @@
 {"at":"2026-12-13T15:15:41Z","kind":"arxiv","query":"id:1810.04066 OR id:2512.19524 OR id:1705.08933","results":["1810.04066v2","2512.19524v1","1705.08933v2"],"categories":[]}
 {"at":"2026-12-13T15:15:56Z","kind":"arxiv","query":"id:2002.01427 OR id:1907.12608","results":["2002.01427v4","1907.12608v3"],"categories":[]}
 {"at":"2026-12-13T15:40:52Z","kind":"arxiv","query":"abs:HIGGS AND abs:TabPFN","results":["2512.00888v2","2608.12989v1"],"categories":[]}
+{"at":"2026-12-14T06:48:41Z","kind":"arxiv","query":"ti:\"weight decay\" AND abs:AdamW AND abs:\"dataset size\"","results":["2405.13698v3","2505.13738v2"],"categories":[]}
+{"at":"2026-12-14T06:48:42Z","kind":"arxiv","query":"ti:\"weight decay\" AND abs:timescale","results":["2405.13698v3","2609.26679v1","2505.13738v2","2602.18523v3"],"categories":[]}
+{"at":"2026-12-14T06:48:49Z","kind":"arxiv","query":"ti:\"adaptive gradient methods\" AND abs:generalize","results":["2002.11803v1","2109.03194v1","2402.11215v4","2203.12191v1","2107.08377v1","1902.09843v1","2010.11041v1","2110.05454v3"],"categories":[]}
+{"at":"2026-12-14T06:48:49Z","kind":"arxiv","query":"abs:Adam AND abs:SGD AND ti:generalization AND abs:\"generalize worse\"","results":["1806.06763v3","2603.02649v1"],"categories":[]}
+{"at":"2026-12-14T06:48:50Z","kind":"arxiv","query":"ti:\"large-batch\" AND ti:\"generalization gap\"","results":["1609.04836v2","1705.08741v2","2210.12184v1"],"categories":[]}
+{"at":"2026-12-14T06:48:50Z","kind":"arxiv","query":"abs:\"large batch\" AND abs:\"sharp minima\" AND abs:generalization","results":["1805.07898v3","1906.10822v1","2002.03495v14","1609.04836v2","2006.13719v3","2009.02479v1","2604.07603v1"],"categories":[]}
+{"at":"2026-12-14T06:48:55Z","kind":"arxiv","query":"ti:\"marginal value of adaptive gradient methods\"","results":["1705.08292v2"],"categories":[]}
+{"at":"2026-12-14T06:48:56Z","kind":"arxiv","query":"ti:\"SGD generalizes better than Adam\"","results":["2010.05627v2"],"categories":[]}
+{"at":"2026-12-14T06:48:56Z","kind":"arxiv","query":"ti:\"switching from Adam to SGD\"","results":["1712.07628v1"],"categories":[]}
+{"at":"2026-12-14T06:48:57Z","kind":"arxiv","query":"ti:memorization AND ti:\"noisy labels\" AND abs:\"early learning\"","results":["2007.00151v2"],"categories":[]}
+{"at":"2026-12-14T06:48:57Z","kind":"arxiv","query":"ti:\"closer look at memorization\"","results":["1706.05394v2","2505.22322v3"],"categories":[]}
+{"at":"2026-12-14T06:48:58Z","kind":"arxiv","query":"ti:mixup AND ti:\"empirical risk minimization\"","results":["1710.09412v2"],"categories":[]}
+{"at":"2026-12-14T06:49:04Z","kind":"arxiv","query":"abs:\"one-epoch\" AND abs:overfitting AND abs:\"click-through\"","results":["2209.06053v1","2305.19531v1","2407.01607v1"],"categories":[]}
+{"at":"2026-12-14T06:49:05Z","kind":"arxiv","query":"abs:overfitting AND abs:\"second epoch\" AND abs:tabular","results":[],"categories":[]}
+{"at":"2026-12-14T06:49:07Z","kind":"arxiv","query":"abs:\"multi-epoch\" AND abs:overfitting AND abs:recommendation","results":["2508.18700v1","2609.14978v2","2511.06374v2"],"categories":[]}
+{"at":"2026-12-14T06:49:07Z","kind":"arxiv","query":"abs:overtraining AND abs:\"neural network\" AND abs:\"signal\" AND abs:background","results":[],"categories":["hep-ex","hep-ph","physics.data-an"]}
+{"at":"2026-12-14T06:49:11Z","kind":"arxiv","query":"id:2209.06053 OR id:2407.01607","results":["2209.06053v1","2407.01607v1"],"categories":[]}
+{"at":"2026-12-14T06:49:17Z","kind":"arxiv","query":"abs:overtraining AND abs:\"deep\"","results":["1505.06800v1","1710.03667v1","2309.06095v1","2412.08822v1","2011.04908v2","1911.03341v1","1904.08084v4","1911.05941v1","2309.14417v2","2309.16827v1"],"categories":[]}
+{"at":"2026-12-14T06:49:17Z","kind":"arxiv","query":"abs:overfitting AND abs:\"neural network\" AND abs:collider AND abs:regularization","results":[],"categories":[]}
+{"at":"2026-12-14T06:49:30Z","kind":"citations:inspire","query":"1402.4735 overtraining","results":[]}
+{"at":"2026-12-14T06:49:39Z","kind":"citations:inspire","query":"1402.4735 overfitting regularization","results":["1412.4623","2003.01188","0902.0590","1305.5941","2006.05510","1601.01283","2003.12492","0809.2049","1307.7480","2108.10807","1309.0785"]}
+{"at":"2026-12-14T06:49:43Z","kind":"arxiv","query":"ti:\"data augmentation\" AND abs:group AND abs:invariance AND abs:variance","results":["1907.10905v4","2606.09049v2"],"categories":[]}
+{"at":"2026-12-14T06:49:44Z","kind":"arxiv","query":"abs:augmentation AND abs:\"azimuthal\" AND abs:\"neural network\"","results":["2303.08241v2","2012.09284v2","2308.02632v2"],"categories":[]}
+{"at":"2026-12-14T06:49:48Z","kind":"arxiv","query":"ti:\"sharpness-aware minimization\" AND abs:\"label noise\"","results":["2010.01412v3","2601.19947v3","2310.07269v1","2405.06869v1","2311.17539v5"],"categories":[]}
+{"at":"2026-12-14T06:49:48Z","kind":"arxiv","query":"ti:\"label smoothing\" AND abs:\"label noise\"","results":["2003.02819v1","2502.07273v2","2010.12648v1","2106.04149v6","2206.07277v2","2302.00194v1"],"categories":[]}
+{"at":"2026-12-14T06:49:52Z","kind":"arxiv","query":"ti:\"why do we need weight decay\"","results":["2310.04415v2"],"categories":[]}
+{"at":"2026-12-14T06:49:52Z","kind":"arxiv","query":"ti:\"three mechanisms of weight decay\"","results":["1810.12281v1"],"categories":[]}
+{"at":"2026-12-14T06:49:54Z","kind":"arxiv","query":"ti:\"rotational equilibrium\" AND abs:\"weight decay\"","results":["2305.17212v4"],"categories":[]}
+{"at":"2026-12-14T06:50:07Z","kind":"citations:s2","query":"2405.13698 epochs overfitting","results":["2410.03249","10.30871/jaic.v9i6.11488","2602.11137","2611.20404","2610.37842"]}
+{"at":"2026-12-14T06:50:07Z","kind":"citations:s2","query":"2405.13698 multi-epoch","results":[]}
+{"at":"2026-12-14T06:50:13Z","kind":"arxiv","query":"ti:\"pre-training under infinite compute\"","results":["2509.14786v1"],"categories":[]}
+{"at":"2026-12-14T06:50:13Z","kind":"arxiv","query":"id:2610.37842","results":["2610.37842v1"],"categories":[]}

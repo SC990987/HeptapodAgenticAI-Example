@@ -61,9 +61,9 @@ throughput stays flat; `leaks` reports nothing, because the pool still reference
   `import numpy`.
 
 ## How to apply
-A helper that calls `objc_autoreleasePoolPush` and `objc_autoreleasePoolPop` from `/usr/lib/libobjc.A.dylib`
-through `ctypes`, with `restype = c_void_p` for the push and `argtypes = [c_void_p]` for the pop (a no-op off
-macOS); enter it around the epoch loop, and pop then push again (`drain()`) inside the log-interval branch and
-after each epoch's checkpoint. In this project since 2026-12-14 (branch `i002-screen-leak-fix`): `src/higgs/train.py`
-(`AutoreleasePool`) with `tests/test_autorelease.py`: a CPU test that the loop drains once per log interval and per epoch end, a macOS
-test that a drain releases autoreleased objects, and an MPS test that sees the leak itself.
+A helper that calls `objc_autoreleasePoolPush` and `objc_autoreleasePoolPop` from `/usr/lib/libobjc.A.dylib` through
+`ctypes`, with `restype = c_void_p` for the push and `argtypes = [c_void_p]` for the pop (a no-op off macOS); enter
+it around the epoch loop, and pop then push again (`drain()`) inside the log-interval branch and after each epoch's
+checkpoint. In this project since 2026-12-14 (branch `i002-screen-leak-fix`): `src/higgs/train.py`
+(`AutoreleasePool`) with `tests/test_autorelease.py`: a CPU test that the loop drains once per log interval and per
+epoch end, a macOS test that a drain releases autoreleased objects, and an MPS test that sees the leak itself.

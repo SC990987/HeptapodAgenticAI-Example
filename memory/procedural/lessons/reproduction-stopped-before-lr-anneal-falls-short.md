@@ -24,7 +24,7 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s5
 sources: ['arxiv:1402.4735']
 created: '2026-12-11'
-updated: '2026-12-12'
+updated: '2026-12-13'
 ---
 
 ## Lesson
@@ -58,6 +58,12 @@ noise-limited) generalizes this case and is untested outside this setting.
 - The size of the gain depends on the problem (the technique note `annealing-or-iterate-averaging-for-a-noisy-final-sgd-iterate`
   lists a case with none); the probe and the step reading say that a run is noise-limited, not how much training
   longer returns. Here noise-only extrapolations (+0.004 to +0.010) were 2-5 times below the observed gain.
+- Not for a run that overfits (E009, 2026-12-13; validation, 2 seeds): a 5x512 SiLU MLP with AdamW at batch 1024
+  and a cosine schedule, which anneals by construction, peaked at epochs 16-18 whether the schedule ran 40 or 120
+  epochs, and 120 epochs lowered its final val AUC by 0.0177, because it memorizes the training rows (BCE of the
+  final weights on 500k training rows 0.09-0.26 below validation, against 0.005 for this DN; E006,
+  `analysis/q006_checkpoints.py`). The symptom pattern above includes train and validation loss staying close:
+  check it before training longer.
 - Composite stopping criteria are the trap: pylearn2's `Or(MonitorBased(N=10), EpochCounter(200))` reads as "at
   most 200 epochs", but `Or` is a lazy `any()` and the 2013-2014 `EpochCounter` counted its own calls, so the
   script stopped on the 200th MonitorBased stop signal (about 890 epochs here); from April 2015 on it behaves

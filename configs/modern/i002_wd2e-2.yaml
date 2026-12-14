@@ -1,0 +1,8 @@
+# E014 (I002 screen): the control (i002_control.yaml, E011) with AdamW weight decay 2e-2 instead of 1e-4 on the weight
+# matrices: an averaging timescale 1 / (lr x wd x steps per epoch) of 1.3 epochs instead of 256 at lr 4e-3 and 9,765
+# steps per epoch (arxiv:2405.13698). Nothing else changed.
+extends: i002_control.yaml
+experiment:
+  name: i002-wd2e-2
+optim:
+  weight_decay: 2.0e-2

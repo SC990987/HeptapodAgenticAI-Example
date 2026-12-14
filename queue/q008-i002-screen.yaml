@@ -1,0 +1,84 @@
+name: q008-i002-screen
+description: "E011-E016, the config-only arms of the I002 screen, on the full protocol data (train rows [0, 10M), the whole 500k validation split), 40 epochs, seeds 1-3 per arm: 18 runs ordered by seed (the six configs at seed 1, then at seed 2, then at seed 3, so a queue stopped early leaves whole seeds). The control (E011) is E007's lr 4e-3 arm (5x512 SiLU, AdamW lr 4e-3, weight decay 1e-4, batch 1024, cosine with 1 warm-up epoch to 1e-5) with weight EMAs of 1 and 5 epochs that only read the weights; the fix arms change one key each: weight decay 1e-3, 1e-2, 2e-2 (E012-E014), dropout 0.1 and 0.2 on every hidden layer (E015, E016). The code arms E017-E018 follow in q009. Registered metric (I002's issue metric): the val BCE of the final weights, `loss` in eval/val.json, with their val AUC as the primary metric; E011's common rule decides each arm against the control's 3 seeds, applied by analysis/i002_screen_readout.py, written and checked on fake numbers before these runs. No test evaluation. Alone about 6.5 h: 0.32 h per seed (E006, E007: the 5x512 network for 40 epochs took 0.46 h beside q007 at 69% of its solo throughput; solo calibration 28.6 s per epoch with validation), 5.8 h for 18; the EMA readouts add about 1 min per run, 0.3 h in all (25-26 EMA evaluations in a run with E007's lr 4e-3 curve, at its 21 new-best epochs, every 5th epoch and the stop, at most 40; each evaluates two EMAs on the 500k validation rows at up to 0.76 s, the time of a full validation pass in the solo calibration); dropout's extra cost per step is unmeasured on MPS (+58% on the CPU) and is budgeted at +25% on its 6 runs, 0.5 h. Range: 6.0 h if dropout costs nothing on MPS, 7.2 h if it costs what it does on the CPU. Do not run it beside q007 (batch 100): two runs sharing this GPU do only one solo run's worth of work between them (lesson batch-100-sgd-is-overhead-bound-on-apple-m5). Start it after q007 finishes, or while q007 is stopped, in one terminal. Disk about 0.9 GB (last.pt also holds the EMAs, 26 MB per run)."
+created: '2026-12-14'
+created_by: agent
+estimated_hours: 6.5
+runs:
+  # Every fix arm extends configs/modern/i002_control.yaml and differs from it only in the key its record names; the
+  # control differs from configs/modern/mlp_adamw_lr4e-3.yaml only in train.ema_windows_epochs (tests/test_configs.py).
+  # analysis/i002_screen_readout.py finds the runs as runs/<experiment.name>/*-s<seed> and needs exactly one per seed
+  # with the run ids below: do not train these configs with overrides inside this project. Nothing depends on the
+  # order; an interrupted queue resumes where it stopped. A stop_reason "early_stopping" at epoch 40 is not an early
+  # stop: MonitorBased is deferred to min_epochs (40). Never evaluate these runs on the test split.
+  - config: configs/modern/i002_control.yaml
+    seeds: [1]
+    note: "E011 control (lr 4e-3, weight decay 1e-4, EMAs of 1 and 5 epochs), seed 1 (run id i002-control/427d380b5e-s1); about 20 min"
+    record: E011-i002-screen-control-the-lr-4e-3-modern-m
+  - config: configs/modern/i002_wd1e-3.yaml
+    seeds: [1]
+    note: "E012 weight decay 1e-3, seed 1 (run id i002-wd1e-3/5684e72559-s1); about 20 min"
+    record: E012-weight-decay-1e-3-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd1e-2.yaml
+    seeds: [1]
+    note: "E013 weight decay 1e-2, seed 1 (run id i002-wd1e-2/352ab05af7-s1); about 20 min"
+    record: E013-weight-decay-1e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd2e-2.yaml
+    seeds: [1]
+    note: "E014 weight decay 2e-2, seed 1 (run id i002-wd2e-2/87a97516e5-s1); about 20 min"
+    record: E014-weight-decay-2e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_dropout0.1.yaml
+    seeds: [1]
+    note: "E015 dropout 0.1 on every hidden layer, seed 1 (run id i002-dropout01/8ee4930a6d-s1); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E015-dropout-0-1-on-every-hidden-layer-of-the
+  - config: configs/modern/i002_dropout0.2.yaml
+    seeds: [1]
+    note: "E016 dropout 0.2 on every hidden layer, seed 1 (run id i002-dropout02/ead20ff4ea-s1); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E016-dropout-0-2-on-every-hidden-layer-of-the
+  - config: configs/modern/i002_control.yaml
+    seeds: [2]
+    note: "E011 control (lr 4e-3, weight decay 1e-4, EMAs of 1 and 5 epochs), seed 2 (run id i002-control/427d380b5e-s2); about 20 min"
+    record: E011-i002-screen-control-the-lr-4e-3-modern-m
+  - config: configs/modern/i002_wd1e-3.yaml
+    seeds: [2]
+    note: "E012 weight decay 1e-3, seed 2 (run id i002-wd1e-3/5684e72559-s2); about 20 min"
+    record: E012-weight-decay-1e-3-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd1e-2.yaml
+    seeds: [2]
+    note: "E013 weight decay 1e-2, seed 2 (run id i002-wd1e-2/352ab05af7-s2); about 20 min"
+    record: E013-weight-decay-1e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd2e-2.yaml
+    seeds: [2]
+    note: "E014 weight decay 2e-2, seed 2 (run id i002-wd2e-2/87a97516e5-s2); about 20 min"
+    record: E014-weight-decay-2e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_dropout0.1.yaml
+    seeds: [2]
+    note: "E015 dropout 0.1 on every hidden layer, seed 2 (run id i002-dropout01/8ee4930a6d-s2); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E015-dropout-0-1-on-every-hidden-layer-of-the
+  - config: configs/modern/i002_dropout0.2.yaml
+    seeds: [2]
+    note: "E016 dropout 0.2 on every hidden layer, seed 2 (run id i002-dropout02/ead20ff4ea-s2); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E016-dropout-0-2-on-every-hidden-layer-of-the
+  - config: configs/modern/i002_control.yaml
+    seeds: [3]
+    note: "E011 control (lr 4e-3, weight decay 1e-4, EMAs of 1 and 5 epochs), seed 3 (run id i002-control/427d380b5e-s3); about 20 min"
+    record: E011-i002-screen-control-the-lr-4e-3-modern-m
+  - config: configs/modern/i002_wd1e-3.yaml
+    seeds: [3]
+    note: "E012 weight decay 1e-3, seed 3 (run id i002-wd1e-3/5684e72559-s3); about 20 min"
+    record: E012-weight-decay-1e-3-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd1e-2.yaml
+    seeds: [3]
+    note: "E013 weight decay 1e-2, seed 3 (run id i002-wd1e-2/352ab05af7-s3); about 20 min"
+    record: E013-weight-decay-1e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_wd2e-2.yaml
+    seeds: [3]
+    note: "E014 weight decay 2e-2, seed 3 (run id i002-wd2e-2/87a97516e5-s3); about 20 min"
+    record: E014-weight-decay-2e-2-against-1e-4-for-the-l
+  - config: configs/modern/i002_dropout0.1.yaml
+    seeds: [3]
+    note: "E015 dropout 0.1 on every hidden layer, seed 3 (run id i002-dropout01/8ee4930a6d-s3); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E015-dropout-0-1-on-every-hidden-layer-of-the
+  - config: configs/modern/i002_dropout0.2.yaml
+    seeds: [3]
+    note: "E016 dropout 0.2 on every hidden layer, seed 3 (run id i002-dropout02/ead20ff4ea-s3); about 25 min (20-31; dropout's cost on MPS is unmeasured)"
+    record: E016-dropout-0-2-on-every-hidden-layer-of-the

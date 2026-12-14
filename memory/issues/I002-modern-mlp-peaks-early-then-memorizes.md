@@ -1,0 +1,295 @@
+---
+type: issue
+id: I002-modern-mlp-peaks-early-then-memorizes
+title: Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by their
+  final weights
+status: investigating
+severity: high
+phase: testing
+metric: loss
+evidence: [E006-modern-mlp-baseline-5x512-silu-adamw-cos, E007-learning-rate-1e-3-and-4e-3-against-2e-3,
+  E009-training-length-120-epochs-against-40-co, E010-width-5x1024-against-5x512-both-at-learn]
+sources:
+- arxiv:2405.13698
+- arxiv:1711.05101
+- arxiv:2407.04491
+- arxiv:2509.14786
+- arxiv:2106.11189
+- arxiv:1907.10905
+- arxiv:2002.01427
+- arxiv:1706.05394
+- arxiv:1710.09412
+- arxiv:2411.18704
+- arxiv:1803.05407
+- arxiv:2106.11959
+- arxiv:1705.08292
+- arxiv:2209.06053
+- arxiv:2010.01412
+- arxiv:1609.04836
+- arxiv:2007.00151
+- arxiv:1410.3469
+experiments: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
+  E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
+  E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
+  E017-training-on-random-symmetry-copies-for-t, E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod]
+tags: [modern-mlp, adamw, overfitting, memorization, regularization]
+created: '2026-12-13'
+updated: '2026-12-14'
+metric_mode: min
+---
+
+## Symptom
+The modern MLP recipe of q006 (SiLU MLP, AdamW with weight decay 1e-4 on weight matrices, batch 1024, cosine
+schedule with one warm-up epoch to min_lr 1e-5, `select: final`; `configs/modern/`) reaches its best validation
+AUC early and then loses it. In all ten runs that trained (5x512 at lr 1e-3, 2e-3 and 4e-3; 5x512 for 120 epochs;
+5x1024 at lr 1e-3; two seeds each) val AUC peaks at 0.87051-0.87237 at epochs 11-29 and falls to the last epoch.
+Peak minus final per arm, seeds 1 / 2 (paired DeLong; `analysis/q006_val_slices.py` section 1): control (2e-3)
++0.0065 / +0.0068, lr 1e-3 +0.0127 / +0.0122, lr 4e-3 +0.0011 / +0.0012, 120 epochs +0.0233 / +0.0252, 5x1024
++0.0307 / +0.0297. At the final weights (`eval/val.json`, the registered checkpoint) val AUC is 0.8404-0.8713
+against E003's DN at 0.88307 ± 0.00178, and val BCE (`loss`) is 0.4547-0.6937 against the DN's 0.4259 ± 0.0029
+(E006, Analysis).
+
+Issue metric: val BCE at the final weights (`loss` in `eval/val.json`, minimize), read by a script written before
+the runs, with seeds paired, since the metric is heavy-tailed (the two 5x1024 seeds end at 0.694 and 0.677).
+`labmind compare --also loss` reads `loss` at the best-AUC epoch, which hides the problem. The rigor review of
+2026-12-14 attached conditions to it. From 52 to 80% of the BCE rise from peak to final weights is monotone
+miscalibration, so a change that only recalibrates (temperature scaling, label smoothing, a smaller output scale)
+can lower the metric without changing the ranking: every fix is also judged on the final-weights val AUC against
+the unfixed lr 4e-3 control on the same seeds, with a recalibrated BCE and the fixed-weight gap on the same 500k
+training rows reported alongside, and post-hoc recalibration does not count as a fix. On the lr 4e-3 baseline the
+late rise is only 0.009-0.012 of a 0.031 excess over the DN (+0.0024 after isotonic recalibration), so there the
+metric mostly measures the gap already present at the peak. A fix that only delays the onset can look like a cure
+at a fixed 40-epoch budget; before I002 is called resolved, the fixed-weight gap or a longer schedule must confirm it.
+
+The networks fit the training rows ever better while validation worsens. The gap between val BCE and the BCE of a
+fixed set of 500k training rows (drawn with seed 20261213; the fixed-weight training BCE 0.3830 agrees with the
+logged 0.3832) is 0.021-0.044 at the peaks and 0.048-0.41 at the final weights, largest for 5x1024, against
+0.0045-0.0063 for the DN at its stop at a similar training BCE of 0.415-0.425 (`analysis/q006_checkpoints.py`
+sections 1-3). A few logits grow extreme: from the peaks to the final weights the largest |logit| rises from 29-908
+to 296-5,217 (the logit SD, which follows those extremes, from 2.30-3.18 to 3.71-16.08), while the bulk spreads
+little (interquartile range / 1.349 from 2.03-2.36 to 2.35-3.95); the calibration slope at the final weights is
+0.33-0.84 against 0.98-0.99 for the DN (unclipped checkpoint logits; `q006_checkpoints.py` section 2,
+`q006_val_slices.py` section 3). The 120-epoch arm peaks at the same epochs as
+the 40-epoch control (16 / 18 against 16 / 17) and starts to decline at epochs 27-30 while its learning rate is
+still 0.86-0.89 of the peak, so the decline follows the passes over the data, not the anneal
+(`analysis/q006_curves.py` sections 1-2 and 6). Seen in both seeds of every arm that trained.
+
+Where the models fail against the DN (`analysis/q006_val_slices.py` sections 2-4, lr 4e-3 at the final weights
+against E003): the DN leads in every decile of all 13 continuous inputs, by +0.0079 to +0.0187 AUC (median
++0.0120), most in the mass tails (m_jj decile 10 +0.0187, m_jjj decile 10 +0.0183, m_wbb decile 1 +0.0181) and
+least mid-range (m_jj decile 4 +0.0079); by the number of b-tagged jets (0 / 1 / 2) +0.0178 / +0.0157 / +0.0112.
+
+## Diagnosis
+The decline is overfitting: the networks fit the training rows ever better while validation worsens. The rigor
+review of 2026-12-14 accepted this diagnosis with caveats, after checking the alternatives:
+- An evaluation or pipeline difference between the modern and DN paths: ruled out. Both use the paper split, all
+  28 inputs, the same 500k validation rows and the same evaluation code (`git diff 74ec760 1a66618 -- src/higgs`
+  is empty); a float64 recomputation from the checkpoints reproduces the stored val AUC and BCE of all 5 DN seeds
+  and all 12 q006 runs; the DN measured with the same fixed-weight procedure shows a gap of 0.0045-0.0063.
+- A shift between training and validation rows: ruled out. A gradient-boosted classifier trained to tell 500k
+  training rows from the 500k validation rows reaches a held-out AUC of 0.5005 (SE about 0.0008), with or without
+  the label as an input (`analysis/q006_review_shift.py`). The training BCE does not depend on which training rows
+  are used: 0.3823 / 0.3845 / 0.3843 on random / first / last 200k rows at the control's seed-1 final weights,
+  against 0.4723 on validation; 0.4206 / 0.4221 / 0.4228 for DN seed 5, against 0.4268
+  (`analysis/q006_review_gap.py`). The 500k training subset has a positive fraction of 0.5303, validation 0.5302.
+- Overconfidence without overfitting: ruled out. The AUC, which no rescaling changes, falls; training BCE falls
+  and training AUC rises while validation worsens; after the best monotone recalibration (isotonic, fitted on
+  validation itself, so an upper bound) part of the val BCE rise from peak to final remains, seed 1: control
+  +0.0114, lr 1e-3 +0.0222, lr 4e-3 +0.0024, 120 epochs +0.0384, 5x1024 +0.0489
+  (`analysis/q006_review_recalib_iso.py`).
+- The match of the fixed-weight and the logged training BCE (0.3830 against 0.3832) rules out only a train/eval
+  mode or logging discrepancy, since the network has no dropout or batch normalization.
+
+Memorization in the strict sense, a training AUC above anything reached on unseen data, is the extreme of it and
+holds in 4 of 5 arms: training AUC 0.907-0.951 at lr 1e-3 and 2e-3, over 120 epochs and at 5x1024, against 0.8857
+for the best DN seed and the paper's best test AUC of 0.893. It does not hold at lr 4e-3, the next baseline
+(training AUC 0.894): that arm overfits (fixed-weight BCE gap 0.048-0.052, AUC gap 0.023) but declines little after
+its peak (+0.0011 / +0.0012), and its shortfall against the DN is already present at the peak.
+
+Candidate causes and what the runs show:
+1. Too little explicit regularization. Decoupled weight decay at lr x 1e-4 shrinks the weights by only 2-11% over
+   a run (whole-run shrink factors 0.980 at lr 1e-3, 0.962 at 2e-3, 0.925 at 4e-3, 0.889 over 120 epochs;
+   `q006_curves.py` section 4), and there is no dropout. Not tested directly.
+2. Capacity times passes. The widest arm (5x1024) and the longest (120 epochs) end worst, and the decline tracks
+   passes. Against it as the whole story: the DN trains for 843-893 passes without overfitting.
+3. Large-batch AdamW lacks the implicit regularization of the DN's small-batch SGD (batch 100, momentum 0.99,
+   annealed step). For: the DN's gap is 0.005; a larger step fits the training rows less (final training BCE 0.356
+   at lr 1e-3, 0.382 at 2e-3, 0.407 at 4e-3), although the 4e-3 weights end the largest (norm 973-976 against
+   636-644 at 2e-3), and at 4e-3 30-83% of the units in hidden layers 3-4 are dead, so a lower effective capacity
+   may explain part of it. Confounded: batch, optimizer, width and activation all differ between the DN and these
+   runs.
+4. Unnormalized weight growth and dead units: hidden weight matrices end at up to 56 times their initial norm, and
+   58-97% of last-hidden-layer units are dead at the final weights; the dead share does not grow from peak to
+   final, so it does not explain the decline (the 8x512 collapse is I003).
+5. Overconfidence is part of the form the overfitting takes, not its cause: a monotone recalibration removes
+   52-80% of the val BCE rise from peak to final weights, a linear rescaling of the logits (a + b·z) 23-72%, least
+   at lr 4e-3, whose rise sits in a few extreme logits (both seeds; `analysis/q006_review_recalib.py`,
+   `q006_review_recalib_iso.py`).
+Even at their peaks the modern networks generalize worse than the DN (gap 0.021-0.044 against 0.005), so stopping
+early alone cannot close the gap to E003.
+
+## Literature
+Phrasings of the problem for the search (2026-12-14):
+- The symptom: an MLP on a large tabular binary classification task (10M training rows, 28 continuous inputs)
+  reaches its best validation AUC after 11-29 epochs; afterwards the training loss keeps falling, the validation
+  loss rises and a few predictions become extremely confident.
+- Machine learning: overfitting; the generalization gap; memorization of training labels; overfitting from
+  repeated epochs over the same data; calibration drift during training.
+- Optimization: the implicit regularization of small-batch SGD and its loss at large batch (the large-batch
+  generalization gap, sharp and flat minima); adaptive optimizers generalizing worse than SGD with momentum; the
+  effective strength of decoupled weight decay (lr x wd per step) and its interaction with the schedule.
+- Tabular deep learning: regularizing MLPs for tabular data (dropout, weight decay, combinations of regularizers,
+  early stopping on validation loss); normalized residual MLPs; ensembles and weight averaging.
+- High-energy physics: overtraining, the field's name for overfitting; data augmentation with the detector's
+  symmetries (azimuthal rotation, reflections), in scope by the user's decision of 2026-12-13.
+- Noisy labels: if the classes overlap as much as the AUC ceiling on HIGGS suggests (no published model above a
+  test AUC of 0.893, agenda Decision log 2026-12-13), the training labels hold much randomness that a network can
+  memorize; methods for learning with noisy labels (label smoothing, mixup, early-learning regularization) address
+  that mechanism.
+
+Search record, 2026-12-14 (papers seen but not read are named as "arXiv <number>", without a card, since
+this study does not rely on them; fix workflow step 2; arXiv via `labmind lit search`, forward citations via `labmind lit
+citations`; queries also in `memory/literature/queries.jsonl`). Phrasing, query, what it found:
+- Strength of decoupled weight decay and its scaling with training length: `ti:"weight decay" AND abs:AdamW AND
+  abs:"dataset size"`, `ti:"weight decay" AND abs:timescale` found arxiv:2405.13698 (card) and arXiv 2505.13738
+  (one-epoch LLM regime, not fetched). Forward citations of 2405.13698 with "epochs overfitting" led to the
+  data-constrained line; `ti:"pre-training under infinite compute"` found arxiv:2509.14786 (card). Seen, not fetched:
+  arXiv 2310.04415 (why weight decay), arXiv 1810.12281 (three mechanisms), arXiv 2305.17212 (rotational equilibrium),
+  arXiv 2610.37842 (data-constrained scaling).
+- Adaptive optimizers generalizing worse than SGD: `ti:"adaptive gradient methods" AND abs:generalize`, `abs:Adam AND
+  abs:SGD AND ti:generalization AND abs:"generalize worse"`, `ti:"marginal value of adaptive gradient methods"`,
+  `ti:"SGD generalizes better than Adam"`, `ti:"switching from Adam to SGD"` found arxiv:1705.08292 (card);
+  arXiv 2010.05627, arXiv 1712.07628, arXiv 1806.06763 not fetched.
+- Large-batch generalization gap, sharp minima: `ti:"large-batch" AND ti:"generalization gap"`, `abs:"large batch" AND
+  abs:"sharp minima" AND abs:generalization` found arxiv:1609.04836 (card); arXiv 1705.08741 not fetched.
+- Memorization, learning with noisy labels: `ti:memorization AND ti:"noisy labels" AND abs:"early learning"`,
+  `ti:"closer look at memorization"`, `ti:mixup AND ti:"empirical risk minimization"`, `ti:"sharpness-aware
+  minimization" AND abs:"label noise"`, `ti:"label smoothing" AND abs:"label noise"` found arxiv:2007.00151,
+  arxiv:1706.05394, arxiv:1710.09412, arxiv:2010.01412 (cards); label smoothing under noise (arXiv 2003.02819,
+  arXiv 2106.04149) not fetched, since label smoothing is excluded by this issue's conditions and harmed RealMLP's
+  AUC (arxiv:2407.04491, l.1293).
+- Multi-epoch overfitting on large tabular data: `abs:"one-epoch" AND abs:overfitting AND abs:"click-through"`,
+  `abs:"multi-epoch" AND abs:overfitting AND abs:recommendation`, `abs:overfitting AND abs:"second epoch" AND
+  abs:tabular` (0 hits) found arxiv:2209.06053 (card); arXiv 2305.19531, arXiv 2407.01607 not fetched (same
+  sparse-ID mechanism).
+- Overtraining (high-energy physics): `abs:overtraining AND abs:"neural network" AND abs:"signal" AND abs:background`
+  in hep-ex, hep-ph, physics.data-an (0 hits), `abs:overtraining AND abs:"deep"` (nothing on collider classifiers),
+  `abs:overfitting AND abs:"neural network" AND abs:collider AND abs:regularization` (0), INSPIRE citations of
+  arxiv:1402.4735 filtered by "overtraining" (0) and "overfitting regularization" (11, none about ML). No fix specific
+  to the field beyond those found under the other phrasings.
+- Augmentation with physical symmetries: `ti:"data augmentation" AND abs:group AND abs:invariance AND abs:variance`
+  found arxiv:1907.10905 (card, theory); `abs:augmentation AND abs:"azimuthal" AND abs:"neural network"` found nothing
+  on collider data beyond arxiv:2002.01427 (card since 2026-12-13).
+- Re-read for this issue from existing cards: arxiv:2411.18704 (Sec. "Label Noise"), arxiv:1711.05101 (App.
+  "Normalized Weight Decay"), arxiv:2407.04491 (defaults table), arxiv:2002.01427, arxiv:1803.05407, arxiv:1410.3469,
+  arxiv:2106.11189 (search-space table and supplement, for how its single regularizers were tuned).
+
+What each card contributes (locations in the cards):
+- arxiv:2405.13698: AdamW's weights are an EMA with timescale tau_epoch = 1/(lr x wd x N/B) (Eq. `eq:tauepoch`,
+  l.668), optimal between one epoch and the run length for multi-epoch training (l.984). q006 at wd 1e-4: 256 / 512 /
+  1,024 epochs at lr 4e-3 / 2e-3 / 1e-3, against 40-epoch runs; the range maps to wd 6.4e-4 to 2.6e-2 at lr 4e-3.
+- arxiv:1711.05101: normalized decay lambda = lambda_norm sqrt(b/(BT)), lambda_norm 0.025-0.05 (App. "Normalized Weight
+  Decay", l.875, l.992), i.e. torch wd 0.01-0.02 at lr 4e-3.
+- arxiv:2407.04491: RealMLP-TD's default per-step shrink lr x wd = 0.04 x 0.02 (l.999, l.1018), 2,000 times q006's.
+- arxiv:2509.14786: AdamW models overfit as epochs or parameters grow; optimal decay over 30 times the default
+  (l.408), larger for larger models (l.712); high decay lags early and wins late (l.714); it moves the overfitting
+  point later and lower (l.826), so a 40-epoch result does not separate delay from removal.
+- arxiv:1706.05394: of the regularizers compared, dropout hinders memorization of noise most (l.575-576).
+- arxiv:1710.09412: mixup and dropout against corrupted labels, best and last epoch (Table `table:corrupt`,
+  l.514-528).
+- arxiv:2010.01412: SAM's robustness to flipped labels (Table `tab:noisy_cifar`, l.809-813), two backward passes per
+  step (l.698).
+- arxiv:2411.18704: an EMA at a high lr resists memorizing noisy labels; memorization sets in as the lr decays
+  (l.1111, Appendix "Continued training at constant Learning Rate", l.1824).
+- arxiv:1705.08292: adaptive methods generalize worse even at lower training loss (l.264); Adam peaks early on the
+  development set while still improving on training data (l.342).
+- arxiv:2209.06053: 10.07M rows, batch 1024, Adam, BCE, AUC: fast optimizers overfit across epochs more than SGD
+  (l.435-441); decoupled weight decay (values in a figure only) and dropout did not help (l.446, l.463-467); its
+  mechanism (sparse ID embeddings, l.509, l.669) is absent from HIGGS.
+- arxiv:1609.04836: its large-batch gap is explicitly not peak-then-decline overfitting (l.219) and uses batches of
+  10% of the data (l.200): batch size is not supported as I002's main cause.
+- arxiv:2007.00151: ELR assumes a true class that dominates early predictions (l.385); with overlapping classes its
+  term pushes predictions to 0 or 1 (card, Ambiguities 1), so it does not fit this data.
+- arxiv:1907.10905: under exact invariance, augmentation lowers the Rademacher complexity of the loss class (l.645);
+  in HIGGS only 11 of 28 columns move under the symmetries (card, Ambiguities 2).
+- arxiv:2106.11189: on its 98K-row OpenML subset of UCI HIGGS, weight decay and dropout, each tuned on validation
+  (`Text/7_supplementary.tex` l.160; ranges [1e-5, 0.1] and [0, 0.8], `Tables/cocktail_search_space.tex` l.14-20),
+  reached 67.80 and 66.87 test balanced accuracy against 67.75 for the plain network, cut-out 71.93 and cut-mix 73.13
+  (`Tables/result_table.tex` l.27); one split, no uncertainty given (card, Ambiguities 2).
+Every card named in this record: `labmind lit verify` VERIFIED (2026-12-14).
+
+## Candidate fixes
+Ranked 2026-12-14 by expected effect on the issue metric per unit of compute. On the lr 4e-3 baseline only
+0.009-0.012 of its 0.031 excess val BCE over the DN is the late rise; the rest is the gap already present at the
+peak, so fixes that act on both rank first. Locations are in the Literature section and the cards.
+1. Stronger decoupled weight decay at lr 4e-3: `optim.weight_decay` 1e-3 and 1e-2 (now 1e-4). AdamW's weights average
+   the updates over tau_epoch = 1/(lr x wd x steps per epoch), 256 epochs at wd 1e-4 and lr 4e-3 against a 40-epoch
+   run (arxiv:2405.13698, Eq. `eq:tauepoch`); the optimum lies between one epoch and the run length (l.984), wd 6.4e-4
+   to 2.6e-2 here; the normalized rule of arxiv:1711.05101 gives 0.01-0.02; RealMLP decays 2,000 times more per step
+   than q006 (arxiv:2407.04491, l.999, l.1018), and removing its decay costs +0.8 [-0.2, 1.8]% error, not significant
+   (ablation table); in AdamW pre-training the optimal decay was over 30 times the default (arxiv:2509.14786, l.408).
+   Against: tuned decay gave 67.80 against 67.75 balanced accuracy on a 98K-row OpenML subset of UCI HIGGS (the Higgs
+   subset below; one split, no uncertainty given; arxiv:2106.11189, `Tables/result_table.tex` l.27), and decoupled
+   decay neither improved a model of 10M click-through rows nor eased its one-epoch overfitting, a different mechanism
+   (arxiv:2209.06053, l.446). Fits causes 1 and 4 and the decline that tracks passes. Config only, 0.3 h per 40-epoch
+   seed. Caveats: the timescale optimum was observed on networks with normalization layers (ResNet-18, ViT, NanoGPT;
+   arxiv:2405.13698, l.1475, l.1789-1808), and on this unnormalized MLP stronger decay also shrinks the logits, so
+   part of a BCE gain may be calibration (the AUC and recalibrated-BCE conditions decide); high decay moves the
+   overfitting point later (arxiv:2509.14786, l.826), so the winner is confirmed at 120 epochs (0.9 h per seed). To
+   test: E012-E014 (wd 1e-3, 1e-2 and 2e-2; the third was added at design time on 2026-12-14 to reach the upper end of
+   the normalized rule), queue q008.
+2. Training on random symmetry copies (agenda Next up 2e): each row, each epoch, gets a random element of the
+   8-element group (common azimuthal shift by the measured half-period, azimuthal sign flip, pseudorapidity sign
+   flip). Under exact invariance and for a loss bounded in [0, 1], augmentation lowers the Rademacher complexity of
+   the orbit-averaged loss class (arxiv:1907.10905, Theorem `thm:rademacher_bound_under_exact_inv`, l.630-650); BCE is
+   unbounded, so the bound does not apply to it directly; on HiggsML it was the largest single gain, +7.98 ± 0.05%
+   private AMS, for random transformed copies in training together with the mean over eight transformed copies at
+   inference (arxiv:2002.01427, `tab:add_test`, l.985-995; 250,000 training events split 80:20, six trainings). This
+   arm uses the training copies only, so part of that gain may come from the averaging it leaves out. Labels stay
+   hard. Only 11 of 28 columns move, so expect the gap to shrink, not vanish. About 30 lines in the data path, 0.3 h
+   per seed; the invariance check of Next up 2b comes first. To test: E017, gated on that check, queue q009 (new code
+   behind a switch, commit 6118f60; the check passed on 2026-12-14).
+3. Dropout on the hidden layers: `model.dropout` 0.1 and 0.2. Dropout hindered memorization most among the
+   regularizers compared (arxiv:1706.05394, l.575-576); at p = 0.7, with a PreAct ResNet-18 on CIFAR-10 with 20%
+   corrupted labels, it cut the best / last test error from 12.7 / 16.6 to 8.8 / 10.4, though mixup did better (5.9 /
+   6.4; arxiv:1710.09412, Table `table:corrupt`, l.514-518); removing it from RealMLP costs +0.8 [0.2, 1.3]% error
+   (arxiv:2407.04491). Against: 66.87 against 67.75 on the Higgs subset (arxiv:2106.11189, l.27); no gain for a
+   40M-row DN that was not overfitting (arxiv:1410.3469); no gain for one-epoch overfitting on 10M click-through rows,
+   a different mechanism (arxiv:2209.06053, l.463-467). Config only, 0.3 h per seed; the training BCE must then be
+   measured at fixed weights in eval mode. To test: E015 and E016, queue q008.
+4. Cut-out: mask a random subset of input features, labels unchanged. On the Higgs subset cut-out reached 71.93 and
+   cut-mix 73.13 against 67.75, the largest single-regularizer gains there (one split, no uncertainty given;
+   arxiv:2106.11189, l.27). Caveats: that subset has 59K training rows in the search and about 78K in the refit behind
+   the reported numbers (arxiv:2106.11189, `Text/4_experiments.tex` l.14, l.24); masking a jet's pT but not its angles
+   makes unphysical events; the paper does not state the mask value. New code, 0.3 h per seed. To test: E018, with the
+   symmetry arm in queue q009.
+5. Weight EMA as a readout: `train.ema_windows_epochs` [1, 5], read with `--checkpoint ema1|ema5`. On CIFAR-100N (40%
+   label noise, ResNet-34) the EMA stopped at its best validation accuracy reached 65.15 ± 0.20 against 55.47 ± 0.35
+   for its SGD baseline, and by the end of training it fell back to 55.5% (arxiv:2411.18704, appendix table
+   l.1676-1682, l.1111): it delays the decline rather than removing it and cannot touch the peak gap; SWA also
+   averages the iterates without changing them, but its recipe continues training at a constant or cyclical learning
+   rate (arxiv:1803.05407, Sec. SWA Algorithm, l.404-410); in our reading, an average taken along these annealed runs
+   would delay the decline the same way as the EMA. Recorded in every arm as a secondary readout, pre-registered; not
+   a fix arm (E011's EMAs of 1 and 5 epochs, and the same in every arm).
+6. Pre-norm residual blocks with normalization (agenda Next up 2c; arxiv:2106.11959): on the Higgs subset batch norm
+   68.90 and skip connections 68.08 against 67.75, one split with no uncertainty given (arxiv:2106.11189). Set aside
+   for I002; first candidate for I003, whose runs will also report this issue's metric.
+7. SGD with momentum at batch 1024: adaptive methods generalized worse than SGD on several tasks (arxiv:1705.08292,
+   l.316, l.342) and overfit more across epochs on 10M click-through rows (arxiv:2209.06053, l.435-441), but the
+   comparison of arxiv:1705.08292 predates decoupled decay (arxiv:1711.05101, l.151, l.619). Set aside: a diagnostic
+   for cause 3 if 1-4 fail.
+8. Sharpness-aware minimization (arxiv:2010.01412, Table `tab:noisy_cifar`, l.809-813): 95.1 / 93.4 against 84.8 /
+   68.8 test accuracy for SGD at 20 / 40% flipped CIFAR-10 labels, at two passes per step. Set aside unless 1-4 fall
+   short.
+9. Mixup (arxiv:1710.09412): soft targets confound the calibration part of the metric and mixed events are unphysical;
+   68.59 against 67.75 on the Higgs subset (arxiv:2106.11189). Set aside.
+Not recommended: a smaller batch (the large-batch gap of arxiv:1609.04836 is "not due to over-fitting or
+over-training", l.219); early-learning regularization (arxiv:2007.00151 assumes a dominant true class, l.385); label
+smoothing (a recalibration-type change this issue excludes; it hurt RealMLP's AUC, arxiv:2407.04491, l.1293); stopping
+on val BCE (it hides at most the late rise; with high decay the loss falls slowly at first and wins only late,
+arxiv:2509.14786, l.714, so in our reading an early stop would come too early); seed ensembles (a final-model option,
+not a fix).
+
+## Resolution
+<!-- What fixed it (experiment ids, effect with uncertainty, on the metric that showed the problem and
+on the primary metric), or why it stays open. Resolved: write a troubleshooting lesson. -->

@@ -71,17 +71,32 @@ arXiv:1402.4735.
 None for I001 beyond context: same authors, same recipe, and their statement that with this much data the problem
 is optimization rather than overfitting.
 
+Contrast, 2026-12-13: the statement holds for the project's SGD DNs (E003; BCE of the final weights on 500k training
+rows 0.0045-0.0063 below validation, E006) but not for AdamW MLPs of 1.1-4.2M parameters at batch 1024, which
+memorize the 10M training rows within 40 epochs (gap 0.048-0.41, E006). The paper's statement concerns its own 40M
+training rows of H→τ+τ− events (Training protocol table, data row); that SGD DNs do not overfit 10M HIGGS rows is the project's
+measurement (E003, E006), not this paper's, and it holds for that recipe only. (Corrected 2026-12-14: four cards had
+cited this card for "not overfitting at 10M rows".)
+- **I002 (2026-12-14):** the negative result for dropout and Gaussian activation noise (Claims) came from SGD networks
+  that were not overfitting ("the primary challenge is learning rather than avoiding overfitting", Methods). It does
+  not predict their effect on the AdamW recipe of q006, which does overfit at 10M rows (I002). It does say that the
+  regularizers should be judged at the recipe's own optimum: a regularizer that helps the modern MLP need not help the
+  DN.
+
 ## Citation
 
 ```bibtex
 @article{Baldi2014Enhanced,
-  title = {Enhanced Higgs to $τ^+τ^-$ Searches with Deep Learning},
+  title = {Enhanced Higgs Boson to $\tau^+\tau^-$ Search with Deep Learning},
   author = {Pierre Baldi and Peter Sadowski and Daniel Whiteson},
-  year = {2014},
+  journal = {Phys. Rev. Lett.},
+  volume = {114},
+  number = {11},
+  pages = {111801},
+  year = {2015},
+  doi = {10.1103/PhysRevLett.114.111801},
   eprint = {1410.3469},
   archivePrefix = {arXiv},
-  primaryClass = {hep-ph},
-  journal = {Phys. Rev. Lett. 114, 111801 (2015)},
-  doi = {10.1103/PhysRevLett.114.111801}
+  primaryClass = {hep-ph}
 }
 ```

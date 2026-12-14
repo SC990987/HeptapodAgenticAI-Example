@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-13'
+updated: '2026-12-14'
 ---
 
 ## Objective
@@ -32,46 +32,73 @@ Reference points below the reproduction (E001, E003, I001):
   +0.0013 over its best member (E003); the 2-seed ensemble at epoch 200 reached 0.8705 (E001).
 - Infrastructure: run:smoke/6a019940f9-s1 (pipeline check); run:calibrate/3ec2472cc5-s1 (3 epochs, 201k
   samples/s).
+- Modern recipe (q006, E006-E010, validation only, final weights): the best arm, `modern-mlp-adamw-lr4e-3`
+  [b3b31322] (5x512 SiLU, AdamW lr 4e-3, batch 1024, 40 epochs), reaches val AUC 0.87117 ± 0.00017 (n=2), 0.0119
+  below E003, in 0.44-0.48 active h per seed. Every arm peaks at 0.8705-0.8724 at epochs 11-29 and then overfits
+  (I002); 8x512 collapsed to a constant output (I003).
 
 ## In flight
-- q006-modern-screen (E006-E010; 12 runs, seeds 1-2 per arm; started 2026-12-13 at 09:00 CST beside q007):
-  planned at about 7.4 h alone and 8.9 h beside q007. The control's two seeds took 26 and 28 min at a median
-  257k and 248k samples/s, about 70% of the solo 359k (their `metrics.jsonl`); at that rate the other ten runs
-  need about 9-10 h, so it ends around 19:00-20:00 CST, later than `labmind queue status` estimates. When it
-  finishes, apply each record's rule to `eval/val.json` (the final weights; not `labmind compare`'s "best"
-  column; "early_stopping" at the last epoch is not an early stop), plot val AUC against active hours across the
-  arms, then Next up 1.
-- q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at
-  09:00 CST): 13.9-14.8 h per seed alone, 70-74 h for the five in a row. Beside q006, seed 1's median rate per
-  epoch fell from 94k samples/s in epoch 0 to 46-61k from epoch 6 on, 27-35% of the solo 172k (its
-  `metrics.jsonl`), against the 56% of the synthetic contention benchmark in the lesson
-  `batch-100-sgd-is-overhead-bound-on-apple-m5`: about 7-8 h more than alone while q006 runs, so q007 should end
-  on 2026-12-16 in the afternoon or evening. Correct the lesson with whole-run timings at the q006 analysis.
-  While it runs, write `analysis/e005_probe_validation.py` to E005's registered text and
-  check the code on E003's snapshots (a code check, not evidence). When it finishes: E004's validation part
-  (`python analysis/e004_test_readout.py --validation`), the rigor review, the readout committed as it stands,
-  then the registered test evaluation (E004, Setup), then E005.
-- Finished and analyzed: q005 (E003) on 2026-12-12 at 19:52 CST, with the registered test evaluation at 21:14 CST,
-  5 s after the pre-test commit 2d3b217; q004 (E002) on 2026-12-11; q003 (E001) on 2026-12-10.
+- q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at 09:00
+  CST): seed 1 completed at epoch 903 on 2026-12-14 at 08:07 CST (23.1 active h, val AUC 0.8896 at its final
+  weights; it shared the GPU with q006 until 19:51 CST on 2026-12-13, and the two queues together did 1.00 solo
+  runs' worth of work, lesson `batch-100-sgd-is-overhead-bound-on-apple-m5`). Seed 2 was stopped with Ctrl-C at
+  08:27 CST after 19 epochs (checkpoint saved) so that q008 and q009 run alone first; it resumes after them, in the
+  same terminal command. Seeds 2-5 then take 55-59 h alone (13.9-14.8 h per seed, E004 Setup), ending early on
+  2026-12-17 (about 00:30-05:40 CST if q008 starts at 09:00 CST on 2026-12-14). From the resumption on, training
+  drains an autorelease pool (commit bce94da), which stops the host-memory leak of about 370 bytes per step (13 GB
+  of a 16 GB footprint by seed 1's epoch 380; lesson `mps-reductions-leak-autoreleased-objects`); training is
+  bit-identical with it and the run ids are unchanged. Do not queue a batch-1024 run beside it: on this fanless
+  MacBook Air the GPU is then saturated and sharing gains nothing. While it runs, write
+  `analysis/e005_probe_validation.py` to E005's registered text and check the code on E003's snapshots (a code
+  check, not evidence). When it finishes: E004's validation part (`python analysis/e004_test_readout.py
+  --validation`), the rigor review, the readout committed as it stands, then the registered test evaluation (E004,
+  Setup), then E005.
+- q008-i002-screen (E011-E016, the config-only arms of the I002 screen; committed 2026-12-14): 18 runs of 40 epochs
+  on the full data, seeds 1-3, ordered by seed (control with weight EMAs of 1 and 5 epochs, weight decay 1e-3 /
+  1e-2 / 2e-2, dropout 0.1 / 0.2); about 6.5 h alone (6.0-7.2 h: dropout's cost per step on MPS is unmeasured).
+  First of three queues chained in one terminal: `labmind queue run queue/q008-i002-screen.yaml --notify; labmind
+  queue run queue/q009-i002-augment.yaml --notify; labmind queue run queue/q007-dn6-published.yaml --notify`.
+  Readout `analysis/i002_screen_readout.py`, checked on fake numbers (`tests/test_i002_readout.py`); run it on the
+  CPU after q008 for E011-E016 and after q009 for E017-E018.
+- q009-i002-augment (E017-E018, the code arms of the I002 screen; committed 2026-12-14 in 6118f60): 6 runs, seeds
+  1-3, about 2.4 h alone (0.34 h per symmetry run, 0.47 h per cut-out run). The code sits behind switches that
+  default to off (bit-identical with them off). The GPU check passed (run `i002-mps-check/4aaf8cf0af-s1`); one epoch
+  of 3M training rows ran at 342,390 samples/s without augmentation, 350,906 with symmetry copies and 242,224 with
+  cut-out. The symmetry gate passed (E017, Setup). Second in the chain, after q008; not beside q007 or q008.
+- Finished and analyzed: q006 (E006-E010) on 2026-12-13 at 19:51 CST after 10.86 h (7.4 h planned alone),
+  analyzed on 2026-12-14 (I002 and I003 opened); q005 (E003) on 2026-12-12 at 19:52 CST, with the registered test
+  evaluation at 21:14 CST, 5 s after the pre-test commit 2d3b217; q004 (E002) on 2026-12-11; q003 (E001) on
+  2026-12-10.
 
 ## Open issues
-- None open. I001-dn-complete-below-table-1 was resolved on 2026-12-12 (E003, pre-registered test evaluation;
-  report `reports/I001-dn-complete-below-table-1/`).
+- I002-modern-mlp-peaks-early-then-memorizes (high; step 3 of 6, phase testing, opened 2026-12-13): the modern AdamW
+  MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights, with a val-train BCE gap of
+  0.048-0.41 against the DN's 0.005. Issue metric: val BCE (`loss`) at the final weights, minimize. Literature done
+  (report section 2, reference check PASS on 2026-12-14). Screen E011-E018 against the lr 4e-3 control, 3 seeds
+  each, rule in E011: q008 (E011-E016, config only) and q009 (E017 symmetry copies, E018 cut-out, new
+  code) run back to back from 2026-12-14, about 8.9 h (8.3-9.7); step 4 when both have finished.
+- I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): both 8x512 seeds die to
+  a constant output after a loss spike in the high-learning-rate phase. Second, after I002; its fixes
+  (normalization, residual blocks) can share I002's control arm.
+- I001-dn-complete-below-table-1 was resolved on 2026-12-12 (E003, pre-registered test evaluation; report
+  `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. When q006 finishes (`/analyze`): apply the rules of E006-E010. The best configuration by 2-seed mean val AUC,
-   with every direction that passes its rule, is the base of the next modern batch: combine the passing
-   directions (for example depth with length), move the learning rate if E007 says so, and confirm the leader
-   with 5 seeds before any test look. Plot val AUC against active hours across the arms to choose where the
-   compute goes on the way to 0.893.
-2. Candidates for the next modern batch, from the literature search of 2026-12-13 (16 new cards). No published
-   result reaches 0.893 on the full HIGGS data, and none of these techniques has been measured at 10M rows: the
-   gains below come from HIGGS subsets or other data. Ranked by expected gain per hour on this machine. Their
-   experiment records and decision rules are written when the batch is planned after q006, against its winner.
+1. I002 step 4 when q008 and q009 have finished: run `analysis/i002_screen_readout.py`, apply E011's rule to each
+   arm, get the rigor review, choose the best fix (or two that pass and address different mechanisms), then the
+   final model (step 5). Width, depth and length return once the val-train gap is under control.
+2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
+   full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
+   subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
+   regularize (c, e) feed I002 first. Their experiment records and decision rules are written when a batch is
+   planned.
    a. Prediction ensembles of seeds and architectures on stored validation scores (`labmind ensemble`): minutes,
       no new code. Five annealed DN seeds gained +0.0013 over their best member (E003). On HIGGS-small (98k rows,
       accuracy) five-model ensembles helped a residual network more than an MLP: 0.7256 to 0.7307 against 0.7180
       to 0.7192 (arxiv:2410.24210, per-dataset table). A claim with an ensemble needs five independent ensembles.
+      After q006 (exploratory, E006 Analysis): a modern lr-4e-3 seed adds +0.00020 ± 0.00012 to a DN seed (p 0.12),
+      while two lr-4e-3 seeds gain +0.00636 together over the better one (rank correlation of their logits 0.933,
+      against 0.970-0.978 between DN seeds; `analysis/q006_val_slices.py` section 4).
    b. Symmetry check, then averaging at evaluation over eight copies (all azimuthal angles rotated together by
       pi, all of them negated, all pseudorapidities negated): minutes on existing checkpoints, about 20 lines of
       evaluation code. First score rotated and flipped validation copies: an AUC drop means the model is not
@@ -81,17 +108,18 @@ Reference points below the reproduction (E001, E003, I001):
       In scope (the user's decision of 2026-12-13, Open questions 5). Units: the UCI data rescales the six azimuthal
       columns, each spanning about -1.74 to +1.74 rather than ±pi (`data/processed/manifest.json`,
       `train_feature_stats`, every 10th training row), so the rotation by pi is a shift by the measured half-period
-      with wrap-around; negating the angles or the pseudorapidities (all centred on zero) needs no scale.
-   c. Pre-norm residual MLP blocks (arxiv:2106.11959, eq. `resnet`), above all if E008 shows that depth helps:
-      a new block type (the existing `residual: true` is a different, one-linear variant), about 46 min per
-      40-epoch seed at hidden factor 1. Tuned, it beat the tuned MLP on a 500,000-row HIGGS subsample over ten
-      splits, classification error 0.244 ± 0.001 against 0.252 ± 0.001 (arxiv:2407.04491, table of tuned
+      with wrap-around; negating the angles or the pseudorapidities (all centred on zero) needs no scale. Measured 2026-12-14 on validation, information only (`analysis/i002_symmetry_check.py`, E017 Setup): a single transformed copy lowers the val AUC by at most 0.00023 ± 0.00006 (E003's five DN seeds) and 0.00084 ± 0.00019 (E007's two lr 4e-3 seeds), and the mean prediction over the eight copies raises it by +0.00123 ± 0.00005 and +0.00564 ± 0.00041. The six angle columns span slightly different ranges (half-ranges 1.7413-1.7436), so each is rotated by its own half-range and reflected about its own centre. A test-time-averaging experiment on the final models needs its own record and pre-registered readout.
+   c. Pre-norm residual MLP blocks (arxiv:2106.11959, eq. `resnet`), now a candidate fix for I002 and I003 (E008
+      did not measure depth: both runs collapsed): a new block type (the existing `residual: true` is a
+      different, one-linear variant), about 46 min per 40-epoch seed at hidden factor 1. Tuned, it beat the tuned
+      MLP on a 500,000-row HIGGS subsample over ten splits, classification error 0.244 ± 0.001 against 0.252 ± 0.001 (arxiv:2407.04491, table of tuned
       methods). Technique note `residual-mlp-with-normalization-on-higgs-like-tabular-data`.
    d. AdamW beta2 = 0.95 instead of 0.999: config only, about 19 min per seed. In RealMLP's ablation, 0.999 raised
       the benchmark-wide classification error by 2.0% [1.6, 2.4] (arxiv:2407.04491, ablation table; not HIGGS,
       not AUC, with a large weight decay).
    e. Training augmentation with the transformations of b, if b shows the model is not invariant: about 30 lines,
-      the same cost per epoch, perhaps more epochs. In scope, like b.
+      the same cost per epoch, perhaps more epochs. In scope, like b. After q006 also a candidate fix for I002:
+      random copies give the network eight distinct inputs per event, against memorizing the training rows.
    f. TabM, k = 4-8 weight-sharing members (arxiv:2410.24210): HIGGS-small accuracy 0.7394 ± 0.0018 against
       0.7180 ± 0.0027 for the MLP. Here about k times the MLP's cost (batch 1024 is compute-bound), so it must
       beat a k-seed ensemble at equal compute.
@@ -242,3 +270,32 @@ Reference points below the reproduction (E001, E003, I001):
   predictions at evaluation over rotated and mirrored copies of each event (Next up 2b) and training on such
   copies (2e). Neither adds an input feature. The UCI data rescales the azimuthal angles (about ±1.74, not ±pi;
   `data/processed/manifest.json`), so the rotation by pi must use the measured period (Next up 2b).
+- 2026-12-14: q006 analyzed (/analyze; E006-E010, two seeds per arm, validation only). By the registered rules, at
+  the final weights: the 5x512 control is below the DN, 0.86448 ± 0.00064 against E003's 0.88307 ± 0.00178
+  (-0.01859); lr 4e-3 beats 2e-3 (+0.00668, Welch p 0.032, both seeds above both control seeds; E007 refuted) and
+  is carried forward; 8x512, 120 epochs and 5x1024 are refuted (-0.36448, -0.01770, -0.01865). Every arm that
+  trained peaks at 0.87051-0.87237 at epochs 11-29 and then overfits; both 8x512 runs collapsed to a constant
+  output, so E008 measured the collapse, not depth. Opened I002 (overfitting, high; metric val BCE at the final
+  weights, under the conditions in its Symptom) and I003 (the collapse, medium), to be worked in that order. Rigor
+  review: accept with caveats. Two seeds per arm, below the 3-seed minimum for a claim. The learning-rate ranking
+  reflects the loss after the peak at a 40-epoch budget (the peaks do not differ); the bracket is open above 4e-3
+  and is re-bracketed after a regularizer is chosen. E009 and E010 hold only for the unregularized recipe, the
+  width result only at lr 1e-3. The comparison with the DN is recipe-level, at about 1/6 of its training FLOPs and
+  1/40 of its wall clock, with optimizer, batch, width, activation, initialization and L2 all different. Report:
+  `reports/E006-modern-mlp-baseline-5x512-silu-adamw-cos/`.
+- 2026-12-14: I002 steps 2 and 3. The literature search (10 new cards, 7 re-read) ranked stronger decoupled weight
+  decay first, then symmetry copies, dropout and cut-out; the EMA becomes a readout, residual blocks go to I003,
+  SGD, SAM and mixup are set aside (report section 2; three reference checks with 14, 7 and 2 findings, fixed in the
+  report, the issue and the cards; the last PASS). Screen E011-E018 opened before any run: control E007's lr 4e-3
+  arm with EMAs of 1 and 5 epochs, decay 1e-3 / 1e-2 / 2e-2 (the third added at design time to reach the upper end
+  of the normalized rule), dropout 0.1 / 0.2, symmetry copies, cut-out; rule in E011 (BCE drop over twice the
+  control's seed SD, all 3 seed pairs, AUC no lower than control minus one SD). Config-only arms in q008, runnable
+  from the current code; code arms in q009, held as a patch because q007's seeds launch from `src/`. The symmetry
+  gate passed (largest KS 0.0038 against 0.005); each angle column uses its own measured half-range, amended in E017
+  before any run.
+- 2026-12-14: The user approved the leak fix and the augmentation code (commits bce94da and 6118f60, branch
+  `i002-screen-leak-fix`); all 128 tests pass and no run id of q007 or q008 changed. q007 was stopped at 08:27 CST
+  in seed 2 (19 epochs, 20 min after seed 1 completed at epoch 903) so that q008 and q009 run alone first, about
+  8.9 h; seeds 2-5 then resume with the leak fix, which leaves training bit-identical. Measured on the GPU before
+  q009: cut-out adds 1.1-1.2 ms per step of 1,024 rows (q009 2.4 h instead of 2.1 h); symmetry copies cost nothing
+  measurable.

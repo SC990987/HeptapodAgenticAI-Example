@@ -1,0 +1,63 @@
+---
+type: lesson
+id: deep-unnormalized-silu-mlp-dies-under-adamw
+title: 'A deep MLP with no normalization (8x512 SiLU, AdamW lr 2e-3, batch 1024) can
+  collapse to a constant output: a hidden layer dies and no gradient flows again'
+kind: troubleshooting
+status: hypothesis
+scope: [higgs, tabular, mlp, silu, adamw, no-normalization, batch-1024]
+evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
+  'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos]
+sources: ['arxiv:2106.11959']
+created: '2026-12-13'
+updated: '2026-12-14'
+---
+
+## Lesson
+When a deep MLP without normalization or residual connections ends with a validation AUC of exactly 0.5, check for a
+dead layer before reading the result as a property of the architecture: in E008 an 8x512 SiLU network under AdamW
+(lr 2e-3, wd 1e-4, batch 1024) collapsed to a constant output in both seeds (epochs 4 and 10), because every unit of
+one hidden layer had a pre-activation far below zero on every row, so no gradient reached any weight again. Fixes to
+try, none tested yet in this project: normalization with a residual path (the pre-norm residual block of card
+`arxiv:2106.11959`, eq. resnet), a lower learning rate, gradient clipping.
+
+## When it applies (and when it does not)
+- Symptoms in the order seen in E008's two runs (the order is observed, not shown to be causal): the activations
+  grow layer by layer through the unnormalized network from the first
+  epochs (median |pre-activation| 0.4, 3.3, 22, 86, 220, 386 in hidden layers 1-6 at epoch 3) and most units of the
+  deepest layers are already dead while the network still learns (at the best epoch, 87% and 95% in layers 6-7 of
+  seed 1, 98-99% in layers 6-8 of seed 2); the
+  2000-step running training loss spikes during the high-lr phase (+0.020 and +0.046 between records); one spike
+  ends in a jump to the entropy of the base rate (0.6913), and the validation AUC is 0.5 from the next epoch on.
+  Whether the spike kills the layer, or a dying layer causes the spike, two runs cannot tell.
+- A milder form appears in 5-layer networks with the same recipe (E006): 58-97% of the last hidden layer dead at
+  the final weights, the network still trains. Whether those dead units cost AUC is not measured.
+- Not seen with tanh, SGD and batch 100 (the paper's DN, E003), nor tested with normalization, residual connections,
+  other activations, other optimizers or learning rates below 2e-3 at depth 8. Two seeds of one configuration: a
+  hypothesis about what makes a deep network trainable here, not a measured fix.
+- Weight decay at 1e-4 cannot repair it within a run: its whole-run shrink factor is 0.962 (E006,
+  `analysis/q006_curves.py`, section 4), while the dead layer's largest pre-activations were −95 (seed 1) and
+  −1,833 (seed 2).
+
+## Evidence
+- E008, run:modern-mlp-adamw-8x512/313046bbf4-s1 and -s2 (2026-12-13, validation): final val AUC 0.5000 in both,
+  one distinct validation score each (0.5299263 and 0.52961916, the training base rate 0.529950 within 0.0004);
+  peaks 0.85474 (epoch 3) and 0.86210 (epoch 6) before the collapse; against the 5x512 control of the same seed,
+  −0.0028 and −0.0062 after epoch 1, then within 0.002 until seed 2's spikes in epochs 7-9. Collapse at step 37,295 (epoch 4, lr 0.99 of its peak) and step 91,885 (epoch 10,
+  lr 0.89 of its peak) (`analysis/q006_curves.py`, section 3).
+- Dead layer and no gradient (`analysis/q006_checkpoints.py`, section 5, first 20,000 validation rows): seed 1's
+  hidden layer 8 and seed 2's hidden layer 7 are 100% dead at the final weights (seed 2's layer 8 then receives a
+  constant input); AdamW's median sqrt(v) is 0 for all eight hidden weight matrices in both runs, against 1.2e-3 to
+  3.0e-5 for the live layers of the 5x512 control. Figure
+  `reports/E006-modern-mlp-baseline-5x512-silu-adamw-cos/figures/q006-collapse-and-dead-units`.
+- Card `arxiv:2106.11959` (Ideas to test) for the pre-norm residual block, a candidate fix only.
+
+## How to apply
+- Detect: a final val AUC of 0.5, or `eval/val_scores.npz` with one distinct value, means a constant output. Then
+  run `analysis/q006_checkpoints.py` (sections 4-5) on the run's checkpoints: per hidden layer, the share of units
+  whose largest pre-activation is below −10 and of units with output SD below 1e-6, and AdamW's second moments
+  (`exp_avg_sq`) in `checkpoints/last.pt`. A 100% dead or constant layer and zero second moments confirm it.
+- Watch for it while training: in both E008 runs, spikes of the running training loss during the high-lr phase
+  preceded the jump (two runs; untested as a warning sign); the val AUC per epoch shows the jump one epoch later.
+- Before reading depth as a hypothesis result, make the deeper network trainable first (normalization, residual
+  connections, a lower lr or gradient clipping) and compare depths with the same blocks.

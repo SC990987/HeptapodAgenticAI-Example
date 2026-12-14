@@ -1,0 +1,9 @@
+# E016 (I002 screen): the control (i002_control.yaml, E011) with dropout 0.2 after the activation of every hidden layer
+# (model.dropout; it also covers the top hidden layer while model.dropout_top is 0). Dropout acts in training only:
+# every validation evaluation, the EMA readouts and the fixed-weight training BCE run the network in eval mode.
+# Nothing else changed.
+extends: i002_control.yaml
+experiment:
+  name: i002-dropout02
+model:
+  dropout: 0.2

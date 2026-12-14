@@ -125,6 +125,17 @@ No benchmarks file written.
 - **Data fixing** (rotate so the lepton phi = 0 and eta >= 0) is the alternative that removes the symmetry instead of
   teaching it; it slightly trails augmentation here (MAPA 3.76 vs 3.79) and changes the input definition, so it is
   closer to feature engineering.
+- **I002: train-time symmetry copies as a fix for memorization (2026-12-14).** The first idea above, read as an I002
+  fix: each epoch the network sees a randomly rotated and reflected copy of every training event, so it cannot fit
+  the absolute angles of a given row; theory for why this reduces variance without bias under exact invariance:
+  card arxiv:1907.10905 (Theorem `thm:rademacher_bound_under_exact_inv`). Limits: only 11 of the 28 columns move (6
+  azimuthal angles, 5 pseudorapidities by sign); pT, b-tags, missing-energy magnitude and the 7 masses are invariant,
+  so memorization through those columns remains (card arxiv:1907.10905, Ambiguities 2). Evidence is +7.98 +- 0.05%
+  private AMS (tab:add_test) from 250,000 challenge training events split 80:20 into training and validation (about
+  200K training rows; l.256, l.262), not AUC and not 10M rows. Order: the invariance check on existing
+  checkpoints first (agenda 2b, minutes), then one augmentation arm on the 5x512 lr-4e-3 recipe (about 30 lines of
+  data-path code, 0.3 h per seed). Test-time averaging over the 8 copies is a separate, post-hoc readout and does not
+  count as an I002 fix on its own.
 
 ## Citation
 

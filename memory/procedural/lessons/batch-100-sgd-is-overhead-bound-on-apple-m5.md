@@ -21,9 +21,20 @@ evidence:
 - run:calibrate/54f7d543d1-s1
 - run:calibrate/1a609792d6-s1
 - bench:analysis/bench_contention.py, batch 100 beside batch 1024 (2026-12-13)
+- run:calibrate/a3afab5705-s1
+- run:calibrate/fd66f6dfbd-s1
+- run:calibrate/7c633cfe84-s1
+- run:baldi2014-dn6-all-published/0e71ceec0f-s1
+- E006-modern-mlp-baseline-5x512-silu-adamw-cos
+- E007-learning-rate-1e-3-and-4e-3-against-2e-3
+- E008-depth-8-hidden-layers-of-512-against-5-m
+- E009-training-length-120-epochs-against-40-co
+- E010-width-5x1024-against-5x512-both-at-learn
+- bench:analysis/q006_curves.py section 5, q006 (batch 1024) beside q007 (batch 100)
+  over 10.9 h (2026-12-13)
 sources: []
 created: '2026-12-09'
-updated: '2026-12-13'
+updated: '2026-12-14'
 ---
 
 ## Lesson
@@ -44,8 +55,18 @@ per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 
 - From width 512 up, batch 1024 is compute-bound: in real one-epoch runs with AdamW, 5x512 trained at 359k
   samples/s, 8x512 at 208k and 5x1024 at 93k, about inversely to the parameter count (1.07M, 1.85M, 4.23M), and
   batch 4096 gained only 11-17% in a synthetic timing. Budget these networks by parameters x samples, not steps.
-- A batch-100 run and a batch-1024 run on the same GPU kept 56% and 83% of their solo speeds in a 60 s synthetic
-  timing, about 1.39x the work of running them one after the other. Not yet measured over hours.
+- A batch-100 run and a batch-1024 run sharing the GPU do about one solo run's work between them: no gain over
+  running them one after the other. Measured over 10.9 h (q006 beside q007, 2026-12-13, 09:00-19:51 CST): every
+  q006 run (batch 1024, AdamW; 5x512, 8x512, 5x1024) trained at 63-71% of its solo one-epoch calibration, and
+  q007's seed 1 (batch 100, 5x300 tanh) at 24-40% of its solo 172k samples/s by hour (31% over the overlap), about
+  0.69 + 0.31 = 1.0 solo runs together (median `samples_per_s` of the 2000-step records; Evidence). Alone after
+  q006 finished, the batch-100 run returned to 167k (97% of solo) at once. The 60 s synthetic timing
+  (`analysis/bench_contention.py`: 56% and 83%, about 1.39x) overstated the shared throughput by about 40%. The logs
+  do not separate GPU contention from the thermal limits of the fanless machine (thermal pressure "heavy" at 16:40,
+  agenda of 2026-12-13) or from q007's growing host memory (5.4 GB of leaked objects at 16:40 and swap at 8.3 GB
+  later; lesson `mps-reductions-leak-autoreleased-objects`). The figure rests on one 10.9 h overlap of one pair of
+  queues, and the batch-1024 ratios are against one-epoch calibrations, not a sustained solo run, so their 0.69 may
+  understate. Either way, run a batch-100 queue and a batch-1024 queue one after the other.
 
 ## Evidence
 - run:calibrate/3ec2472cc5-s1: paper protocol (4x300 tanh, SGD with momentum, batch 100, 10M training rows)
@@ -93,10 +114,34 @@ per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 
   - The synthetic timings of the same networks (`analysis/bench_modern_throughput.py`) were within 6% of these.
 - Contention, synthetic (`analysis/bench_contention.py`, 2026-12-13): 5x300 tanh SGD at batch 100, 174.5k samples/s
   alone and 98.1k beside a 5x512 AdamW process at batch 1024, which ran at 350.9k alone and 290.1k beside it.
+- Contention, measured over hours (`analysis/q006_curves.py`, section 5; q006 and q007 started together at 09:00 CST
+  on 2026-12-13 in two terminals, q006's last run finished at 19:51 CST). Median `samples_per_s` of each run's
+  2000-step records against the median of its network's solo one-epoch calibration (run:calibrate/1a609792d6-s1
+  360.9k for 5x512, run:calibrate/a3afab5705-s1 207.9k for 8x512, run:calibrate/fd66f6dfbd-s1 93.1k for 5x1024,
+  run:calibrate/7c633cfe84-s1 172.4k for the 5x300 batch-100 network):
+  - q006, batch 1024 (E006-E010): run:modern-mlp-adamw/2e42d05b76-s1 / -s2 257.4k / 248.3k (71% / 69%);
+    run:modern-mlp-adamw-lr1e-3/f036f28c2c-s1 / -s2 240.7k / 240.8k (67% / 67%);
+    run:modern-mlp-adamw-lr4e-3/b3b31322e2-s1 / -s2 249.6k / 250.0k (69% / 69%);
+    run:modern-mlp-adamw-8x512/313046bbf4-s1 / -s2 148.0k / 144.7k (71% / 70%);
+    run:modern-mlp-adamw-120ep/6f10c8bd25-s1 / -s2 240.6k / 228.1k (67% / 63%);
+    run:modern-mlp-adamw-5x1024-lr1e-3/da618b206c-s1 / -s2 63.6k / 64.4k (68% / 69%). Seconds per epoch with
+    validation 40.1-45.0 (5x512; 28.6 alone), 69.2-70.8 (8x512; 49.6), 157.9-160.0 (5x1024; 109.4). The queue took
+    10.86 h against the 7.4 h planned alone from the calibrations (68%).
+  - q007, batch 100 (run:baldi2014-dn6-all-published/0e71ceec0f-s1): hourly medians 58.9k, 55.9k, 62.5k, 68.7k and
+    62.1k from 09:00 to 14:00 CST (34%, 32%, 36%, 40%, 36% of solo), then 46.9k, 43.4k, 41.0k, 40.9k and 41.2k
+    from 14:00 to 19:00 CST (27%, 25%, 24%, 24%, 24%), while q006 ran its 120-epoch arm (from 13:21) and its 5x1024
+    arm (from 16:19); 52.7k (31%) over the whole overlap:
+    196 epochs in 10.85 h, a median 184.2 s per epoch. Alone after 19:51 CST (read to 23:45 CST; it kept training):
+    165.6k-168.6k in each whole hour (96-98%; 166.8k over 3.9 h), a median 61.5 s per epoch.
+  - Work done together: 0.69 (median of the twelve q006 ratios) + 0.31 (q007: 52.7k / 172.4k; by epochs,
+    196 x 61.5 s / 10.85 h = 0.31) = 1.00 solo-run equivalents (`analysis/q006_curves.py`, section 5, q007's
+    records read to `--until 2026-12-14T05:45:00Z`).
 
 ## How to apply
 - Estimate a queue before writing it: hours = epochs x (n_train / samples_per_s + eval seconds) / 3600; for
   the paper protocol 200 epochs x 50 s = 2.8 h per seed. Two seeds in parallel: 72-77 s per epoch each (1.31-1.40x the aggregate of one).
+  A batch-100 queue beside a batch-1024 queue: plan on 1.0x (the batch-1024 runs at about 69% of solo, the batch-100
+  run at about 31%), so run them one after the other.
 - Benchmark parallel throughput for at least an hour before planning on it: a 41 s measurement gave 1.85x, 35%
   above the sustained 1.37x.
 - Measure a run's throughput from the `metrics.jsonl` timestamps (samples over wall time).

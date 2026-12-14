@@ -124,20 +124,27 @@ Not comparable with 0.893: 98K-row subset, accuracy rather than AUC, different s
   hidden factor around 2, inner dropout only. Effect on Higgs Small: +0.004 accuracy single model over MLP
   (0.727 vs 0.723) and +0.006 in ensembles (0.731 vs 0.725). The project code already supports residual blocks of
   equal width with normalization, so it is a config change. Transfer risk: the gain is on a 98K-row subset with
-  accuracy; at 10M rows the plain deep network is not overfitting (card `arxiv:1410.3469`), so the residual path's
-  value is optimization of deeper nets rather than regularization.
+  accuracy; at 10M rows the project's SGD DN is not overfitting (E003, E006; card `arxiv:1410.3469` reports the
+  same for 40M tau-tau rows), so the residual path's value is optimization of deeper nets rather than regularization.
 - **Five-seed prediction averaging**: +0.002 (MLP) to +0.004 (ResNet) accuracy on HI from averaging 5 seeds
   (tab:node vs tab:neural-networks). The project already trains 5 seeds per configuration, so the ensemble is free to
   evaluate on validation.
 - **FT-Transformer**: +0.002 over ResNet single on HI at 2.8x training time; needs new code and per-feature tokens
   (28 tokens per row), expensive at 10M rows on MPS. Low priority.
+- **Update 2026-12-13 (E006-E010)**: the transfer-risk note above holds for the paper's SGD DN, not for the modern
+  recipe: AdamW MLPs at batch 1024 overfit at 10M rows (E006), and a plain 8x512 SiLU network collapsed to a constant
+  output through a dead layer (E008; lesson `deep-unnormalized-silu-mlp-dies-under-adamw`). Both reasons for the
+  pre-norm residual block with dropout now apply: a trainable deeper network and regularization. The paper's
+  patience-16 early stopping (l.339) is the other half of its recipe; q006 read the final weights.
 
 ## Citation
 
 ```bibtex
-@article{Gorishniy2021Revisiting,
+@inproceedings{Gorishniy2021Revisiting,
   title = {Revisiting Deep Learning Models for Tabular Data},
   author = {Yury Gorishniy and Ivan Rubachev and Valentin Khrulkov and Artem Babenko},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {34},
   year = {2021},
   eprint = {2106.11959},
   archivePrefix = {arXiv},

@@ -4,7 +4,7 @@ id: arxiv:1711.05101
 title: Decoupled Weight Decay Regularization
 authors: [Ilya Loshchilov, Frank Hutter]
 year: 2017
-venue: null
+venue: ICLR 2019
 doi: null
 url: https://arxiv.org/abs/1711.05101v3
 code: null
@@ -43,6 +43,19 @@ the decoupled variant would be a change of protocol, not a fix.
   (Sec. Decoupling the Weight Decay and Initial Learning Rate Parameters; Fig. `fig2_hyp100epochs`); "decoupled
   weight decay outperforms L2 regularization for all learning rate schedules" is shown for Adam (Sec. Evaluating
   Decoupled Weight Decay With Different Learning Rate Schedules). *Shown* on CIFAR-10 with a 26 2x64d ResNet.
+- **AdamW's decay uses the schedule multiplier, not the lr** (Algorithm 2, l.301): "\bm{\theta}_t \leftarrow
+  \bm{\theta}_{t-1} - \eta_t \left( \alpha \hat{\vc{m}}_t / (\sqrt{\hat{\vc{v}}_t} + \epsilon) + \lambda
+  \bm{\theta}_{t-1} \right)", eta_t being the schedule multiplier (l.300). The per-step decay is eta_t lambda; torch's
+  AdamW decays lr_t x wd, so torch wd = lambda / alpha. *Definition*.
+- **Normalized weight decay** (Appendix "Normalized Weight Decay", l.870-883): "we replace the hyperparameter \lambda by
+  a new (more robust) normalized weight decay hyperparameter \lambda_{norm}, and use this to set \lambda as \lambda =
+  \lambda_{norm} \sqrt{ \frac{b}{B T} }, where b is the batch size, B is the total number of training points and T is
+  the total number of epochs." Optimal values (l.992): "The optimal normalized weight decay values were also very
+  similar (e.g., \lambda_{norm} = 0.025 and \lambda_{norm} = 0.05) across SGDW and AdamW." *Shown* on CIFAR-10 and
+  ImageNet32x32 with a 26 2x64d ResNet (SuppFigure `sfig_2`).
+- **Decoupling closes Adam's gap to SGD** (Abstract, l.84): the modification "substantially improves Adam's
+  generalization performance, allowing it to compete with SGD with momentum on image classification datasets (on
+  which it was previously typically outperformed by the latter)." *Shown* on image classification.
 
 ## Methods and algorithms
 SGDW and AdamW (Algorithms `algo_sgd`, `algo_adam`), with a schedule multiplier $\eta_t$ applied to both the step and
@@ -76,16 +89,31 @@ tabular or HIGGS numbers. Nothing to add to benchmarks.
 ## Ideas to test
 - None as a fix for I001: the convention already matches the published code. If the L2 arms (5e-6 and 0) are run,
   they test the coefficient's effect, not a convention mismatch.
+- **Modern screen (E006-E010, 2026-12-13)**: torch's AdamW multiplies `weight_decay` by the learning rate (a decay
+  of lr_t x wd per step), unlike the card's Eq. `eq:wdecay`, where lambda is applied with the schedule multiplier
+  only. At wd 1e-4 and lr 1e-3 to 4e-3 a weight shrinks by only 2-11% over a whole run (exp(-wd sum lr_t),
+  `analysis/q006_curves.py`, section 4), while hidden weight matrices end at up to 56 times their initial norm and the
+  networks overfit (E006). A weight decay 10-100 times larger is the first regularizer to test at lr 4e-3.
+- **I002: size of the decay from the normalized rule (2026-12-14).** With b = 1024, B = 10,000,000 and T = 40,
+  sqrt(b/(BT)) = 1.6e-3, so lambda_norm = 0.025-0.05 (l.992) gives lambda = 4e-5 to 8e-5 per step at schedule
+  multiplier 1 (l.875, l.301); in torch's convention at lr 4e-3 that is wd = lambda / lr = 0.01-0.02, 100-200 times
+  the q006 value of 1e-4 (at lr 2e-3: 0.02-0.04). This sharpens the idea above ("10-100 times larger") toward its upper
+  end and agrees with the timescale range of card arxiv:2405.13698 (wd 6.4e-4 to 2.6e-2 at lr 4e-3). The rule was fitted
+  on ResNets with batch normalization over 1-2 orders of magnitude in epochs (l.988-992); a plain MLP at 10M rows is
+  outside that range, so the arms bracket it: wd 1e-3 and 1e-2 at lr 4e-3. The rule also says the decay should fall as
+  sqrt(1/T) with training length (l.985): a 120-epoch arm needs about 0.58 times the 40-epoch decay, not the same value.
 
 ## Citation
 
 ```bibtex
-@article{Loshchilov2017Decoupled,
+@inproceedings{Loshchilov2017Decoupled,
   title = {Decoupled Weight Decay Regularization},
   author = {Ilya Loshchilov and Frank Hutter},
-  year = {2017},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year = {2019},
   eprint = {1711.05101},
   archivePrefix = {arXiv},
-  primaryClass = {cs.LG}
+  primaryClass = {cs.LG},
+  url = {https://openreview.net/forum?id=Bkg6RiCqY7}
 }
 ```

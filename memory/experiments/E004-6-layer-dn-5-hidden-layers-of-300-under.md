@@ -103,6 +103,13 @@ Disclosed with the result:
   4-layer DN, takes 13.9-14.8 h per seed alone (16.5 h at the cap) and 70-74 h for the five in a row. Beside the
   modern screen (q006), a batch-100 process ran at 56% of its solo speed in a synthetic timing. Disk: 8.9 MB per
   snapshot, about 0.8 GB per seed and 4.2 GB for the five.
+- Progress, 2026-12-14: seed 1 completed at epoch 903 at 08:07 CST (23.1 active h; it shared the GPU with q006 until
+  19:51 CST on 2026-12-13). Seed 2 was stopped with Ctrl-C at 08:27 CST after 19 epochs (step 1,971,864, checkpoint
+  saved) so that the I002 screen (q008, q009) runs alone first; it resumes from that checkpoint after them
+  (resumption is bit-identical in the CPU tests, `tests/test_train_evaluate.py`). Seeds 2-5 therefore no longer
+  train in one piece. From the resumption on, training drains an autorelease pool (commit bce94da), which stops a
+  host-memory leak and leaves training bit-identical on MPS with unchanged run ids (lesson
+  `mps-reductions-leak-autoreleased-objects`); the augmentation code of commit 6118f60 stays switched off.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

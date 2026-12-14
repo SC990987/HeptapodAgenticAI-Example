@@ -256,9 +256,17 @@ DN 3/4/5/6 layers 0.850/0.872/0.885/**0.893** (low-level: DN 6 layers 0.888).
 - **DN 6 layers** (5 hidden): the paper's own 0.893; about 1.3× the DN cost.
 - **Modern training**: AdamW, cosine schedule, batch ≥ 1024 (6× higher throughput on the M5 GPU), 30-60 epochs:
   could match or beat the DN at a fraction of the cost; then widen and deepen (512+, 5-8 layers, SiLU, normalization,
-  residuals).
+  residuals). Result, q006 (E006-E010, 2026-12-13, validation, 2 seeds per arm, final weights): not matched. Best arm
+  5x512 SiLU at lr 4e-3, 0.8712 ± 0.0002 against E003's 0.8831 ± 0.0018; every arm peaked at 0.8705-0.8724 after
+  0.16-0.58 active hours, then memorized the training rows (BCE of the final weights on 500k training rows 0.048-0.41
+  below validation, the DN's 0.005); 120 epochs and 5x1024 lowered the final AUC, and 8x512 without normalization
+  collapsed to a constant output. Regularization, and normalization for depth, come before widening and deepening.
 - **Regularization on HIGGS**: dropout helped SUSY by +0.003-0.004 AUC (Table 2) but was not reported for HIGGS.
-- **Seed ensembles**: averaging several runs' scores is cheap once the runs exist (`labmind ensemble`).
+  The modern recipe overfits at 10M rows (E006, 2026-12-13), so dropout becomes a candidate for it; the paper's SGD
+  DN does not overfit (training-validation BCE gap 0.005 at fixed weights, E006).
+- **Seed ensembles**: averaging several runs' scores is cheap once the runs exist (`labmind ensemble`). Two seeds
+  of the modern lr 4e-3 arm: +0.0064 val AUC over the better seed, against +0.0006 to +0.0022 for pairs of DN seeds
+  (E006, exploratory; `analysis/q006_val_slices.py`, section 4).
 - **Follow-up literature**: forward citations (`labmind lit citations 1402.4735 --query "HIGGS dataset AUC"`)
   for later results on the same benchmark and protocol.
 

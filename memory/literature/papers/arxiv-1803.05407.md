@@ -5,7 +5,7 @@ title: Averaging Weights Leads to Wider Optima and Better Generalization
 authors: [Pavel Izmailov, Dmitrii Podoprikhin, Timur Garipov, Dmitry Vetrov, Andrew
     Gordon Wilson]
 year: 2018
-venue: null
+venue: UAI 2018
 doi: null
 url: https://arxiv.org/abs/1803.05407v3
 code: null
@@ -99,13 +99,20 @@ Not on this project's task.
   the step is at the 1e-6 floor, so the expected extra gain is small. Result for weight EMAs instead of SWA, E002
   (2026-12-11, validation): +0.00004-0.00005 at the stop (epochs 893 / 885). SWA from the epoch-200 state at a
   constant step remains untested.
+- **I002 (2026-12-14):** SWA's averaging of epoch-end weights at a constant or cyclic lr is the same lever as the
+  weight EMA (card arxiv:2411.18704, Ideas to test, I002): it removes iterate noise and keeps the lr away from the
+  low-lr regime in which models memorize noisy labels. It does not change the trajectory, so it cannot remove the
+  overfitting already present at the peak (I002: fixed-weight gap 0.021-0.044 at the peaks). The EMA readout needs
+  no new code (`train.ema_windows_epochs`), so it is tested first; SWA adds nothing distinct for I002 unless the EMA
+  helps.
 
 ## Citation
 
 ```bibtex
-@article{Izmailov2018Averaging,
+@inproceedings{Izmailov2018Averaging,
   title = {Averaging Weights Leads to Wider Optima and Better Generalization},
   author = {Pavel Izmailov and Dmitrii Podoprikhin and Timur Garipov and Dmitry Vetrov and Andrew Gordon Wilson},
+  booktitle = {Proceedings of the Conference on Uncertainty in Artificial Intelligence (UAI)},
   year = {2018},
   eprint = {1803.05407},
   archivePrefix = {arXiv},

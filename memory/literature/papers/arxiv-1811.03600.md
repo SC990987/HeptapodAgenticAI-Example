@@ -92,7 +92,11 @@ No numbers transferable to HIGGS; the results are curves of steps to result per 
   the paper's network, this paper predicts that the deficit comes from the epoch budget (fewer steps), not from the
   batch size itself (l.899). A run at batch 1024 for more epochs, or at batch 256-512 for the same epochs, tests it.
   On the M5, batch 1024 is compute-bound from width 512 up (project lesson), so a smaller batch costs more
-  wall-clock per epoch only through per-step overhead; measure throughput before planning.
+  wall-clock per epoch only through per-step overhead; measure throughput before planning. Result, E009
+  (2026-12-13, validation, 2 seeds): 120 epochs at batch 1024 (3 times the steps) did not raise the peak (0.8711 ±
+  0.0007 against 0.8711 ± 0.0008) and lowered the final weights' AUC by 0.0177, through overfitting (E006). At this
+  regularization the deficit is not the epoch budget; the caveat on regularization at larger batch sizes (l.154) is
+  the open part. Batch size itself is not isolated: optimizer, width and activation also differ from the DN.
 - Retune lr when changing batch; do not use a linear scaling rule (l.727).
 
 ## Citation

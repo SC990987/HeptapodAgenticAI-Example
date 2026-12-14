@@ -1,0 +1,12 @@
+# E011, the control of the I002 screen (E011-E018): E007's lr 4e-3 arm (mlp_adamw_lr4e-3.yaml: 5x512 SiLU, AdamW lr
+# 4e-3, weight decay 1e-4 on the weight matrices, batch 1024, cosine with 1 warm-up epoch to 1e-5 over 40 epochs, final
+# weights) with two weight EMAs, of 1 and 5 epochs (higgs.ema). The EMAs only read the weights: updated every 16 steps
+# (train.ema_every_steps, default), evaluated on validation every 5 epochs (runtime.ema_eval_every_epochs, default),
+# whenever the live weights reach a new best val AUC, and at the stop (eval/val@ema1.json, val@ema5.json;
+# checkpoints/ema1.pt, ema5.pt). Against mlp_adamw_lr4e-3.yaml only train.ema_windows_epochs changes the run id.
+# Every fix arm of the screen extends this file and changes one key (tests/test_configs.py).
+extends: mlp_adamw_lr4e-3.yaml
+experiment:
+  name: i002-control
+train:
+  ema_windows_epochs: [1, 5]

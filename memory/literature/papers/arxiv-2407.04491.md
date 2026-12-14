@@ -137,13 +137,28 @@ splits, classification error. No benchmarks file written.
 - **Do not add label smoothing** (l.1293). Select checkpoints on validation cross-entropy or AUC (l.1292).
 - **Multi-cycle lr with best-epoch selection**: +1.1% error for plain cosine vs coslog4 in their setting; for this
   project the existing annealing evidence (cosine to 1e-5 in E006) makes this a low-priority variant.
+- **Update 2026-12-13 (E006-E010)**: the transfer risk noted above (at 10M rows the advantage may shrink) does not
+  hold for AdamW MLPs at batch 1024, which overfit at 10M rows (E006). The parts of this recipe that address it are
+  its dropout and weight decay (ablations: no dropout +0.8 [0.2, 1.3], no weight decay +0.8 [-0.2, 1.8]) and its
+  best-epoch selection (l.830-831); q006's final weights lost 0.001-0.031 val AUC from the best epoch.
+- **I002: how large RealMLP's decay is (2026-12-14).** RealMLP-TD's classification default is weight decay 0.02 at
+  base lr 0.04 (defaults table, l.962-999; the simplified RealMLP-TD-S uses no decay), applied "as in PyTorch using
+  \theta \assign \theta - \text{lr} \cdot \text{wd} \cdot \theta" (l.1018; also l.1076), batch 256 for 256 epochs
+  (l.812, l.986): a per-step shrink of lr x wd = 8e-4 at the base values, against 4e-3 x 1e-4 = 4e-7 in the q006
+  lr-4e-3 recipe, 2,000 times less (schedules aside: RealMLP schedules both, l.816-827, and uses the neural tangent
+  parametrization, so the comparison is of shrink per step, not of lr). A strong tabular MLP default thus sits far
+  above q006's decay, in line with cards arxiv:2405.13698 and arxiv:1711.05101 (Ideas to test, I002). Its own ablation:
+  no weight decay +0.8 [-0.2, 1.8] classification error, a constant 0.02 decay -0.3 [-0.7, 0.1] (ablation table,
+  l.1149-1150).
 
 ## Citation
 
 ```bibtex
-@article{Holzmller2024Better,
+@inproceedings{Holzmller2024Better,
   title = {Better by Default: Strong Pre-Tuned MLPs and Boosted Trees on Tabular Data},
   author = {David Holzmüller and Léo Grinsztajn and Ingo Steinwart},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {37},
   year = {2024},
   eprint = {2407.04491},
   archivePrefix = {arXiv},

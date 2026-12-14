@@ -4,7 +4,7 @@ id: arxiv:2106.11189
 title: Well-tuned Simple Nets Excel on Tabular Datasets
 authors: [Arlind Kadra, Marius Lindauer, Frank Hutter, Josif Grabocka]
 year: 2021
-venue: null
+venue: NeurIPS 2021
 doi: null
 url: https://arxiv.org/abs/2106.11189v2
 code: null
@@ -79,16 +79,23 @@ Higgs (task 233114), test balanced accuracy in %, one split:
   training 67.44, shake-shake 67.70, shake-drop 68.56, mix-up 68.59, cut-out 71.93, cut-mix 73.13, weight decay 67.80,
   dropout 66.87, cocktail 73.55.
 
-Not comparable with 0.893: 98K-row subset (about 59K training rows), balanced accuracy, one split. No benchmarks
+Not comparable with 0.893: 98K-row subset (about 59K training rows in the search, about 78K in the refit behind the reported numbers,
+`Text/4_experiments.tex` l.14, l.24), balanced accuracy, one split. No benchmarks
 file written.
 
 ## Ambiguities and reproduction notes
+- Stored source (noted 2026-12-14 by the reference check): `literature_src/2106.11189v2/source.tex` is the
+  authors' ICML 2021 rebuttal (`Response/rebuttal.tex`), not the paper, so `labmind lit sections 2106.11189`
+  shows only "(front)". The paper is `literature_src/2106.11189v2/source/regcocktails.tex` (NeurIPS 2021
+  camera-ready, `[final]{neurips_2021}`); this card's locations point to files under `source/`.
 
-1. The plain network is a 9x512 MLP trained at fixed hyperparameters on about 59K rows, so it is heavily
-   overfitting; gains from regularizers measure overfitting control. At 10M rows the project's networks are limited
-   by learning rather than overfitting (card `arxiv:1410.3469`), so these gains should not be expected to transfer.
-2. Single split, no seed repetition: differences of about one point between regularizers are within plausible split
-   and seed noise; only the large gains (cut-mix, cut-out, cocktail: +4 to +6 points) are clearly beyond it.
+1. The plain network is a 9x512 MLP trained at fixed hyperparameters on about 59K rows (78K in the refit), so it is heavily
+   overfitting; gains from regularizers measure overfitting control. At 10M rows the project's SGD DNs are limited
+   by learning rather than overfitting (E003, E006), so these gains should not be expected to transfer to them; the
+   AdamW MLPs of q006 do overfit at 10M rows (I002).
+2. Single split, no seed repetition and no uncertainty given: whether differences of about one point between
+   regularizers exceed split and seed noise cannot be told; the large gains (cut-mix, cut-out, cocktail: +4 to +6
+   points) are less likely to be noise, but the paper does not test it.
 3. Cut-mix and cut-out on HIGGS features mix or mask physics quantities (for example a jet's pT without its eta);
    their effect at scale is untested here.
 
@@ -98,12 +105,37 @@ None with priority for this project. The evidence is on a small, overfitting reg
 does overfit (training loss far below validation loss at 10M rows), cut-mix is the single regularizer with the
 largest effect on this Higgs subset (+5.4 balanced-accuracy points, `Tables/result_table.tex` l.27).
 
+Condition met for the modern recipe (E006-E010, 2026-12-13): AdamW MLPs of 1.1-4.2M parameters at batch 1024 overfit
+at 10M rows (BCE of the final weights on 500k training rows 0.283-0.407 against 0.455-0.694 on validation; the SGD
+DN's gap is 0.005) and lose 0.001-0.031 val AUC after their peak (E006). Cut-mix, the largest single gain on the
+paper's Higgs subset, is now a candidate for that recipe, with Ambiguity 3's caveat that it mixes physics
+quantities; on that subset weight decay (67.80) and dropout (66.87) alone stayed within a point of the plain
+network (67.75; Published results, `Tables/result_table.tex` l.27).
+- **I002 (2026-12-14): what the Higgs row says about the candidate fixes.** The single regularizers were tuned per
+  dataset on the validation set and refitted ("The hyperparameters for all methods are tuned on the validation set
+  and the best configuration is refitted on the full training set", `Text/7_supplementary.tex` l.160), weight decay
+  over [1e-5, 0.1] and the dropout rate over [0, 0.8] with several shapes (`Tables/cocktail_search_space.tex`
+  l.14-15, l.20). Tuned, weight decay moved the Higgs subset's balanced accuracy by 0.05 points and dropout lowered it
+  (67.80 and 66.87 against 67.75), while the input-side regularizers raised it (cut-out 71.93, cut-mix 73.13;
+  `Tables/result_table.tex` l.27). This tempers the expected AUC
+  gain of I002's weight-decay and dropout arms (cards arxiv:2405.13698, arxiv:1706.05394), whose case rests on the
+  mechanism and on other data; their val BCE can still fall through a bounded logit scale, which the issue's AUC and
+  recalibrated-BCE conditions separate from a real fix. Cut-out ("mask a subset of input features",
+  `Text/overview_regularization.tex` l.5; probability and patch ratio tuned in [0, 1], search-space table l.29-30)
+  keeps the labels hard, so unlike cut-mix and mix-up it cannot lower the BCE by softening the targets; it is the
+  input-side arm to try after the symmetry copies (card arxiv:2002.01427), with Ambiguities 3's caveat (a masked jet
+  pT beside its kept eta is not a physical event). The mask value and patch definition for tabular inputs are not in
+  the text read (unknown). New code (a batch-level mask in the training loop), negligible compute, 0.3 h per 40-epoch
+  5x512 seed. Comparability: 98K rows, balanced accuracy, one split (Ambiguities 1-2).
+
 ## Citation
 
 ```bibtex
-@article{Kadra2021Welltuned,
+@inproceedings{Kadra2021Welltuned,
   title = {Well-tuned Simple Nets Excel on Tabular Datasets},
   author = {Arlind Kadra and Marius Lindauer and Frank Hutter and Josif Grabocka},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {34},
   year = {2021},
   eprint = {2106.11189},
   archivePrefix = {arXiv},
