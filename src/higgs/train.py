@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import ctypes
 import math
 import sys
 import time
@@ -75,6 +76,43 @@ def synchronize(device: torch.device) -> None:
         torch.mps.synchronize()
     elif device.type == "cuda":
         torch.cuda.synchronize()
+
+
+class AutoreleasePool:
+    """An Objective-C autorelease pool on the training thread, drained on demand (macOS; a no-op elsewhere).
+
+    PyTorch's MPS reductions (sum, mean, and so the mean of the BCE-with-logits loss) autorelease five NSMutableArray
+    and one NSArray per call outside any autorelease pool (torch 2.11.0, macOS 26.5.2). A Python thread never drains
+    one, so they stay allocated: 10 malloc blocks, about 384 bytes per reduction, about 37 MB per 100,000-step epoch
+    (q007; analysis/leak_probe.py). ``drain()`` releases what was autoreleased since the last drain. Nothing computed
+    changes: the probe's parameters, momentum buffers and EMAs are bit-identical with and without draining on MPS.
+    """
+
+    def __init__(self) -> None:
+        self._objc = self._token = None
+        if sys.platform == "darwin":
+            try:
+                objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+            except OSError:
+                return
+            objc.objc_autoreleasePoolPush.argtypes, objc.objc_autoreleasePoolPush.restype = [], ctypes.c_void_p
+            objc.objc_autoreleasePoolPop.argtypes, objc.objc_autoreleasePoolPop.restype = [ctypes.c_void_p], None
+            self._objc = objc
+
+    def __enter__(self) -> "AutoreleasePool":
+        if self._objc is not None:
+            self._token = self._objc.objc_autoreleasePoolPush()
+        return self
+
+    def drain(self) -> None:
+        if self._token is not None:
+            self._objc.objc_autoreleasePoolPop(self._token)
+            self._token = self._objc.objc_autoreleasePoolPush()
+
+    def __exit__(self, *exc) -> None:
+        if self._token is not None:
+            self._objc.objc_autoreleasePoolPop(self._token)
+            self._token = None
 
 
 def make_optimizer(model, cfg_optim: dict[str, Any]) -> tuple[torch.optim.Optimizer, bool]:
@@ -265,7 +303,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     last_ckpt = time.time()
     last_scores: tuple[float, np.ndarray] | None = None
 
-    with GracefulInterrupt() as stop:
+    with GracefulInterrupt() as stop, AutoreleasePool() as pool:
         # state["stop_reason"] is checkpointed, so a crash after the last epoch cannot train past it
         for epoch in range(state["epoch"], max_epochs if state.get("stop_reason") is None else 0):
             momentum = momentum_at(epoch, base_m, sched.get("momentum"))
@@ -300,6 +338,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 if ema is not None and ema.due(state["step"]):
                     ema.update()
                 if n_acc >= log_every or stop.requested:
+                    pool.drain()  # the MPS reductions' autoreleased objects of this interval (AutoreleasePool)
                     mean_loss = float(loss_acc.item()) / n_acc  # one sync per interval
                     elapsed = time.time() - t_int
                     sps = n_acc * bs / max(elapsed, 1e-9)
@@ -401,6 +440,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 state["stop_reason"] = stop_now
             last_ckpt = time.time()
             save_last()
+            pool.drain()  # also when log_every_steps exceeds the steps per epoch
             run.heartbeat(force=True, epoch=done, step=state["step"])
             if state["stop_reason"]:
                 run.event(state["stop_reason"], epoch=done, step=state["step"])
