@@ -1,0 +1,10 @@
+# E017 (I002 screen): the screen's control (i002_control.yaml, E011) trained on a uniformly random element of the
+# 8-element symmetry group per training row and epoch (rotation by pi, azimuthal reflection, pseudorapidity reflection;
+# labels unchanged). Each angle column uses its own range measured on the training rows (higgs.symmetry, Units);
+# validation is never augmented (higgs.augment). Nothing else changed.
+extends: i002_control.yaml
+experiment:
+  name: i002-symmetry
+train:
+  augment:
+    symmetry: true

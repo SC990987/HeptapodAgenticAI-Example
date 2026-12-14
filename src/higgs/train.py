@@ -29,6 +29,8 @@ Optional, all off by default:
   weights reach a new best val AUC in this run, and at the stop (``higgs.ema``).
 * ``runtime.snapshot_every_epochs: k``: keep ``checkpoints/epoch_XXXX.pt`` only at
   multiples of k (up to ``runtime.keep_snapshots`` of them).
+* ``train.augment``: symmetry copies and cut-out on the training batches only
+  (``higgs.augment``); validation and test evaluations never see them.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ from labmind.tracking import Run
 from labmind.util import utcnow_iso, write_json
 
 from higgs import continuation, stopping
+from higgs.augment import build_augmenter
 from higgs.data import load_split
 from higgs.ema import WeightEMA
 from higgs.model import build_model, count_params
@@ -218,6 +221,10 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     n, d = X.shape
     print(f"[higgs] {run.run_id}: train {n:,} x {d}, val {XV.shape[0]:,} on {device} "
           f"(loaded in {time.time() - t_load:.1f}s)", flush=True)
+    augmenter = build_augmenter(tr.get("augment"), X, cfg["data"], seed)  # None unless train.augment is on
+    if augmenter is not None:
+        run.event("augment", **augmenter.describe())
+        print(f"[higgs] train.augment: {augmenter.summary()}", flush=True)
 
     model = build_model(d, cfg["model"]).to(device)
     opt, l2_in_loss = make_optimizer(model, cfg["optim"])
@@ -323,7 +330,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 for g in opt.param_groups:
                     g["lr"] = lr
                 idx = order[b * bs:(b + 1) * bs]
-                logits = model(X[idx])
+                xb = X[idx] if augmenter is None else augmenter(X[idx], epoch, b)  # train.augment: this batch only
+                logits = model(xb)
                 loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, Y[idx])
                 total = loss + l2 * l2_penalty(model) if l2_in_loss else loss
                 opt.zero_grad(set_to_none=True)

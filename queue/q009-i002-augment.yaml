@@ -1,0 +1,44 @@
+name: q009-i002-augment
+description: "E017-E018, the two code arms of the I002 screen (train.augment, higgs.augment), on the full protocol data (train rows [0, 10M), the whole 500k validation split), 40 epochs, seeds 1-3 per arm: 6 runs ordered by seed (symmetry and cut-out at seed 1, then at seed 2, then at seed 3, so a queue stopped early leaves whole seeds). Both extend the screen's control (configs/modern/i002_control.yaml, E011, trained in q008) and change only their switch: E017 trains every row, every epoch, on a uniformly random element of the 8-element symmetry group (rotation by pi, azimuthal reflection, pseudorapidity reflection; each angle column uses its own range measured on the training rows; gate (1) of analysis/i002_symmetry_check.py passed on 2026-12-14, largest KS 0.00378 against the limit 0.005); E018 replaces, in half of the rows every epoch, 6 of the 28 features drawn without replacement by their training means. Validation and the test evaluation are never augmented. Registered metric as in q008 (I002's issue metric): the val BCE of the final weights, `loss` in eval/val.json, with their val AUC as the primary metric; E011's common rule decides each arm against q008's control seeds 1-3 (analysis/i002_screen_readout.py). No test evaluation. Alone about 2.4 h (2.3-2.5): per run 0.32 h for the 5x512 network over 40 epochs (E006, E007; solo calibration 28.6 s per epoch with validation, calibrate/1a609792d6-s1, 359k samples/s) and about 1 min for the two EMA readouts (as in q008), plus the augmentation, measured on the GPU on 2026-12-14 over one epoch of 3M training rows each (runs/i002-mps-check/, seed 2): 342,390 samples/s without it, 350,906 with symmetry copies (no measurable cost) and 242,224 with cut-out (1.1-1.2 ms more per batch of 1024, about 0.13 h per 40-epoch run). That gives 0.34 h per symmetry run and 0.47 h per cut-out run. The estimate before the measurement, 2.1 h, had scaled operation counts from the CPU (analysis/bench_augment_overhead.py). Do not run it beside q007 (batch 100): two runs sharing this GPU do only one solo run's worth of work between them (lesson batch-100-sgd-is-overhead-bound-on-apple-m5). Start it after q007 finishes, or while q007 is stopped, in one terminal, before or after q008 (not beside it: two batch-1024 runs sharing the GPU are unmeasured). The one-minute check on the GPU in the comment below passed on 2026-12-14 (exit code 0, run i002-mps-check/4aaf8cf0af-s1). Memory as q008's runs (the augmentation adds under 1 MB); disk about 0.3 GB (about 50 MB per run, as q008's)."
+created: '2026-12-14'
+created_by: agent
+estimated_hours: 2.4
+runs:
+  # Both arms extend configs/modern/i002_control.yaml and differ from it only in experiment.name and their
+  # train.augment switch (tests/test_augment.py). analysis/i002_screen_readout.py finds the runs as
+  # runs/<experiment.name>/*-s<seed> and needs exactly one per seed: do not train these configs with overrides inside
+  # this project under their own experiment names. Nothing depends on the order; an interrupted queue resumes where it
+  # stopped, bit-identically (the augmentation's draws are a function of seed, epoch and batch). A stop_reason
+  # "early_stopping" at epoch 40 is not an early stop: MonitorBased is deferred to min_epochs (40). Never evaluate
+  # these runs on the test split. The training loss in these runs' metrics.jsonl is measured on augmented batches, so
+  # the train/val gap of `labmind report` is not the control's; the readout's fixed-weight gap uses stored rows.
+  # One-minute check on the GPU before the queue (both switches at once, 200k training rows, 1 epoch; its run directory
+  # goes to runs/i002-mps-check/, which no readout reads):
+  #   python -m higgs.train --config configs/modern/i002_control.yaml --seed 1 experiment.name=i002-mps-check
+  #     '+train.augment={symmetry: true, cutout: {prob: 0.5, features: 6}}' data.train_limit=200000
+  #     data.val_limit=50000 train.max_epochs=1
+  # It should print a "[higgs] train.augment: ..." line and complete (exit code 0). Passed 2026-12-14 on MPS.
+  - config: configs/modern/i002_symmetry.yaml
+    seeds: [1]
+    note: "E017 random symmetry copies, seed 1 (run id i002-symmetry/94f061ec2c-s1); about 20 min"
+    record: E017-training-on-random-symmetry-copies-for-t
+  - config: configs/modern/i002_cutout.yaml
+    seeds: [1]
+    note: "E018 cut-out (6 of 28 features to their training means in half of the rows), seed 1 (run id i002-cutout/c388524511-s1); about 28 min"
+    record: E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod
+  - config: configs/modern/i002_symmetry.yaml
+    seeds: [2]
+    note: "E017 random symmetry copies, seed 2 (run id i002-symmetry/94f061ec2c-s2); about 20 min"
+    record: E017-training-on-random-symmetry-copies-for-t
+  - config: configs/modern/i002_cutout.yaml
+    seeds: [2]
+    note: "E018 cut-out (6 of 28 features to their training means in half of the rows), seed 2 (run id i002-cutout/c388524511-s2); about 28 min"
+    record: E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod
+  - config: configs/modern/i002_symmetry.yaml
+    seeds: [3]
+    note: "E017 random symmetry copies, seed 3 (run id i002-symmetry/94f061ec2c-s3); about 20 min"
+    record: E017-training-on-random-symmetry-copies-for-t
+  - config: configs/modern/i002_cutout.yaml
+    seeds: [3]
+    note: "E018 cut-out (6 of 28 features to their training means in half of the rows), seed 3 (run id i002-cutout/c388524511-s3); about 28 min"
+    record: E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod

@@ -1,0 +1,10 @@
+# E018 (I002 screen): the screen's control (i002_control.yaml, E011) with cut-out on the training rows: each row, each
+# epoch, with probability 0.5, has 6 of its 28 features (drawn uniformly without replacement) replaced by their
+# training means (data/processed/manifest.json, train_feature_stats); validation is never augmented (higgs.augment).
+# Nothing else changed.
+extends: i002_control.yaml
+experiment:
+  name: i002-cutout
+train:
+  augment:
+    cutout: {prob: 0.5, features: 6}

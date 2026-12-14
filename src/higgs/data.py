@@ -219,6 +219,19 @@ def load_split(cfg_data: dict, split: str) -> tuple[np.ndarray, np.ndarray]:
     return xs, ys
 
 
+def train_feature_means(cfg_data: dict) -> np.ndarray:
+    """Training means of the selected features from ``manifest.json`` (``train_feature_stats``: every 10th row of
+    the first 10M, rounded to 5 decimals), float32 [d]. Cut-out (``higgs.augment``) replaces masked features by them."""
+    path = Path(cfg_data.get("root", "data/processed")) / "manifest.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} not found; run `python -m higgs.data prepare` first")
+    manifest = json.loads(path.read_text())
+    if manifest.get("features") != FEATURE_NAMES:
+        raise ValueError(f"{path} lists features {manifest.get('features')}, expected {FEATURE_NAMES}")
+    a, b = feature_columns(cfg_data)
+    return np.asarray(manifest["train_feature_stats"]["mean"][a:b], dtype=np.float32)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m higgs.data", description="HIGGS data preparation")
     sub = ap.add_subparsers(dest="cmd", required=True)
