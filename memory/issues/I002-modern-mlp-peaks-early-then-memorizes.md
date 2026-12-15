@@ -3,7 +3,7 @@ type: issue
 id: I002-modern-mlp-peaks-early-then-memorizes
 title: Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by their
   final weights
-status: investigating
+status: mitigated
 severity: high
 phase: final
 metric: loss
@@ -343,7 +343,8 @@ not a fix).
 Outcomes of the screen and the rigor review: Resolution.
 
 ## Resolution
-Open (status investigating, phase final, 2026-12-15). The screen (E011-E018: lr 4e-3 5x512 control and seven
+Mitigated (2026-12-15), decided on validation by E022's registered rules before its test evaluation; the phase stays
+final until the report is finished. The screen (E011-E018: lr 4e-3 5x512 control and seven
 arms, 40 epochs, full data, seeds 1-3; `analysis/i002_screen_readout.py`, written before the runs) decided by E011's
 rule, final weights, validation only:
 - Weight decay 2e-2 (E014) is the best single fix and the decay candidate: val BCE 0.42623 ± 0.00081 against the
@@ -378,7 +379,32 @@ recomputation by the analyst, rigor review: accept with caveats), validation onl
   trains three times as long (120 against 40 epochs, 1.23-1.25 h against 0.41-0.50 h per seed). Its selection
   seeds lie 0.0057 above E003's DN on validation (0.88875, n 3, against 0.88307, n 5), a reading after selection,
   not a claim.
-Next: the final model E022 (step 5): E019's configuration with fresh seeds 4-8; its 1-epoch EMA kept at its best
-validation AUC is the model if it beats the final weights by a registered margin (rule 4; Candidate fix 5, agreed
-with the user on 2026-12-15); I002's status follows rules 1 and 3; one registered test evaluation against E003's
-DN (queue q011). The troubleshooting lesson waits for E022.
+Final model (q011, E022, 2026-12-15; registered readout `analysis/i002_final_readout.py --validation`, copied into
+E022's Results; analyst's diagnosis `analysis/i002_final_diagnosis.py`; rigor review: accept with caveats), validation
+only, five fresh seeds (4-8), E019's configuration:
+- Rule 1 supported: final-weights val BCE 0.42154 ± 0.00154 against the control's 0.46016 ± 0.00638 (bound 0.44739;
+  every seed below the control's lowest, 0.45469), val AUC 0.88775 ± 0.00059 (floor 0.87100). The rule measures the
+  decay and the longer training together, against a 40-epoch control of three other seeds, read unpaired.
+- Rule 2 "120 epochs confirmed": val BCE −0.00470 against E014 (95% CI −0.00673 to −0.00266; Welch p 0.0013); E022
+  trains three times as long (120 against 40 epochs; 1.27-1.32 against 0.41-0.50 active hours per seed).
+- Rule 3 delay, read on the 1-epoch EMA, a rule added after the post hoc reading of E019: the EMA-1 peaks at epochs
+  87-99 and by epoch 120 loses +0.00381, +0.00501, +0.00406, +0.00091 and +0.00380 val AUC (mean +0.00352, limit
+  0.001) while its val BCE rises from its lowest by +0.00972, +0.01315, +0.01070, +0.00218 and +0.00966 (mean +0.00908,
+  limit 0.005); no seed meets removal. The registered secondary rule on the live weights is inconclusive (+0.00266 and
+  +0.00042), the masking E019 showed.
+- Rule 4 keeps the 1-epoch EMA at its best val AUC (`ema1_best`): +0.00386, +0.00512, +0.00424, +0.00106 and +0.00395
+  over the final weights (mean +0.00364). Seed 7 passes by 0.00006, about 0.9 of its paired-DeLong standard error.
+- So I002 is mitigated, not resolved: decay 2e-2 with the longer anneal lowers the issue metric by 0.0386 against the
+  control, and the kept checkpoint comes from before the decline that remains. The val-train gap remains: the
+  fixed-weight BCE gap is +0.0372 at the final weights and +0.0174 at the kept EMA (readout 7b), against 0.0045-0.0063
+  for E003's DN. The decline the EMA avoids is about three quarters ranking and one quarter calibration, and it is
+  largest in the sparse regions of the input (E022, Analysis).
+- One of the five fresh seeds (seed 7) collapsed transiently, I003's failure: a near-constant output after epoch 41
+  (val AUC 0.50463), recovered at epoch 42, with 53% of hidden layer 4 and 66% of layer 5 dead at the end. Seeds 6
+  and 8 lost val AUC for one epoch after loss spikes. Without seed 7 every rule gives the same outcome.
+- Fresh seeds against the selection seeds (E019): final val AUC −0.00100 and the EMA's best −0.00212, an estimate of
+  the winner's curse (for the EMA it also reflects 120 readouts against 63-74).
+- On validation the kept checkpoint lies above E003's DN, +0.00832 val AUC (95% CI +0.00571 to +0.01093, Welch p
+  8.0e-5), a reading after selection that the registered test evaluation decides (E022, Analysis).
+Next: the registered test evaluation of `ema1_best` (E022, Test part), the test readout, then the report (step 6)
+and the troubleshooting lesson.

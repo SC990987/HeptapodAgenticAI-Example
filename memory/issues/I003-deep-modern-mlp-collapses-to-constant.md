@@ -2,8 +2,8 @@
 type: issue
 id: I003-deep-modern-mlp-collapses-to-constant
 title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss
-  spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout or with weight decay 4e-2;
-  11 runs, the 3 at decay 4e-2 recovered)
+  spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout, with weight decay 4e-2,
+  or in 1 of 14 runs at 2e-2; 12 runs, the 4 with decay 2e-2 or 4e-2 recovered)
 status: open
 severity: medium
 phase: evidence
@@ -11,7 +11,8 @@ metric: auc
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E015-dropout-0-1-on-every-hidden-layer-of-the,
   E016-dropout-0-2-on-every-hidden-layer-of-the, 'script:analysis/i002_screen_diagnosis.py',
-  E020-weight-decay-4e-2-against-2e-2-for-the-l, 'script:analysis/i002_confirm_diagnosis.py']
+  E020-weight-decay-4e-2-against-2e-2-for-the-l, 'script:analysis/i002_confirm_diagnosis.py',
+  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py']
 sources: []
 experiments: []
 tags: [modern-mlp, adamw, depth, dead-units, training-instability]
@@ -56,8 +57,34 @@ validation: val AUC below 0.6 at epochs 6, 8 and 13 and at epochs 5-9 and 12 (lo
 eight collapses above, all three recover. Their final weights reach val AUC 0.87354, 0.87453 and 0.87286 (refuted
 against E014 in I002). Seed 1 ends with 4% of hidden layer 4 and 14% of layer 5 dead, seeds 2 and 3 with none. At
 weight decay 2e-2 over 120 epochs (E019) the same running BCE rises by more than 0.005 within an epoch 2, 7 and 4
-times per seed, at epochs 32-60 (largest +0.0184), with no collapse. Eleven runs have now collapsed at least once (2
-at depth 8, 6 with dropout, 3 at weight decay 4e-2); only the 3 at weight decay 4e-2 recovered.
+times per seed, at epochs 32-60 (largest +0.0184), with no collapse in these three seeds (seed 3 loses 0.013 val
+AUC for one epoch, at epoch 35; next paragraph). At 2e-2 over 120 epochs a collapse did come later, in one of E022's
+five fresh seeds.
+
+A fourth case, at weight decay 2e-2, 2026-12-15 (E022, I002's final model: E019's configuration with seeds 4-8;
+`analysis/i002_final_diagnosis.py` section 1, which puts E019's and E022's eight runs through the code of
+`analysis/i002_confirm_diagnosis.py` and `analysis/i002_screen_diagnosis.py`). Seed 7 collapses once and recovers.
+Its live val AUC is 0.7756 after epoch 40 (val BCE 0.6002) and 0.5046 after epoch 41 (val BCE 0.6913), and the running
+training BCE reaches the base-rate entropy: 6 records at or above 0.68 after epoch 1 (0.6841-0.6914, epochs 41-42;
+epochs count a 'train' record's 0-based epoch + 1, as for E020, so `metrics.jsonl` labels these records 40 and 41).
+The jump starts in the 1,765 unlogged steps that end epoch 40, at lr 0.76 of the peak, as a rise of +0.2319 between
+the last record of epoch 40 and the first of epoch 41, with no build-up (the record before it lies 0.0016 above the
+run's minimum); the measure of rises within an epoch misses it and finds one rise above 0.05 afterwards (+0.0605,
+epoch 48, lr 0.67). The 1-epoch EMA reads val AUC 0.4118 after epoch 41 and 0.6856 after epoch 42, the 5-epoch EMA
+0.8436 after epoch 41 and 0.7158 at its lowest, after epoch 43. The run recovers within epoch 42 (val AUC 0.8427) and
+regains its pre-collapse best live val AUC (0.8675) at epoch 54, but keeps 5% of hidden layer 3, 53% of layer 4 and 66%
+of layer 5 dead at the final weights (first 20,000 validation rows; 5, 53 and 53% at the kept EMA of epoch 99), against
+0-9% of layer 4 and 12-26% of layer 5 in the other four seeds; AdamW's sqrt(v) exceeds 1e-8 in 45% of W4 and 16% of W5
+(other seeds 82-100% and 63-74%). Its final val AUC is 0.88733 (other seeds 0.88739-0.88878), and its 1-epoch EMA
+peaks at 0.88839 at epoch 99, 0.00375 below the mean of the other four (E022, Analysis). Three other runs of the
+configuration lose 0.013-0.076 live val AUC for one epoch at lr 0.78-0.83 of the peak and recover by the next (E019 s3
+at epoch 35; E022 s6 at epoch 38 and s8 at epoch 33, the latter with a rise of +0.0715 across the boundary of epochs
+33 and 34). Over the eight 120-epoch runs at weight decay 2e-2 the running BCE rises by more than 0.005 within an epoch
+2, 7, 4 (E019, as above) and 4, 1, 5, 7, 6 times per seed (E022 s4-s8), at epochs 26-61, and by more than 0.05 only in
+E022 s7 (epoch 48) and s8 (+0.0870, epoch 45); none of the six 40-epoch runs at 2e-2 (E014, E021) has a record at or
+above 0.68 or loses more than 0.01 val AUC in an epoch. Twelve runs have now collapsed at least once (2 at depth 8, 6
+with dropout, 3 at weight decay 4e-2, 1 of 14 at weight decay 2e-2); the 4 at weight decay 2e-2 or 4e-2 recovered, the
+one at 2e-2 with 53% of hidden layer 4 and 66% of layer 5 dead.
 
 ## Diagnosis
 At the final weights one hidden layer is entirely dead (`analysis/q006_checkpoints.py` section 5): layer 8 in seed
@@ -83,15 +110,31 @@ the 1/(1-p) rescaling are candidates), nor is the role of the rising training lo
 the only setting. A lead for the fixes, from the same screen: at lr 4e-3 and depth 5 without dropout, decoupled
 weight decay 1e-2 and 2e-2 leaves no dead unit in hidden layers 1-4 at the final weights (layer 5: 1-6% and 0%),
 against 8-14 / 30-37 / 80-83 / 96-97% in layers 2-5 at wd 1e-4 (E013, E014; diagnosis section 2c); it has not been
-tried on a recipe that collapses.
+tried on a recipe that collapses. This holds for the 40-epoch runs only: at 2e-2 over 120 epochs the seven runs that
+did not collapse end with 0-9% of layer 4 and 12-35% of layer 5 dead (E019, E022; `analysis/i002_final_diagnosis.py`
+section 1e).
 
 Strong decoupled decay is itself a trigger, and may also be what lets a network recover (2026-12-15, E020;
 `analysis/i002_confirm_diagnosis.py` section 3). At weight decay 4e-2 and the peak learning rate, decay alone
 multiplies the weight matrices by exp(−lr × wd × 9,765) = 0.21 per epoch (0.996 at 1e-4), so weights that hold a
 layer in SiLU's flat region shrink by a factor e within about 0.64 epochs. That would explain why all three E020
 runs recovered, where none of the eight runs at weight decay 1e-4 did, but it is untested: no checkpoint was kept
-from inside a collapse. It qualifies the lead above: decay 1e-2 to 2e-2 leaves no dead units at the final weights,
-while 4e-2 causes collapses of its own.
+from inside a collapse. It qualifies the lead above: decay 1e-2 to 2e-2 leaves no dead units at the final weights
+of 40-epoch runs, while 4e-2 causes collapses of its own.
+
+The decay does not reach the biases (2026-12-15, E022; `analysis/i002_final_diagnosis.py` section 1g). In this code
+AdamW's decoupled decay acts on the weight matrices only; the biases sit in a parameter group with weight decay 0
+(`src/higgs/train.py`, `make_optimizer`). At the final weights of the eight 120-epoch runs at decay 2e-2, 1,559 of
+the 1,560 dead units of hidden layers 3-5 have a bias below −10 (per-layer medians −11.5 to −15.1) and incoming
+weights 16-56 times smaller in norm than the live units' (medians). Shrinking those weights moves a dead unit's
+pre-activation toward its bias, which is below −10, so the decay keeps such a unit dead instead of reviving it. In
+E022's seed 7, 213 of the 232 units of layer 4 dead at epoch 49 are still dead at epoch 120 (19 came back above −10,
+with biases near −11), while layer 5 went from 99 dead units at epoch 49 to 339 at epoch 120. This limits the
+shrinking-weights explanation of E020's recoveries above to units whose bias is not far negative. Fixes this points
+to, all untested here: decay on the biases too, resetting dead units, normalization before the activation, and
+clipping the update during a spike. The jump of seed 7 also shows a limit of the spike measure used above: it is a
+rise of +0.2319 across an epoch boundary (the 1,765 steps after an epoch's last training record are not logged), so
+a measure of rises within an epoch does not see it.
 
 ## Literature
 <!-- The problem named as papers name it: several phrasings, including the terms of other fields that

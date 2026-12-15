@@ -3,7 +3,7 @@ type: experiment
 id: E022-final-model-of-i002-weight-decay-2e-2-at
 title: 'Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seeds, pre-registered
   test evaluation'
-status: queued
+status: running
 result: pending
 hypothesis: 'Weight decay 2e-2 trained for 120 epochs (E019''s configuration), retrained
   with five fresh seeds, keeps its I002 gain: the five-seed mean final-weights val
@@ -14,7 +14,8 @@ hypothesis: 'Weight decay 2e-2 trained for 120 epochs (E019''s configuration), r
   and by more than 0.002 on the mean'
 stage: final
 baseline: E011-i002-screen-control-the-lr-4e-3-modern-m
-runs: []
+runs: [i002-final/e436bf34ef-s4, i002-final/e436bf34ef-s5, i002-final/e436bf34ef-s6, i002-final/e436bf34ef-s7,
+  i002-final/e436bf34ef-s8]
 queue: queue/q011-i002-final.yaml
 sources: ['arxiv:2405.13698', 'arxiv:2509.14786', 'arxiv:2411.18704', 'arxiv:1402.4735',
   I002-modern-mlp-peaks-early-then-memorizes]
@@ -226,7 +227,285 @@ coincide.
   at a time).
 
 ## Results
+*Validation part (2026-12-15), written before the test evaluation; the test part follows below it.* When it was
+written no test evaluation of these runs had been made: none of the five runs holds a test file, and the test ledger
+holds 9 entries (E001 4, E003 5).
+
+Runs (q011, 2026-12-15 14:19 to 20:49 UTC, one at a time, with q007 stopped from 14:19:02 to 20:49:22 UTC):
+run:i002-final/e436bf34ef-s4, -s5, -s6, -s7 and -s8. Commit a01ba07 (committed 14:18:32 UTC and merged into main
+before the queue; the first run was created at 14:19:26 UTC). The only uncommitted file during the runs was
+`memory/experiments/runs.jsonl` (each run's `code.diff`). The readout that ran is a01ba07's: it differs from
+bb8b611's, which Setup cites, only in two registered phrases synced with this record, with no change of logic
+(`git diff bb8b611 a01ba07 -- analysis/i002_final_readout.py`). SHA-256 of the kept checkpoints
+(`checkpoints/ema1_best.pt`), taken before any test evaluation: s4 d5d1817608ea75b72a5e99eb0331a5b8de7eefae228da1c0745f140774b89231,
+s5 abcf4142745dfc93b45289639d7b206c9463cdff2aa28929b2db56fa1b5ce42b,
+s6 8a720ca8ae2703808e8deb2b797a212706aff065f7dc2a3a58826ae76bd15d01,
+s7 04f70e14f4ac562224ef1e40740b931e2019f94c5025f6fe5a3b8c5af0187a70,
+s8 c789fcf2fa11319a4d47e7a8a26356529066d9234973808342c9339d4fe3aa9b. The MPS check (`tests/test_ema_keep_best_mps.py`) ran first and passed: its three check runs are in
+pytest's temporary folder of 14:19 UTC, and the queue started only after pytest exited 0. All five runs exited 0 and
+completed 120 epochs, with no resume and no warning, error or traceback line in `stdout.log`. Four runs log their stop
+as `early_stopping` and seed 7 as `max_epochs`, all at the 120-epoch floor (`min_epochs: 120`); seed 7's live val AUC
+was still rising (best at epoch 119). The validation files of the kept EMA (`eval/val@ema1_best.json`) were written at
+20:49 UTC by `python -m higgs.evaluate <the five runs> --split val --checkpoint ema1_best` on the MPS device, before
+q007 resumed.
+
+Compute, measured: 76.2-79.1 active minutes per run (`status.json` `active_seconds`; the readout's 1.27-1.32 h), 2.0-7.3%
+more than E019's 73.7-74.7, where Setup estimated 1.3-1.8% for the readouts at every epoch. Training itself also ran
+slower: the mean of the logged training throughput was 270,618-279,059 samples/s per run against E019's
+279,489-283,469. The registered disclosure's "about 1-2%" is that estimate, not a measurement; the measured hours are
+stated beside it.
+
+Registered validation readout, `analysis/i002_final_readout.py --validation --threads 3` (run 2026-12-15 at 20:54 UTC
+on the CPU, exit 0; it reads no test file), verbatim:
+
+```
+E022 registered validation readout (I002 final model; rules 1-4 from validation files only; no test file is read)
+runs: /Users/alexcampbell/Documents/HeptapodAgenticAI-Example/runs/i002-final/e436bf34ef-s4 to -s8
+
+1. Per seed: the final weights (eval/val.json, epoch 120) and the 1-epoch EMA kept at its best val AUC (eval/val@ema1_best.json)
+| seed | run | final val BCE | final val AUC | kept EMA epoch | kept EMA val AUC | kept EMA val BCE | kept - final val AUC | active hours |
+|---|---|---|---|---|---|---|---|---|
+| 4 | i002-final/e436bf34ef-s4 | 0.42177 | 0.88764 | 90 | 0.89150 | 0.41202 | +0.00386 | 1.32 |
+| 5 | i002-final/e436bf34ef-s5 | 0.42382 | 0.88739 | 88 | 0.89251 | 0.41023 | +0.00512 | 1.27 |
+| 6 | i002-final/e436bf34ef-s6 | 0.42061 | 0.88878 | 89 | 0.89302 | 0.40940 | +0.00424 | 1.29 |
+| 7 | i002-final/e436bf34ef-s7 | 0.41972 | 0.88733 | 99 | 0.88839 | 0.41719 | +0.00106 | 1.31 |
+| 8 | i002-final/e436bf34ef-s8 | 0.42177 | 0.88758 | 87 | 0.89153 | 0.41187 | +0.00395 | 1.31 |
+| 5-seed mean ± SD | | 0.42154 ± 0.00154 | 0.88775 ± 0.00059 | | 0.89139 ± 0.00180 | 0.41214 ± 0.00303 | +0.00364 | |
+
+2. Rule 1, the issue metric against the screen's control (E011, seeds 1-3, unpaired; final weights)
+   five-seed mean final val BCE 0.42154 (SD 0.00154) against E011's mean 0.46016 (SD 0.00638):
+   below E011's mean - 2 SD (0.44739): yes; every seed below E011's lowest (0.45469): yes (s4 0.42177, s5 0.42382, s6 0.42061, s7 0.41972, s8 0.42177); mean final val AUC 0.88775 no lower than E011's mean - SD (0.87100): yes
+   RULE 1 -> SUPPORTED
+   (Rule 1 measures decay and training length together against a 40-epoch control.)
+
+3. Rule 2, 120 epochs against 40 with fresh seeds: Welch's t, two-sided, of the five final val BCEs against E014's three (seeds 1-3)
+   E022 0.42154 ± 0.00154 (n 5) against E014 0.42623 ± 0.00081 (n 3): difference -0.00470, 95% CI [-0.00673, -0.00266]; t = -5.64, df = 5.99, two-sided p = 0.00134
+   RULE 2 -> "120 epochs confirmed"
+   beside it, not decisive: the final val AUC, difference +0.00400, 95% CI [+0.00315, +0.00485]; t = 11.62, df = 5.85, two-sided p = 2.92e-05
+   E022 trains three times as long as E014: 120 against 40 epochs; active hours per seed 1.27-1.32 against 0.41-0.50.
+
+4. Rule 3, removal or delay read on the 1-epoch EMA (auc_ema1, loss_ema1 of epochs 1-120 in metrics.jsonl; final: eval/val@ema1.json)
+| seed | peak EMA-1 val AUC (epoch) | final EMA-1 val AUC | peak - final | lowest EMA-1 val BCE (epoch) | final EMA-1 val BCE | final - lowest |
+|---|---|---|---|---|---|---|
+| 4 | 0.89150 (90) | 0.88768 | +0.00381 | 0.41202 (90) | 0.42173 | +0.00972 |
+| 5 | 0.89251 (88) | 0.88750 | +0.00501 | 0.41021 (87) | 0.42336 | +0.01315 |
+| 6 | 0.89302 (89) | 0.88895 | +0.00406 | 0.40939 (88) | 0.42009 | +0.01070 |
+| 7 | 0.88839 (99) | 0.88748 | +0.00091 | 0.41717 (96) | 0.41936 | +0.00218 |
+| 8 | 0.89153 (87) | 0.88773 | +0.00380 | 0.41187 (87) | 0.42153 | +0.00966 |
+   every seed within 0.002 (BCE): no, within 0.0005 (AUC): no; five-seed means: final - lowest BCE +0.00908 (> 0.005: yes), peak - final AUC +0.00352 (> 0.001: yes)
+   RULE 3 -> DELAY
+   secondary, not decisive: E019's rule on the live weights (each run's 'eval' records, epochs 1-120; final: eval/val.json)
+   seed 4: peak val AUC 0.88783 (epoch 111), peak - final +0.00019; lowest val BCE 0.41945 (epoch 99), final - lowest +0.00233
+   seed 5: peak val AUC 0.88831 (epoch 98), peak - final +0.00092; lowest val BCE 0.41850 (epoch 95), final - lowest +0.00531
+   seed 6: peak val AUC 0.88942 (epoch 102), peak - final +0.00064; lowest val BCE 0.41709 (epoch 102), final - lowest +0.00351
+   seed 7: peak val AUC 0.88738 (epoch 119), peak - final +0.00004; lowest val BCE 0.41951 (epoch 115), final - lowest +0.00021
+   seed 8: peak val AUC 0.88789 (epoch 105), peak - final +0.00031; lowest val BCE 0.41982 (epoch 97), final - lowest +0.00195
+   five-seed means: final - lowest +0.00266, peak - final +0.00042 -> live weights: inconclusive
+
+5. Rule 4, the checkpoint kept (validation files only; candidates ema1_best and final)
+   kept EMA - final weights, val AUC per seed: s4 +0.00386, s5 +0.00512, s6 +0.00424, s7 +0.00106, s8 +0.00395; every seed >= 0.001: yes; five-seed mean +0.00364 > 0.002: yes
+   RULE 4 -> the kept EMA (checkpoint ema1_best)
+   optimism of the kept EMA's val AUC (raw maximum over 120 readouts - maximum of the quartic fit to epochs 61-120, 0.01-epoch grid): s4 +0.000052 (fit max 0.89145 at epoch 90.02), s5 +0.000001 (fit max 0.89251 at epoch 87.75), s6 +0.000007 (fit max 0.89301 at epoch 88.83), s7 +0.000080 (fit max 0.88831 at epoch 99.74), s8 -0.000036 (fit max 0.89157 at epoch 88.11)
+
+6. I002 -> MITIGATED (rule 1 supported, rule 3 delay)
+
+7. Reported beside the rules, not decisive
+   a. Per seed: EMA-1 and EMA-5 at epoch 120 (eval/val@ema1.json, val@ema5.json) and each EMA's best reading (summary.json ema.best)
+   seed 4: EMA-1 at 120 0.88768 / 0.42173, EMA-5 at 120 0.88834 / 0.42024 (val AUC / BCE); best EMA-1 0.89150 / 0.41202 at epoch 90, best EMA-5 0.89119 / 0.41291 at epoch 97
+   seed 5: EMA-1 at 120 0.88750 / 0.42336, EMA-5 at 120 0.88823 / 0.42154 (val AUC / BCE); best EMA-1 0.89251 / 0.41023 at epoch 88, best EMA-5 0.89216 / 0.41239 at epoch 95
+   seed 6: EMA-1 at 120 0.88895 / 0.42009, EMA-5 at 120 0.88961 / 0.41844 (val AUC / BCE); best EMA-1 0.89302 / 0.40940 at epoch 89, best EMA-5 0.89288 / 0.40955 at epoch 96
+   seed 7: EMA-1 at 120 0.88748 / 0.41936, EMA-5 at 120 0.88772 / 0.41894 (val AUC / BCE); best EMA-1 0.88839 / 0.41719 at epoch 99, best EMA-5 0.88809 / 0.41811 at epoch 107
+   seed 8: EMA-1 at 120 0.88773 / 0.42153, EMA-5 at 120 0.88834 / 0.42018 (val AUC / BCE); best EMA-1 0.89153 / 0.41187 at epoch 87, best EMA-5 0.89139 / 0.41307 at epoch 94
+   b. Checkpoint passes on the CPU (checkpoints/last.pt and ema1_best.pt; 500,000 validation rows; 500,000 training rows from default_rng(20261213); eval mode)
+| seed | checkpoint | val BCE | val BCE recalibrated | train BCE | gap val - train | val AUC | train AUC | AUC gap train - val |
+|---|---|---|---|---|---|---|---|---|
+| 4 | final | 0.42177 | 0.41887 | 0.38154 | +0.04023 | 0.88764 | 0.90784 | +0.02020 |
+| 4 | ema1_best | 0.41202 | 0.41150 | 0.39347 | +0.01855 | 0.89150 | 0.90160 | +0.01011 |
+| 5 | final | 0.42382 | 0.41956 | 0.37667 | +0.04715 | 0.88739 | 0.91026 | +0.02287 |
+| 5 | ema1_best | 0.41023 | 0.40974 | 0.39118 | +0.01905 | 0.89251 | 0.90284 | +0.01033 |
+| 6 | final | 0.42061 | 0.41711 | 0.37871 | +0.04190 | 0.88878 | 0.90924 | +0.02046 |
+| 6 | ema1_best | 0.40940 | 0.40889 | 0.39076 | +0.01865 | 0.89302 | 0.90302 | +0.01001 |
+| 7 | final | 0.41972 | 0.41885 | 0.40107 | +0.01865 | 0.88733 | 0.89741 | +0.01008 |
+| 7 | ema1_best | 0.41719 | 0.41675 | 0.40340 | +0.01380 | 0.88839 | 0.89618 | +0.00779 |
+| 8 | final | 0.42177 | 0.41900 | 0.38357 | +0.03819 | 0.88758 | 0.90682 | +0.01924 |
+| 8 | ema1_best | 0.41187 | 0.41137 | 0.39508 | +0.01679 | 0.89153 | 0.90075 | +0.00922 |
+| mean | final | 0.42154 | 0.41868 | 0.38431 | +0.03722 | 0.88775 | 0.90631 | +0.01857 |
+| mean | ema1_best | 0.41214 | 0.41165 | 0.39478 | +0.01737 | 0.89139 | 0.90088 | +0.00949 |
+   c. Five-seed means (fresh seeds 4-8) against E019's three (seeds 1-3, the selection seeds); fresh - selection estimates the winner's curse
+   final val BCE: E022 0.42154 ± 0.00154, E019 0.42072 ± 0.00327, fresh - selection +0.00082
+   final val AUC: E022 0.88775 ± 0.00059, E019 0.88875 ± 0.00183, fresh - selection -0.00100
+   1-epoch EMA, best val AUC: E022 0.89139 ± 0.00180, E019 0.89351 ± 0.00196, fresh - selection -0.00212
+   d. The rule-4 checkpoint (ema1_best) against E003's DN on validation (final weights at its 2014-rule stop, five seeds): Welch's t, two-sided
+   val AUC: E022 0.89139 ± 0.00180, E003 0.88307 ± 0.00178; difference +0.00832, 95% CI [+0.00571, +0.01093]; t = 7.35, df = 8.00, p = 8.01e-05
+   val BCE: E022 0.41214 ± 0.00303, E003 0.42595 ± 0.00294; difference -0.01381, 95% CI [-0.01816, -0.00945]; t = -7.31, df = 7.99, p = 8.37e-05
+
+8. Next (E022, Test part): copy this output into the record's Results and commit it, with the user's approval, before any test command; then the one registered test evaluation:
+   python -m higgs.evaluate i002-final/e436bf34ef-s4 i002-final/e436bf34ef-s5 i002-final/e436bf34ef-s6 i002-final/e436bf34ef-s7 i002-final/e436bf34ef-s8 --split test --checkpoint ema1_best --reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN"
+
+Stated with every comparison against E003, Table 1 or Suppl. Table 3 (E022, Disclosed with the result, verbatim):
+  - Checkpoint, if rule 4 keeps the EMA: the final model is the 1-epoch weight EMA kept at its best validation AUC (checkpoint ema1_best), a weight average within one run selected on validation, not an ensemble; E003's DN and the paper's networks are evaluated at their final weights, and on E003's DN the same readout adds 0.00005-0.00009 to the val AUC.
+  - Compute: 1,065,985 parameters against 279,901 for E003's DN and 370,201 for the "DN 6 layers" of Suppl. Table 3 (five hidden layers of 300 in our count); 120 epochs at batch 1024 against 843-893 epochs at batch 100 for E003, whose active hours per seed were 12.6-17.9, epochs 1-200 included; the EMA readouts at every epoch add about 1-2% to a run.
+  - Selection: E019's configuration was chosen on seeds 1-3 in two rounds (the I002 screen, seven fixes against a control, then its confirmation of four arms); seeds 4-8 chose nothing but the checkpoint, by rule 4 on validation, before the test look.
+  - Post hoc: rule 3 on the EMA and the EMA checkpoint of rule 4 were added after a post hoc reading of the EMA that E019 logged on seeds 1-3.
+  - Suppl. Table 3 gives no spread or run count for 0.893; it is treated as exact.
+  Measured beside them: active hours per seed s4 1.32, s5 1.27, s6 1.29, s7 1.31, s8 1.31.
+```
+
+`labmind compare i002-final i002-wd2e-2-120ep i002-wd2e-2 i002-control --baseline i002-control --also loss --also
+auc_ema1`. None of its columns is a registered value: it groups E022 with E019 (the same config hash e436bf34, eight
+runs), and it reads each run at its best-val-AUC evaluation, not at the final weights (issue I004).
+
+```
+grp  config    experiment                    n  states       best val_auc       val_loss @sel      val_auc_ema1 @sel  test  epochs  time/run  optim.weight_decay  train.max_epochs  train.early_stopping.min_epochs
+---  --------  ----------------------------  -  -----------  -----------------  -----------------  -----------------  ----  ------  --------  ------------------  ----------------  -------------------------------
+A    e436bf34  i002-final,i002-wd2e-2-120ep  8  completed:8  0.8886 ± 0.0013    0.4188 ± 0.0025    0.8905 ± 0.0022    -     120     1h16m     0.02                120               120
+B    87a97516  i002-wd2e-2                   3  completed:3  0.8838 ± 3.94e-04  0.4259 ± 8.01e-04  0.8842 ± 4.35e-04  -     40      26m47s    0.02                40                40
+C    427d380b  i002-control                  3  completed:3  0.8725 ± 3.56e-04  0.4461 ± 7.97e-04  0.8742 ± 6.46e-04  -     40      24m13s    0.0001              40                40
+A vs C: val_auc diff +0.01609 (Welch p=1.74e-10)
+A vs C: val_loss @sel diff -0.02722 (Welch p=5.82e-10)
+A vs C: val_auc_ema1 @sel diff +0.01627 (Welch p=1.76e-08)
+B vs C: val_auc diff +0.01131 (Welch p=3.57e-06)
+B vs C: val_loss @sel diff -0.02016 (Welch p=6.52e-06)
+B vs C: val_auc_ema1 @sel diff +0.00997 (Welch p=6.78e-05)
+@sel: read at the evaluation where val_auc is best (the checkpoint selection keeps)
+```
 
 ## Analysis
+Validation only: `analysis/i002_final_diagnosis.py` (run 2026-12-15 on the CPU, 3 threads, beside q007; sections 0-2,
+deterministic) beside the registered readout in Results. Nothing here changes a rule's verdict.
+
+Inputs and run health (section 0). The 15 score files read here (`eval/val_scores.npz` and
+`eval/val@ema1_best_scores.npz` of the five runs, E003's `eval/val_scores.npz`) store the labels of the paper
+protocol's validation rows 10,000,000-10,499,999 in file order (equal to `data/processed/y.npy` there), reproduce the
+AUC of their eval json exactly, and agree with a CPU recompute of `last.pt` or `ema1_best.pt` on the first 20,000
+rows to 3.6e-5 in probability. The five runs completed 120 epochs without a resume, a NaN or a diverged event
+(`status.json`, `metrics.jsonl` events, `stdout.log`). Thirteen values of the readout, recomputed from the raw files
+without its code, match it at its printed precision: seed 7's rule-4 difference (+0.00106, from the json files and
+from the stored scores), seed 5's EMA-1 peak (0.89251, epoch 88), lowest val BCE (0.41021, epoch 87) and final minus
+lowest (+0.01315), seed 6's final val BCE (0.42061), the five-seed mean (0.42154), E011's bound (0.44739), rule 2's
+difference (−0.00470) and p (0.00134), and seed 7's optimism (+0.000080, from an independent quartic fit). The rigor
+review (2026-12-15) recomputed rules 1-4 from the run files without the readout's code and reproduced every value;
+a CPU pass of `last.pt` and `ema1_best.pt` over the 500,000 validation rows reproduced every AUC to 1.1e-8.
+
+Predictions (Hypothesis and prediction), checked on validation. The five-seed means fall in their predicted ranges:
+final-weights val BCE 0.42154 (predicted 0.414-0.427), final-weights val AUC 0.88775 (0.885-0.892) and the kept EMA's
+val AUC 0.89139 (0.890-0.896). Rule 1 is supported, rule 3 finds delay and rule 4 keeps the EMA, as predicted, so
+I002 is mitigated. Two predictions fail, both in seed 7: its EMA-1 peaks at epoch 99, outside the predicted 80-98
+(the other four at epochs 87-90), and its kept EMA gains +0.00106 over its final weights, below the predicted 0.002-
+0.007 in every seed (the other four +0.00386 to +0.00512).
+
+Seed 7 collapsed and recovered (section 1; issue I003). Epochs count as in I003's scripts: a 'train' record's 0-based
+epoch + 1, so the records that `metrics.jsonl` labels epoch 40 belong to epoch 41. Level with the other four seeds
+until then (live val AUC −0.0041 to +0.0001 from their mean at epochs 10, 20, 30 and 39), seed 7's val AUC fell to
+0.7756 after epoch 40 (val BCE 0.6002) and to 0.5046 after epoch 41 (val BCE 0.6913, a near-constant output), and the
+four running-training-BCE records of epoch 41 read 0.6841-0.6914, the base-rate entropy (6 records at or above 0.68,
+epochs 41-42). The jump began in the 1,765 unlogged steps that end epoch 40, at 0.76 of the peak learning rate, with no
+build-up: the last record before it (0.4522) lay 0.0016 above the run's minimum. The jump is a rise of +0.2319 across
+the epoch boundary, so I003's within-epoch measure misses it; it finds one rise above 0.05 later (+0.0605 in epoch 48,
+lr 0.67 of the peak). The 1-epoch EMA read val AUC 0.4118 after epoch 41 and 0.6856 after epoch 42; the 5-epoch EMA
+fell to 0.7158 after epoch 43. The run recovered within epoch 42 (val AUC 0.8427) and regained its pre-collapse best
+live val AUC (0.8675) at epoch 54, its best EMA-1 (0.8786) at epoch 59 and its best EMA-5 (0.8722) at epoch 65, but not
+all its units: at the final weights 5% of hidden layer 3, 53% of layer 4 and 66% of layer 5 are dead (largest
+pre-activation below −10 on the first 20,000 validation rows), against no dead unit in layers 1-3, 0-9% in layer 4 and
+12-26% in layer 5 in seeds 4, 5, 6 and 8; the kept EMA (epoch 99) has 5%, 53% and 53%. The square root of AdamW's second
+moment exceeds 1e-8 in 45% of the entries of W4 and 16% of W5 (the other four seeds 82-100% and 63-74%): those units get no gradient.
+Weight decay cannot revive them: AdamW's decoupled decay acts on the weight matrices only (`src/higgs/train.py`,
+`make_optimizer`), so it moves a dead unit's pre-activation toward its bias, and at the final weights of the eight
+120-epoch runs at 2e-2, 1,559 of the 1,560 dead units in layers 3-5 have a bias below −10 (medians −11.5 to −15.1 per
+layer) and incoming weights 16-56 times smaller in norm than the live units' (section 1g). In seed 7, 213 of the 232
+units of layer 4 that were dead at epoch 49 (median bias −12.4) are still dead at epoch 120 and 19 are back above −10
+with biases near −11; layer 5 died mostly after the recovery (99 dead units at epoch 49, 339 at epoch 120).
+With 53% and 66% of its last two hidden layers lost, seed 7 fits the training rows less (fixed-weight training BCE
+0.40107 against 0.37667-0.38357; Results 7b) and its EMA-1 peaks later and lower (0.88839 at epoch 99; the other four
+0.89150-0.89302 at epochs 87-90). The other four seeds' mean EMA-1 had reached seed 7's EMA-1 of epochs 60, 80 and 99 by
+epochs 41, 62 and 68, a gap that grows: the collapse lowered the ceiling more than it delayed the run. Its final
+weights are the least overfit and the best calibrated of the five (val BCE 0.41972, the lowest; ECE 0.0088 against
+0.0166-0.0209; section 2d). Smaller events of the same kind: E022 seeds 6 and 8 and E019 seed 3 lose 0.048, 0.076
+and 0.013 live val AUC for one epoch (epochs 38, 33 and 35, at 0.78-0.83 of the peak learning rate) and recover by the
+next; the running BCE rises by more than 0.005 within an epoch 4, 1, 5, 7 and 6 times in seeds 4-8 (epochs 26-61;
+E019's seeds 2, 7 and 4) and by more than 0.05 only in seeds 7 (epoch 48) and 8 (+0.0870, epoch 45). One of the 14
+runs at weight decay 2e-2 (E014, E019, E021, E022) collapsed; none of the six 40-epoch ones lost more than 0.01 val
+AUC in an epoch.
+
+What the collapse changes under the registered rules: no verdict. The no-verdict clause does not apply: the run
+completed, and its final weights and kept EMA give 488,787 and 489,078 distinct validation scores and val AUC 0.88733
+and 0.88839. So the rules read all five seeds as registered, and the test evaluation covers seed 7's kept EMA, a
+working model of this configuration with part of two hidden layers dead; leaving the seed out after seeing it would
+select seeds on their outcome. The collapse moves the values the rules read. Seed 7 gives the lowest final val BCE
+(0.41972, in favour of rules 1 and 2), the smallest EMA decline (peak minus final EMA-1 val AUC +0.00091, final minus
+lowest EMA-1 val BCE +0.00218; rule 3's five-seed means stay above their thresholds) and the smallest rule-4 margin,
++0.00106 against the every-seed threshold of 0.001. Rule 4 reads the raw maximum; measured from the maximum of the
+quartic fit that the readout reports beside it (0.88831), seed 7's margin would be +0.00098. Without seed 7 the SD of
+the kept EMA's val AUC over seeds would be 0.00075 instead of 0.00180 (section 1f), so the spread that the registered
+test comparison with E003 meets is set by this seed.
+
+Where the kept EMA gains over the final weights (section 2; paired by seed). +0.00364 ± 0.00153 val AUC (paired t 95%
+[+0.00174, +0.00554]; per seed paired DeLong z 16.5-35.4). The gain is positive in each of the 93 validation slices
+(deciles of the 7 high-level masses, lepton pT and the missing energy; 0, 1 or 2 b-tagged jets) in all five seeds and
+largest where events are sparse: without a b-tagged jet (4,652 rows, 0.9%; +0.0195, seeds +0.0033 to +0.0281), in the
+top deciles of m_wwbb (+0.0082), m_wbb (+0.0078), m_jlv (+0.0078), m_jjj (+0.0073) and the missing energy (+0.0069),
+and in the lowest decile of m_bb (+0.0077); +0.0020 to +0.0030 in the central deciles (outer deciles +0.0059, inner
++0.0032). The pattern repeats across seeds (the 90 decile gains correlate +0.89 to +0.94 between seeds) and differs
+between bins beyond noise (Cochran's Q on the per-slice paired DeLong differences, p < 0.013 for every variable and
+seed); seed 7 gains least in every slice (+0.0004 to +0.0033). On the ROC curve the gain falls in about equal parts on
+the background-efficiency bands 0.01-0.1, 0.1-0.3 and 0.3-1 (shares 0.27-0.30, 0.30-0.34 and 0.32-0.35 per seed),
+which hold 5%, 18% and 77% of the area, so it is concentrated at high purity: signal efficiency at background
+efficiency 1e-3 0.0869 ± 0.0057 for the final weights and 0.1045 ± 0.0033 for the kept EMA (+0.0175, paired 95%
+[+0.0075, +0.0276]), at 1e-2 0.2737 and 0.2902 (+0.0165); signal fraction of the 1% highest-scored events 0.9956 and
+0.9985. The final weights are overconfident at both ends: observed minus predicted +0.006 to +0.026 in the 9 lowest of
+20 equal-count score bins and −0.006 to −0.023 in the 10 highest (ECE 0.0165 ± 0.0046, Platt slope 0.881 ± 0.033); the
+kept EMA has the same pattern smaller (+0.002 to +0.010 in the 9 lowest bins, −0.001 to −0.006 in the 9 highest; ECE
+0.0050 ± 0.0006, slope 0.966 ± 0.005). Of the kept EMA's val BCE gain of 0.0094, 0.0070 is ranking (isotonic BCE 0.41868 to 0.41165, fitted
+in-sample) and 0.0023 calibration (0.00283 to 0.00049). Per event the kept EMA lowers the loss on 41-44% of the
+events and raises it slightly on the rest; the per-event changes correlate weakly between seeds (Spearman +0.13 to
++0.17), their slice means strongly. Reading: the decline that the kept EMA avoids (rule 3) is I002's memorization,
+concentrated in the sparse regions of the input and carried by a logit scale that grows overconfident (E019,
+Analysis); the seed that memorized least gains least.
+
+Against E003's DN, on validation only (wording accepted by the rigor review, 2026-12-15). E022's kept checkpoint
+lies above E003's DN. The 1-epoch weight EMA kept at its best validation AUC (checkpoint ema1_best, the highest of 120
+per-epoch readouts on the same 500,000 validation rows) reached val AUC 0.89139 ± 0.00180 over five fresh seeds
+(4-8), against 0.88307 ± 0.00178 for E003's DN at its final weights over five seeds: +0.00832 (95% CI +0.00571 to
++0.01093; Welch's t = 7.35, df 8.0, two-sided p = 8.0e-5). At the final weights of both, the same checkpoint policy,
+the difference is +0.00468 (95% CI +0.00250 to +0.00685; Welch p = 0.0028; descriptive, not registered). These are
+validation readings after selection: E019's configuration was chosen on seeds 1-3 with these validation rows, and
+each run's kept epoch was chosen on them again (estimated optimism of that maximum −0.00004 to +0.00008 per seed).
+They do not estimate test AUC and are not compared with the paper's published values, which are test AUCs. The
+comparison with E003 is decided by the registered test evaluation. In each of the 25 seed pairs a paired DeLong test
+on the shared validation rows gives z 15.6-59.5; without seed 7 the difference is +0.00907 (descriptive). Stated with
+it (Test part, verbatim), with the measured active hours per seed (1.27-1.32):
+- Checkpoint, if rule 4 keeps the EMA: the final model is the 1-epoch weight EMA kept at its best validation AUC
+  (checkpoint ema1_best), a weight average within one run selected on validation, not an ensemble; E003's DN and
+  the paper's networks are evaluated at their final weights, and on E003's DN the same readout adds 0.00005-0.00009
+  to the val AUC.
+- Compute: 1,065,985 parameters against 279,901 for E003's DN and 370,201 for the "DN 6 layers" of Suppl. Table 3
+  (five hidden layers of 300 in our count); 120 epochs at batch 1024 against 843-893 epochs at batch 100 for E003,
+  whose active hours per seed were 12.6-17.9, epochs 1-200 included; the EMA readouts at every epoch add about
+  1-2% to a run.
+- Selection: E019's configuration was chosen on seeds 1-3 in two rounds (the I002 screen, seven fixes against a
+  control, then its confirmation of four arms); seeds 4-8 chose nothing but the checkpoint, by rule 4 on
+  validation, before the test look.
+- Post hoc: rule 3 on the EMA and the EMA checkpoint of rule 4 were added after a post hoc reading of the EMA that
+  E019 logged on seeds 1-3.
+The "about 1-2%" is the registered estimate; the runs took 2.0-7.3% longer than E019's (Results).
+
+Where the kept EMA gains over E003's DN (section 2; unpaired, five seeds each). +0.00832 val AUC (Welch 95% [+0.00571,
++0.01093]; Results 7d). The kept EMA is above the DN in all 93 slices (Welch 95% interval above 0 in each; +0.0054 to
++0.0147, median +0.0085), most where the DN is weakest (correlation over slices with the DN's slice AUC −0.76): the top
+deciles of m_jj (+0.0137, +0.0147) and the lowest of m_wbb and m_wwbb (+0.0130 each). Of the AUC difference, 25%, 43%
+and 31% lie in the background-efficiency bands 0.01-0.1, 0.1-0.3 and 0.3-1; the signal efficiency is higher at every
+working point read (+0.0084 [+0.0030, +0.0138] at background efficiency 1e-3, +0.0171 at 1e-2, +0.0236 at 0.1, +0.0130
+at 0.3), and the 1% highest-scored events are as pure (0.9985 against 0.9986). The DN is the better calibrated (ECE
+0.0034 ± 0.0009, Platt slope 0.985 ± 0.003, calibration part 0.00037 against 0.00049), so the kept EMA's val BCE
+advantage over it (0.01381, Results 7d) is ranking (isotonic BCE 0.41165 against 0.42558, a difference of 0.01393,
+of which the kept EMA's larger calibration part gives back 0.00012). E022's final weights
+are +0.00468 above the DN (Welch 95% [+0.00250, +0.00685]) but below it without a b-tagged jet (−0.0134 [−0.0229,
+−0.0039], the one slice whose interval lies below 0) and at background efficiency 1e-3 (signal efficiency −0.0091),
+and level with it in the top deciles of m_wwbb, m_wbb, the missing energy and lepton pT (−0.0014 to +0.0005). Of the
+kept EMA's lead over the DN, +0.0047 comes with the training recipe (the final weights) and +0.0036 from the
+checkpoint, and the checkpoint part lifts the sparse regions and the high-purity end above the DN.
+
+The test part follows the registered evaluation (Test part): one evaluation of the five runs at `ema1_best`, the
+checkpoint rule 4 chose, then the test readout.
 
 ## Follow-ups

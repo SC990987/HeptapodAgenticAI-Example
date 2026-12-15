@@ -50,19 +50,15 @@ Reference points below the reproduction (E001, E003, I001):
   with fresh seeds is E022.
 
 ## In flight
-- q011-i002-final (E022, I002's final model; seeds 4-8, one entry per seed; about 6.3 h alone; set up on 2026-12-15
-  on branch `i002-step5-final-model`): runs `i002-final/e436bf34ef-s4` to `-s8`, E019's training hash with
-  `runtime.ema_keep_best` and the EMAs read at every epoch. To run after the merge and one Ctrl-C in q007's
-  terminal, from the project root: `HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs
-  tests/test_ema_keep_best_mps.py && .venv.nosync/bin/labmind queue run queue/q011-i002-final.yaml --notify &&
-  .venv.nosync/bin/python -m higgs.evaluate i002-final/e436bf34ef-s4 i002-final/e436bf34ef-s5
-  i002-final/e436bf34ef-s6 i002-final/e436bf34ef-s7 i002-final/e436bf34ef-s8 --split val --checkpoint ema1_best;
-  .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify`. If the MPS check fails (switch on and
-  off must train bit-identically), q007 restarts without q011. When it finishes: confirm that the MPS check passed
-  and that the five `eval/val@ema1_best.json` files exist; run `analysis/i002_final_readout.py --validation
-  --threads 3` (CPU, beside q007), copy its output into E022's Results, get the rigor review, and commit (with the
-  user's approval) before the registered test evaluation of the checkpoint rule 4 chose (E022, Test part); then the
-  test readout and I002 step 6.
+- q011-i002-final (E022, I002's final model) finished on 2026-12-15: the MPS check passed at 08:19 CST, the five
+  runs `i002-final/e436bf34ef-s4` to `-s8` trained one at a time from 08:19 to 14:49 CST (1.27-1.32 active h each),
+  and `eval/val@ema1_best.json` was written for each before q007 resumed. Registered validation readout at 14:54 CST
+  (E022, Results): rule 1 supported, rule 2 "120 epochs confirmed", rule 3 delay, rule 4 keeps the 1-epoch EMA at
+  its best val AUC (`ema1_best`, val AUC 0.89139 ± 0.00180 against 0.88775 ± 0.00059 for the final weights), so I002
+  is mitigated. Seed 7 collapsed transiently (I003): a loss spike late in epoch 40, a near-constant output at the end
+  of epoch 41 (val AUC 0.50463), recovered at epoch 42; it passed rule 4 by 0.00006. Rigor review: accept with
+  caveats, ready for the test look. Next: the validation part committed with the user's approval, then the registered
+  test evaluation of `ema1_best` (E022, Test part), the test readout and I002 step 6.
 - q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at 09:00
   CST): seed 1 completed at epoch 903 on 2026-12-14 at 08:07 CST (23.1 active h, val AUC 0.8896 at its final
   weights; it shared the GPU with q006 until 19:51 CST on 2026-12-13, and the two queues together did 1.00 solo
@@ -70,9 +66,9 @@ Reference points below the reproduction (E001, E003, I001):
   08:27 CST after 19 epochs (checkpoint saved) so that q008 and q009 ran alone; it resumed at 19:57 CST and was at
   epoch 95 at 21:17 CST, at about 64 s per epoch (157k samples/s). It was stopped again at epoch 133 for q010 and
   resumed at 04:12 CST on 2026-12-15 (epoch 300 at 07:07 CST, about 63 s per epoch); by the user's decision of
-  2026-12-15 it is stopped a third time for q011 and resumes after it, so q007 ends about 42-45 h after q011 does:
-  seed 2 needs about 8.5-9.6 h more from epoch 364 (at 08:15 CST; seed 1 stopped at epoch 903) and seeds 3-5
-  13.9-14.8 h each alone (E004 Setup), about 17:30-21:00 CST on 2026-12-17 if q011 starts near 09:00 CST. From the
+  2026-12-15 it was stopped a third time for q011, at epoch 367 at 08:19 CST, and resumed at 14:49 CST (epoch 376 at
+  15:00 CST). Seed 2 needs about 9 h more (seed 1 stopped at epoch 903) and seeds 3-5 13.9-14.8 h each alone (E004
+  Setup), so q007 ends about 18:00-21:00 CST on 2026-12-17. From the
   first resumption on, training drains an autorelease pool (commit bce94da), which stops the host-memory leak of
   about 370 bytes per step (13 GB of a 16 GB footprint by seed 1's epoch 380; lesson
   `mps-reductions-leak-autoreleased-objects`); training is bit-identical with it and the run ids are unchanged. Do
@@ -91,7 +87,8 @@ Reference points below the reproduction (E001, E003, I001):
   2026-12-10.
 
 ## Open issues
-- I002-modern-mlp-peaks-early-then-memorizes (high; step 5 of 6, phase final, opened 2026-12-13): the modern AdamW
+- I002-modern-mlp-peaks-early-then-memorizes (high; mitigated on validation 2026-12-15; step 6 of 6 next, phase final,
+  opened 2026-12-13): the modern AdamW
   MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights. Issue metric: val BCE (`loss`) at
   the final weights, minimize. Screen (E011-E018): weight decay 2e-2 (E014) is the best single fix. Confirmation
   (q010, 2026-12-15): E019 (decay 2e-2, 120 epochs) inconclusive on removal against delay and chosen as the final
@@ -100,12 +97,16 @@ Reference points below the reproduction (E001, E003, I001):
   sets in late in the anneal and is not removed. Final model E022 registered 2026-12-15: E019's configuration with
   fresh seeds 4-8; the 1-epoch weight EMA kept at its best val AUC is the final model if it beats the final weights
   by at least 0.001 in every seed and 0.002 on the mean (rule 4, the user's decision); one pre-registered test
-  evaluation of the chosen checkpoint. Queue q011 (about 6.3 h) is being prepared.
+  evaluation of the chosen checkpoint. q011 finished on 2026-12-15: by the registered rules on validation, rule 1 is
+  supported and rule 3 finds delay, so I002 is mitigated, and rule 4 keeps `ema1_best` (E022, Results; rigor review:
+  accept with caveats). The registered test evaluation follows the pre-test commit.
 - I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): unnormalized SiLU MLPs under
   AdamW die to a constant output after a training-loss spike in the high-learning-rate phase, with a dead hidden
   layer: 8 of 8 runs with a trigger (8x512 at lr 2e-3, both seeds; 5x512 with dropout 0.1 or 0.2 at lr 4e-3, all 6
   seeds of E015-E016). A third trigger (2026-12-15): weight decay 4e-2 at lr 4e-3 (E020) sent all 3 seeds to a
-  constant output several times in epochs 5-18, and all 3 recovered. Candidates: normalization and residual
+  constant output several times in epochs 5-18, and all 3 recovered. A fourth case (2026-12-15, E022): 1 of the 14
+  runs at decay 2e-2 (E022 seed 7) collapsed once in epochs 40-41 and recovered, with 53% and 66% of its last two
+  hidden layers left dead; the dead units sit behind biases below −10, which the decay does not reach. Candidates: normalization and residual
   blocks, and weight decay of 1e-2 to 2e-2, which leaves no dead unit in the 5x512 (E013, E014) but not 4e-2.
   After I002.
 - I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
