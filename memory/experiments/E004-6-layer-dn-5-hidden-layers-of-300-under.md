@@ -110,6 +110,25 @@ Disclosed with the result:
   train in one piece. From the resumption on, training drains an autorelease pool (commit bce94da), which stops a
   host-memory leak and leaves training bit-identical on MPS with unchanged run ids (lesson
   `mps-reductions-leak-autoreleased-objects`); the augmentation code of commit 6118f60 stays switched off.
+- Progress, 2026-12-15: seed 2 was stopped a second time at epoch 133 so that the I002 confirmation (q010) ran
+  alone, and resumed at 04:12 CST. By the user's decision of 2026-12-15 it is stopped a third time for I002's final
+  model (q011, E022) and resumes after it under commit ded6c91, which adds the switch `runtime.ema_keep_best` (off
+  in this configuration). With the switch off, the code before and after the change gives the same outputs for three
+  configurations in the CPU tests, and a `last.pt` without the switch's state resumes as before; the run ids are
+  unchanged (dry run of q007).
+- Amendment, 2026-12-15, committed before either test look: I002's final model (E022, runs
+  `i002-final/e436bf34ef-s4` to `-s8`) registered a five-run test evaluation that will probably come before this
+  one. If it does, `analysis/e004_test_readout.py`, unchanged, raises these flags, which are expected and change
+  nothing: "the ledger holds 19 test accesses, not the 14 expected (9 before this experiment, E001's 4 and E003's 5,
+  and these 5)", and "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s<k> at
+  <time> (checkpoint <c>, reason '<r>')" once for each of seeds 4-8, with <c> and <r> the checkpoint and reason of
+  the branch E022's rule 4 chose (E022, Test part); its line "test-set accesses in the ledger: 19 (registered: 9
+  before this experiment + 5 = 14)" reads the same way. The disclosure "Test history: 9 test accesses before this
+  experiment (E001 4, E003 5); this evaluation adds 5. Every selection used validation only." is then superseded by
+  "Test history: 14 test accesses before this experiment (E001 4, E003 5, E022 5); this evaluation adds 5, 19 in
+  total. Every selection used validation only.", which the report states in its place. Any other flag keeps its
+  meaning. The "Disclosed with the result:" block above stays as written, since the readout's `--selftest` compares
+  it with the script.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

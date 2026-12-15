@@ -1,11 +1,11 @@
 # Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by their final weights
 
 <!-- labmind:begin facts -->
-This report documents issue [I002-modern-mlp-peaks-early-then-memorizes](../../memory/issues/I002-modern-mlp-peaks-early-then-memorizes.md), which has status investigating and severity high. The study is at step 4 of 6 of the fix workflow (best fix and memory update). Steps 1 to 3 are done (problem and evidence; fixes from the literature; fix experiments), and steps 5 and 6 remain (final model; final report).
+This report documents issue [I002-modern-mlp-peaks-early-then-memorizes](../../memory/issues/I002-modern-mlp-peaks-early-then-memorizes.md), which has status investigating and severity high. The study is at step 5 of 6 of the fix workflow (final model). Steps 1 to 4 are done (problem and evidence; fixes from the literature; fix experiments; best fix and memory update), and step 6 remains (final report).
 
-The problem is measured by `val_loss` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E011](../../memory/experiments/E011-i002-screen-control-the-lr-4e-3-modern-m.md) (screening, completed), [E012](../../memory/experiments/E012-weight-decay-1e-3-against-1e-4-for-the-l.md) (screening, completed), [E013](../../memory/experiments/E013-weight-decay-1e-2-against-1e-4-for-the-l.md) (screening, completed), [E014](../../memory/experiments/E014-weight-decay-2e-2-against-1e-4-for-the-l.md) (screening, completed), [E015](../../memory/experiments/E015-dropout-0-1-on-every-hidden-layer-of-the.md) (screening, completed), [E016](../../memory/experiments/E016-dropout-0-2-on-every-hidden-layer-of-the.md) (screening, completed), [E017](../../memory/experiments/E017-training-on-random-symmetry-copies-for-t.md) (screening, completed), [E018](../../memory/experiments/E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod.md) (screening, completed), [E019](../../memory/experiments/E019-weight-decay-2e-2-at-120-epochs-the-regi.md) (confirmation, planned), [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md) (confirmation, planned), and [E021](../../memory/experiments/E021-symmetry-copies-on-top-of-weight-decay-2.md) (confirmation, planned). None of the runs in this report has been evaluated on the test set.
+The problem is measured by `val_loss` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E011](../../memory/experiments/E011-i002-screen-control-the-lr-4e-3-modern-m.md) (screening, completed), [E012](../../memory/experiments/E012-weight-decay-1e-3-against-1e-4-for-the-l.md) (screening, completed), [E013](../../memory/experiments/E013-weight-decay-1e-2-against-1e-4-for-the-l.md) (screening, completed), [E014](../../memory/experiments/E014-weight-decay-2e-2-against-1e-4-for-the-l.md) (screening, completed), [E015](../../memory/experiments/E015-dropout-0-1-on-every-hidden-layer-of-the.md) (screening, completed), [E016](../../memory/experiments/E016-dropout-0-2-on-every-hidden-layer-of-the.md) (screening, completed), [E017](../../memory/experiments/E017-training-on-random-symmetry-copies-for-t.md) (screening, completed), [E018](../../memory/experiments/E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod.md) (screening, completed), [E019](../../memory/experiments/E019-weight-decay-2e-2-at-120-epochs-the-regi.md) (confirmation, completed), [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md) (confirmation, completed), [E021](../../memory/experiments/E021-symmetry-copies-on-top-of-weight-decay-2.md) (confirmation, completed), and [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (final, queued). None of the runs in this report has been evaluated on the test set.
 
-The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I002-modern-mlp-peaks-early-then-memorizes` (labmind 0.2.0, 2026-12-14); the rest of the text is kept when they are refreshed.
+The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I002-modern-mlp-peaks-early-then-memorizes` (labmind 0.2.0, 2026-12-15); the rest of the text is kept when they are refreshed.
 <!-- labmind:end facts -->
 
 ## Summary
@@ -158,9 +158,10 @@ in our reading a stop on early validation loss would also come too early.
 | [E016](../../memory/experiments/E016-dropout-0-2-on-every-hidden-layer-of-the.md) | Dropout 0.2 on every hidden layer of the lr 4e-3 modern MLP | screening | completed | refuted | 3 runs | `queue/q008-i002-screen.yaml` | Dropout 0.2 on every hidden layer lowers the final-weights val BCE of the lr 4e-3 modern MLP below E011's by more than twice E011's seed SD in the 3-seed mean and in all 3 seed pairs, without lowering the mean val AUC b… |
 | [E017](../../memory/experiments/E017-training-on-random-symmetry-copies-for-t.md) | Training on random symmetry copies for the lr 4e-3 modern M… | screening | completed | supported | 3 runs | `queue/q009-i002-augment.yaml` | Training on a random element of the 8-element symmetry group per row and epoch (azimuthal angles shifted by the half-period with wrap-around, negated, pseudorapidities negated; labels unchanged) lowers the final-weights… |
 | [E018](../../memory/experiments/E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod.md) | Cut-out on the inputs of the lr 4e-3 modern MLP | screening | completed | supported | 3 runs | `queue/q009-i002-augment.yaml` | Cut-out (each training row, each epoch, with probability 0.5, has 6 of its 28 features chosen at random replaced by their training means) lowers the final-weights val BCE of the lr 4e-3 modern MLP below E011's by more t… |
-| [E019](../../memory/experiments/E019-weight-decay-2e-2-at-120-epochs-the-regi.md) | Weight decay 2e-2 at 120 epochs: the registered rerun of th… | confirmation | planned | pending | 0 runs | – | If weight decay 2e-2 removes the memorization of the lr 4e-3 modern MLP instead of delaying it, a 120-epoch cosine run of E014's configuration shows no post-peak decline at its final weights: in every seed the final-wei… |
-| [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md) | Weight decay 4e-2 against 2e-2 for the lr 4e-3 modern MLP a… | confirmation | planned | pending | 0 runs | – | Weight decay 4e-2 (an AdamW timescale of 0.64 epochs at the peak lr) lowers the final-weights val BCE of the lr 4e-3 modern MLP below E014's by more than twice E014's seed SD in the 3-seed mean and in all 3 seed pairs,… |
-| [E021](../../memory/experiments/E021-symmetry-copies-on-top-of-weight-decay-2.md) | Symmetry copies on top of weight decay 2e-2 for the lr 4e-3… | confirmation | planned | pending | 0 runs | – | Training on random symmetry copies together with weight decay 2e-2 lowers the final-weights val BCE of the lr 4e-3 modern MLP below E014's (decay 2e-2 alone) by more than twice E014's seed SD in the 3-seed mean and in a… |
+| [E019](../../memory/experiments/E019-weight-decay-2e-2-at-120-epochs-the-regi.md) | Weight decay 2e-2 at 120 epochs: the registered rerun of th… | confirmation | completed | inconclusive | 3 runs | `queue/q010-i002-confirm.yaml` | If weight decay 2e-2 removes the memorization of the lr 4e-3 modern MLP instead of delaying it, a 120-epoch cosine run of E014's configuration shows no post-peak decline at its final weights: in every seed the final-wei… |
+| [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md) | Weight decay 4e-2 against 2e-2 for the lr 4e-3 modern MLP a… | confirmation | completed | refuted | 3 runs | `queue/q010-i002-confirm.yaml` | Weight decay 4e-2 (an AdamW timescale of 0.64 epochs at the peak lr) lowers the final-weights val BCE of the lr 4e-3 modern MLP below E014's by more than twice E014's seed SD in the 3-seed mean and in all 3 seed pairs,… |
+| [E021](../../memory/experiments/E021-symmetry-copies-on-top-of-weight-decay-2.md) | Symmetry copies on top of weight decay 2e-2 for the lr 4e-3… | confirmation | completed | refuted | 3 runs | `queue/q010-i002-confirm.yaml` | Training on random symmetry copies together with weight decay 2e-2 lowers the final-weights val BCE of the lr 4e-3 modern MLP below E014's (decay 2e-2 alone) by more than twice E014's seed SD in the 3-seed mean and in a… |
+| [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) | Final model of I002: weight decay 2e-2 at 120 epochs, five… | final | queued | pending | 0 runs | `queue/q011-i002-final.yaml` | Weight decay 2e-2 trained for 120 epochs (E019's configuration), retrained with five fresh seeds, keeps its I002 gain: the five-seed mean final-weights val BCE lies more than two of the control's seed SDs below E011's (… |
 
 Each decision rule is written in the experiment record (linked above), before the runs.
 <!-- labmind:end experiments -->
@@ -208,7 +209,7 @@ while averaging the predictions over the eight copies raises it by 0.00123 ± 0.
 
 ## 4. Results
 <!-- labmind:begin results -->
-The results are grouped by stage (screening and confirmation). Each part compares that stage's configurations with its baseline.
+The results are grouped by stage (screening, confirmation, and final model). Each part compares that stage's configurations with its baseline.
 
 ### Screening
 
@@ -254,7 +255,23 @@ The table is also available as [CSV](tables/screening.csv), [Markdown](tables/sc
 
 ### Confirmation
 
-E014 (Weight decay 2e-2 against 1e-4 for the lr 4e-3 modern MLP; 3 completed) reaches a best `val_auc` of 0.8838 ± 0.0004 over 3 seeds, with `val_loss` 0.4259 ± 0.0008 at the same checkpoint. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+The baseline is E014 (Weight decay 2e-2 against 1e-4 for the lr 4e-3 modern MLP). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps; `val_loss` is read at that same checkpoint. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_loss | Δ vs. baseline | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
+| E014 (baseline) | Weight decay 2e-2 against 1e-4 for the lr 4e-3… | 3 completed | 0.8838 ± 0.0004 | – | 0.4259 ± 0.0008 | – | 40 | 26m47s |
+| E019 | Weight decay 2e-2 at 120 epochs: the registered… | 3 completed | 0.8894 ± 0.0018 | +0.0056 (p = 0.028) | 0.4178 ± 0.0038 | -0.0081 (p = 0.062) | 120 | 1h14m |
+| E020 | Weight decay 4e-2 against 2e-2 for the lr 4e-3… | 3 completed | 0.8736 ± 0.0008 | -0.0102 (p < 0.001) | 0.4413 ± 0.0013 | +0.0154 (p < 0.001) | 40 | 24m45s |
+| E021 | Symmetry copies on top of weight decay 2e-2 for… | 3 completed | 0.8829 ± 0.0034 | -0.0009 (p = 0.68) | 0.4269 ± 0.0057 | +0.0010 (p = 0.8) | 40 | 25m25s |
+
+The configurations differ in these config keys:
+
+| Configuration | `optim.weight_decay` | `train.max_epochs` | `train.early_stopping.min_epochs` | `train.augment.symmetry` |
+| :-- | :-- | :-- | :-- | :-- |
+| E014 | `0.02` | `40` | `40` | `None` |
+| E019 | `0.02` | `120` | `120` | `None` |
+| E020 | `0.04` | `40` | `40` | `None` |
+| E021 | `0.02` | `40` | `40` | `True` |
 
 ![Confirmation: val_auc by epoch](figures/confirmation-auc-curves.png)
 
@@ -264,15 +281,38 @@ Confirmation: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviat
 
 Confirmation: `val_loss` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/confirmation-loss-curves.pdf)
 
-These numbers are also available as [CSV](tables/confirmation.csv), [Markdown](tables/confirmation.md) and [LaTeX](tables/confirmation.tex).
+![Confirmation: comparison of configurations](figures/confirmation-comparison.png)
+
+Confirmation: `val_auc` and `val_loss` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/confirmation-comparison.pdf)
+
+The table is also available as [CSV](tables/confirmation.csv), [Markdown](tables/confirmation.md) and [LaTeX](tables/confirmation.tex).
+
+### Final model
+
+E011 (I002 screen control: the lr 4e-3 modern MLP with weight-EMA readouts; 3 completed) reaches a best `val_auc` of 0.8725 ± 0.0004 over 3 seeds, with `val_loss` 0.4461 ± 0.0008 at the same checkpoint. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+
+![Final model: val_auc by epoch](figures/final-auc-curves.png)
+
+Final model: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/final-auc-curves.pdf)
+
+![Final model: val_loss by epoch](figures/final-loss-curves.png)
+
+Final model: `val_loss` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/final-loss-curves.pdf)
+
+These numbers are also available as [CSV](tables/final.csv), [Markdown](tables/final.md) and [LaTeX](tables/final.tex).
 <!-- labmind:end results -->
 
+### Registered readouts at the final weights
+
 The tables and curves generated above read each run at the epoch of its best val AUC, the default of the reporting
-tool (I004). The registered checkpoint of this study is the final weights, which the readout
-`analysis/i002_screen_readout.py`, written and tested on fake runs before the screen started, reads from
-`eval/val.json`; every number in this section comes from that readout or from `analysis/i002_screen_diagnosis.py`.
-The two readings differ most for the dropout arms, whose best epochs reach val AUC 0.8460 and 0.8361 while their
-final weights give a constant output.
+tool (I004). The registered checkpoint of this study is the final weights, which the readouts
+`analysis/i002_screen_readout.py` (the screen) and `analysis/i002_confirm_readout.py` (the confirmation), each
+written and tested on fake runs before its runs started, read from `eval/val.json`. Every number below comes from
+those readouts or from `analysis/i002_screen_diagnosis.py` and `analysis/i002_confirm_diagnosis.py`. The two
+readings differ most for the dropout arms, whose best epochs reach val AUC 0.8460 and 0.8361 while their final
+weights give a constant output, and for E019, whose generated val BCE of 0.4178 is read at epochs 108, 94 and 107.
+
+#### Screen (E011-E018)
 
 Final weights on the validation split, seeds 1-3 per arm (mean ± sample SD; differences paired by seed):
 
@@ -354,13 +394,171 @@ review did not accept that decay removes the decline, for the reasons above, nor
 as the final model. On validation E014 is level with E003's DN (four hidden layers of 300 tanh units, 843-893
 epochs): val AUC 0.88374 ± 0.00038 against 0.88307 ± 0.00178 (difference +0.0007, Welch p = 0.46, 95% CI −0.0015 to
 +0.0029) and val BCE 0.42623 against 0.42595, after 40 passes over the training rows instead of 843-893 and 0.41-0.50
-h per seed instead of 9.8-13.9 h on this GPU. It was selected among seven arms on these validation rows and has no
-test evaluation.
+h per seed instead of 12.6-17.9 h (epochs 1-200 included) on this GPU. It was selected among seven arms on these
+validation rows and has no test evaluation.
+
+#### Confirmation (E019-E021)
+
+The confirmation (queue q010, seeds 1-3, run alone from 21:58 CST on 2026-12-14 to 04:12 CST on 2026-12-15) tested,
+against E014 on the same seeds, what the screen left open: whether weight decay 2e-2 removes the decline or delays
+it past epoch 40 (E019, E014's configuration trained for 120 epochs), whether a stronger decay does better (E020,
+4e-2), and whether symmetry copies add to the decay (E021). E019 also held the rule, fixed before the runs, that
+picks the final configuration among E014 and E019-E021: the lowest mean final-weights val BCE among the arms whose
+mean val AUC reaches 0.88336 (E014's mean minus one seed SD), an arm within 0.00162 of the lowest (twice E014's val
+BCE seed SD) being tied with it and a tie going to the cheaper arm.
+
+Final weights on the validation split, seeds 1-3 per arm (mean ± sample SD; differences paired by seed):
+
+| Arm | Record | val BCE | Arm − E014, seeds 1, 2, 3 | val AUC | Rule |
+| :-- | :-- | --: | --: | --: | :-- |
+| weight decay 2e-2, 40 epochs (comparator) | E014 | 0.42623 ± 0.00081 | | 0.88374 ± 0.00038 | supported in the screen |
+| weight decay 2e-2, 120 epochs | E019 | 0.42072 ± 0.00327 | −0.00234, −0.00470, −0.00950 | 0.88875 ± 0.00183 | inconclusive |
+| weight decay 4e-2, 40 epochs | E020 | 0.44127 ± 0.00134 | +0.01496, +0.01455, +0.01561 | 0.87364 ± 0.00084 | refuted |
+| weight decay 2e-2 and symmetry copies, 40 epochs | E021 | 0.42693 ± 0.00579 | +0.00724, −0.00127, −0.00388 | 0.88288 ± 0.00346 | refuted |
+
+E019's rule asked whether the decline is removed (in every seed the final-weights val BCE within 0.002 of the run's
+lowest and the val AUC within 0.0005 of its peak) or delayed (a three-seed mean above 0.005 or above 0.001). Its
+final weights end 0.00405, 0.00509 and 0.00273 above their lowest val BCE (epochs 96, 96, 93) and 0.00058, 0.00097
+and 0.00038 below their peak val AUC (epochs 108, 94, 107), means of 0.00396 and 0.00065: neither, so the rule reads
+inconclusive. E020 is refuted: its mean val BCE lies 0.01504 above E014's, lower in no seed pair, and its val AUC
+falls below the floor in every seed. E021 is refuted as worded, its mean val BCE not being below E014's, but the
+rule detected no gain rather than a loss: seeds 2 and 3 lie below E014 and seed 1 alone above it (Welch p 0.85 for
+the mean difference of +0.00070). Only E014 and E019 reach the AUC floor, and E019's mean val BCE is lower by
+0.00551, outside the tie band, so E019 is the final configuration. The readout marks E019 as tied because the tie
+set of the lowest arm contains that arm itself; no other arm lies within the band.
+
+Paired by seed, E019 lies 0.00551 ± 0.00365 below E014 in val BCE (paired t p 0.12) and 0.00500 ± 0.00196 above it
+in val AUC (paired t p 0.048). Both p-values are descriptive: seeds 1-3 chose E014 from seven arms and then E019
+from four. E019 also trains three times as long, 120 epochs against 40 and 1.23-1.25 against 0.41-0.50 active hours
+per seed. Its gain survives isotonic recalibration in every seed (−0.00443, −0.00729, −0.01120 in recalibrated val
+BCE) and is spread over the input space: E019's val AUC exceeds E014's in all three seed pairs in 87 of 93
+validation slices (median +0.0054), most in deciles 9-10 of m_jj (+0.0105, +0.0102) and 7-9 of m_bb. The exception
+is the 0.9% of validation events without a b-tagged jet, where E019 loses 0.0095 in every pair while its training
+BCE there is 0.057 lower than E014's (fixed-weight gap +0.153 against +0.056), a local memorization of a sparse
+category. By band of false-positive rate the AUC gain comes from rates above 0.01; below 0.01 it is −0.00004.
+
+![Where E019 gains over E014](figures/i002-confirm-e019-gain-by-slice.png)
+
+Where E019 gains over E014 on the validation split, final weights. (a) E019 minus E014 val AUC within each slice
+(deciles of the seven masses, of the lepton pT and of the missing transverse energy; b-tag counts 0, 1 and 2), mean
+of the three seed pairs with their range; dashes mark E003's DN minus E014. (b) E019 minus E014 contribution to the
+AUC by band of false-positive rate, one dot per seed pair, with a bar at the mean.
+[PDF](figures/i002-confirm-e019-gain-by-slice.pdf)
+
+The curves show where the decline went. E019's live weights reach their lowest val BCE at epochs 93-96, when the
+learning rate is 10-12% of its peak, and its fixed-weight val-train gap grows to +0.042 to +0.047 by epoch 120,
+against +0.025 to +0.027 for E014 at epoch 40. A post hoc reading of the 1-epoch weight EMA, logged at 63-74
+validation readouts per run and not part of E019's rule, shows the decline more fully: the EMA is best at epochs 88,
+86 and 85 (val AUC 0.89125, 0.89449, 0.89478; learning rate 17-20% of its peak), and by epoch 120 it has lost
+0.0042-0.0054 in val AUC and gained 0.0111-0.0137 in val BCE, meeting the live weights. The live weights' rule
+missed most of this because their own improvement, as their iterate noise shrank with the learning rate, offset the
+decline: at the EMA's best epochs they read 0.88537, 0.88894 and 0.88784, below their own final values. With weight
+decay 2e-2 the decline therefore sets in late in the anneal and is not removed. The EMA's best sits late in the anneal
+at both lengths, at epochs 32-33 of 40 for E014 (8-10% of the peak learning rate) and 85-88 of 120 for E019
+(17-20%), so it moves with the schedule, where at decay 1e-4 the
+live peak stayed at a fixed number of passes (E009, epochs 16-18 at both lengths). Part of the EMA's fall may be a
+lost averaging benefit rather than memorization; the training BCE of the EMA at its best epoch, which would separate
+the two, was not measured.
+
+![Validation curves of the I002 confirmation](figures/i002-confirm-e019-curves.png)
+
+Validation curves of the I002 confirmation, live weights: val AUC (a) and val BCE (b) per epoch for the control
+(E011, weight decay 1e-4, 40 epochs), E014 (weight decay 2e-2, 40 epochs) and E019 (weight decay 2e-2, 120 epochs),
+mean over seeds 1-3 with the seed range as a band. Panels (c) and (d) show E019 over epochs 60-120: each seed's live
+weights (solid), its logged 1-epoch weight EMA (dotted), its peak val AUC or lowest val BCE (dot), and E014's final
+weights (mean of three seeds, dashed). [PDF](figures/i002-confirm-e019-curves.pdf)
+
+In form the late rise is milder than the control's. From the weights at the first stop signal of the
+early-stopping monitor (epochs 103-106) to the final weights the val BCE rises by 0.0011-0.0021, of which
+0.0012-0.0016 is calibration (the Platt slope falls from 0.89-0.90 to 0.855-0.869) and −0.0001 to +0.0008 ranking,
+while the training AUC rises by 0.0027-0.0042. The rise is spread over the bulk of the scores, 27 of 30 logit
+deciles worsening, and the largest absolute logit is 40-43, against 2,708-8,269 for the control.
+
+![E019's late rise in val BCE](figures/i002-confirm-e019-late-rise.png)
+
+E019's late rise in val BCE. (a) Change from the weights at the first stop signal of the early-stopping monitor
+(epochs 103-106) to the final weights at epoch 120, in val BCE, in its ranking part (isotonic-recalibrated BCE) and
+calibration part, and in fixed-weight training BCE, one dot per seed; squares show E014 from its best epoch (38-39)
+to epoch 40. (b) Density of seed 2's validation logits by class at epochs 106 and 120, log scale. (c) Val BCE at the
+1-epoch EMA's lowest readout (open), at the live weights' lowest (small) and at the final weights (filled), against
+the epoch as a fraction of the schedule, for E019 and E014. [PDF](figures/i002-confirm-e019-late-rise.pdf)
+
+A stronger decay fails in another way. At 4e-2 the running training BCE returns to the entropy of the base rate
+several times in epochs 5-18 in all three seeds, the val AUC falls below 0.6 at epochs 6, 8 and 13 (seed 2) and 5-9
+and 12 (seed 3), and each time training recovers. The final weights are underfit rather than overfit, with a
+fixed-weight gap of +0.004 and a val BCE still falling by 0.0034-0.0054 over the last five epochs. At the peak
+learning rate decay alone shrinks the weights to 0.21 of their size per epoch, against 0.46 at 2e-2. These collapses
+are I003's failure, the first with a recovery, and are recorded there.
+
+![Training of E020](figures/i002-confirm-e020-instability.png)
+
+Training of E020 (weight decay 4e-2) against E014 (2e-2), 40 epochs, seeds 1-3. (a) Running training BCE (means over
+2,000 steps, log scale), one line per seed, with the entropy of the base rate dashed. (b) Val AUC of the live
+weights per seed. (c) Val BCE of the live weights (solid) and of the 5-epoch EMA (dashed); EMA values above 0.72 are
+cut off. (d) Factor by which decay alone shrinks the weight matrices per epoch, exp(−lr × wd × 9,765), over the
+schedule. [PDF](figures/i002-confirm-e020-instability.pdf)
+
+E021's seed 1 shows no instability: its largest rise of the training loss within an epoch is +0.0017, no unit is
+dead and its weight norm is ordinary. It fits more slowly from epoch 10 on, in every one of the 93 validation slices,
+and the same seed, which shares its initial weights and data order across arms, also lags in E014 and E017. Three
+seeds cannot tell one slow draw from a heavier tail of the seed distribution under the combination.
+
+![Seed 1 against seeds 2 and 3](figures/i002-confirm-e021-seed1.png)
+
+Seed 1 minus the mean of seeds 2 and 3, per epoch, in (a) val BCE, (b) val AUC and (c) running training BCE, for
+E014, E017 and E021. Seeds share initial weights and data order across arms; E017 and E021 also share their symmetry
+draws. [PDF](figures/i002-confirm-e021-seed1.pdf)
+
+The rigor review recomputed every value from the runs' evaluation files and accepted the three verdicts and the
+choice of E019, with caveats: the p-values above are descriptive; the EMA reading is post hoc and exploratory; and
+E019's selection seeds lie 0.0057 above E003's DN on validation (0.88875, n 3, against 0.88307, n 5), a reading on
+seeds that chose the configuration twice, at 7-10% of the DN's active GPU time per seed (1.23-1.25 against 12.6-17.9
+hours) and with 3.8 times its parameters (1,065,985 against 279,901), not a claim. The final model (section 5)
+retrains E019's configuration with fresh seeds.
 
 ## 5. Best fix and final model
-<!-- The fix chosen and why; how it was combined with the best configuration so far; the final runs (seeds,
-fidelity); the pre-registered test evaluation and its result; where the final model's checkpoints are. Delete
-this comment when done. -->
+The confirmation chose weight decay 2e-2 trained for 120 epochs (E019) by the rule it registered before its runs:
+the lowest mean final-weights val BCE among the arms that kept the val AUC floor, with no other arm within the tie
+band (section 4). The final configuration is therefore the control's network and optimizer (five hidden layers of
+512 SiLU units, AdamW at a peak learning rate of 4e-3, batch 1024, one warm-up epoch and then a cosine decay to
+1e-5) with decoupled weight decay 2e-2 instead of 1e-4, trained for 120 epochs instead of 40 on the 10 million
+training rows of the authors' split (`configs/modern/i002_wd2e-2_120ep.yaml`). No other fix passed its rule, so
+nothing is combined with it.
+
+The final model (E022) trains this configuration with five fresh seeds, 4 to 8; seeds 1-3 chose it twice and are
+not reused. Its configuration, `configs/modern/i002_final.yaml`, adds two runtime settings that leave training
+bit-identical in the tests: the 1-epoch weight EMA is evaluated on validation after every epoch, and its weights at
+their best val AUC are kept as a checkpoint (`checkpoints/ema1_best.pt`). The runs keep E019's training hash,
+e436bf34ef.
+
+The second setting follows from a post hoc reading of E019 (section 4): its EMA peaked at epochs 85-88 at a mean val
+AUC of 0.89351 and had lost 0.0042-0.0054 of it by epoch 120, a decline that the final weights hid. E022 registered
+four rules before any of its runs. Rule 1 compares the final weights' val BCE with the control's, as every arm of
+the study was judged. Rule 2 tests 120 against 40 epochs (E014) on the fresh seeds. Rule 3 measures, on the EMA and
+with E019's thresholds, the decline that remains, and decides between resolved and mitigated. Rule 4 chooses the
+checkpoint, applying candidate 5 of section 2 as a readout: the EMA at its best val AUC if it beats the final
+weights by at least 0.001 in every seed and by more than 0.002 on the mean, the final weights otherwise. With the
+user's agreement, a weight average chosen on validation in this way counts as the final model in comparisons with
+the paper, and each such comparison states it. On E003's DN the same readout adds only 0.00005-0.00009 to the val
+AUC, so for that network the two checkpoint policies nearly coincide.
+
+E022 predicts that rule 1 passes, that rule 3 finds the decline delayed rather than removed, which would leave I002
+mitigated, and that rule 4 keeps the EMA, with a mean val AUC of 0.890-0.896 at epochs 80-98.
+
+The test evaluation was registered with the rules. It runs once, after the validation readout has been committed,
+on the checkpoint that rule 4 chooses, with a reason that names that checkpoint. The five test AUCs are compared
+with E003's DN by Welch's t-test, with the DN of Table 1 on the complete features (0.885 ± 0.002, mean and standard
+deviation over five random initializations) and with the network labelled "DN 6 layers" in Supplementary Table 3 of
+the Supplementary Information (five hidden layers of 300 units in our count; 0.893 on the complete features, a
+single value without a stated spread or run count, treated as exact) [@Baldi2014Searching]. "Above 0.893" requires
+p < 0.05, which with a seed SD near 0.002 needs a five-seed mean above about 0.8955. Objective 2 of the task is
+claimed only if, in addition, the mean lies above our own five-seed measurement of that network (E004) and the
+rigor review accepts the claim. The compute is stated with every comparison: 1,065,985 parameters against 279,901
+for E003's DN and 370,201 for "DN 6 layers"; 120 epochs at batch 1024 against 843-893 at batch 100; about 1.25
+active hours per seed against 12.6-17.9 for E003.
+
+The five runs form queue q011, about 6.3 hours on this machine, after a short check on the GPU that the new settings
+leave training unchanged. The final model's checkpoints will be in `runs/i002-final/e436bf34ef-s4` to `-s8`.
 
 ## 6. Discussion and limitations
 <!-- Why the fix works (the mechanism), when it should not be expected to, the largest threat to validity and what
@@ -385,6 +583,23 @@ lesson of this issue waits for E019. The cards arxiv:2405.13698, arxiv:1711.0510
 and arxiv:1706.05394 record the screen's results under Ideas to test. The agenda's Current best lists E014 as the best
 modern configuration, level with E003 on validation, and its Decision log records the choice of E014 and the
 registered confirmation before any final model.
+
+After the confirmation (2026-12-15), E019, E020 and E021 are completed with their results, per-seed tables and the
+analyst's diagnosis: E019 inconclusive and chosen as the final configuration, E020 and E021 refuted. In
+I002-modern-mlp-peaks-early-then-memorizes the Diagnosis gained the confirmation (the decline sets in late in the
+anneal and is not removed), Candidate fixes 1, 2 and 5 are marked as tested or chosen, and the Resolution records
+q010's outcome, the rigor review's caveats and the final model E022. I003-deep-modern-mlp-collapses-to-constant
+records weight decay 4e-2 as a third trigger, the first with a recovery, and its title names it. The technique
+notes on stronger decoupled weight decay (helps; E019 and E020 added, the optimum bracketed between 1e-2 and 4e-2)
+and on symmetry copies (helps on its own, no measurable effect on top of decay 2e-2) gained their results. The
+lesson deep-unnormalized-silu-mlp-dies-under-adamw now covers strong decay as a trigger with recovery; the lessons
+deferred-early-stopping-countdown-stops-at-min-epochs, patience-10-early-stopping-fires-on-validation-noise and
+late-checkpoint-weight-average-probes-sgd-noise-floor gained scope notes from E019 and E020; and the new lesson
+read-annealed-adamw-decline-on-a-weight-ema (hypothesis) records why the decline should be read on a weight EMA.
+The agenda lists E019 under Current best as I002's final configuration on validation, moves q010 to the finished
+queues, and records in its Decision log the confirmation and the user's decision that the final model keeps the
+1-epoch EMA at its best validation AUC when it beats the final weights by a registered margin. The troubleshooting
+lesson of this issue waits for E022.
 
 ## Reproducibility
 <!-- labmind:begin provenance -->
@@ -418,6 +633,15 @@ Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact con
 | `i002-cutout/c388524511-s1` | 1 | completed | 40 | 32m05s | `ade3ab631e` with uncommitted changes | mps |
 | `i002-cutout/c388524511-s2` | 2 | completed | 40 | 30m49s | `ade3ab631e` with uncommitted changes | mps |
 | `i002-cutout/c388524511-s3` | 3 | completed | 40 | 31m24s | `ade3ab631e` with uncommitted changes | mps |
+| `i002-wd2e-2-120ep/e436bf34ef-s1` | 1 | completed | 120 | 1h14m | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd2e-2-120ep/e436bf34ef-s2` | 2 | completed | 120 | 1h14m | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd2e-2-120ep/e436bf34ef-s3` | 3 | completed | 120 | 1h13m | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd4e-2/c7116377e7-s1` | 1 | completed | 40 | 24m47s | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd4e-2/c7116377e7-s2` | 2 | completed | 40 | 24m51s | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd4e-2/c7116377e7-s3` | 3 | completed | 40 | 24m38s | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd2e-2-symmetry/5d777b19e9-s1` | 1 | completed | 40 | 25m30s | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd2e-2-symmetry/5d777b19e9-s2` | 2 | completed | 40 | 25m32s | `bedfa259ad` with uncommitted changes | mps |
+| `i002-wd2e-2-symmetry/5d777b19e9-s3` | 3 | completed | 40 | 25m15s | `bedfa259ad` with uncommitted changes | mps |
 
 ### Configurations
 
@@ -431,6 +655,9 @@ Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact con
 | `ead20ff4ea` | `configs/modern/i002_dropout0.2.yaml` | none |
 | `94f061ec2c` | `configs/modern/i002_symmetry.yaml` | none |
 | `c388524511` | `configs/modern/i002_cutout.yaml` | none |
+| `e436bf34ef` | `configs/modern/i002_wd2e-2_120ep.yaml` | none |
+| `c7116377e7` | `configs/modern/i002_wd4e-2.yaml` | none |
+| `5d777b19e9` | `configs/modern/i002_wd2e-2_symmetry.yaml` | none |
 
 ### Re-running the experiments
 
@@ -439,11 +666,13 @@ Run ids are functions of config and seed, so in a clone at the recorded commit t
 ```
 labmind queue run queue/q008-i002-screen.yaml
 labmind queue run queue/q009-i002-augment.yaml
+labmind queue run queue/q010-i002-confirm.yaml
+labmind queue run queue/q011-i002-final.yaml
 ```
 
 ### Software and hardware
 
-Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (24 runs). Hardware: Apple M5, Apple GPU (MPS) (24 runs). 23 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
+Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (33 runs). Hardware: Apple M5, Apple GPU (MPS) (33 runs). 32 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
 
 ### Test-set evaluations
 

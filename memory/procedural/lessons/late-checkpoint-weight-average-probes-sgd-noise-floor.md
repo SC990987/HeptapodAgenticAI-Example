@@ -20,9 +20,10 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s3
 - run:baldi2014-dn-all-published/21642f2c1e-s4
 - run:baldi2014-dn-all-published/21642f2c1e-s5
+- E019-weight-decay-2e-2-at-120-epochs-the-regi
 sources: ['arxiv:2310.07831']
 created: '2026-12-10'
-updated: '2026-12-12'
+updated: '2026-12-15'
 ---
 
 ## Lesson
@@ -69,6 +70,11 @@ the rule on runs not used to set it, in at least two seeds; for example `dn6_all
   what annealing will give.
 - The gain from annealing depends on the problem (none on DLRM in arxiv:2310.07831, Table `tab:classical`); the
   probe says the run is noise-limited, not how much a schedule change will return.
+- Under AdamW, one observation (E019, 2026-12-15; 5x512 SiLU, weight decay 2e-2, 120-epoch cosine;
+  `analysis/i002_confirm_diagnosis.py`, section 2): the logged 1-epoch weight EMA read 0.0056-0.0069 val AUC above
+  the live weights at its best epochs (85-88 of 120), close to the DN's +0.0062 to +0.0075 at epochs 201-205.
+  Unlike the DN's, the EMA's own val AUC then fell by 0.0042-0.0054 by epoch 120, so in mid-anneal the gap also
+  held a loss still to come, not only iterate noise.
 
 ## Evidence
 - E001, `analysis/e001_val_slices.py`, validation only. Averaging the weights of the best and final

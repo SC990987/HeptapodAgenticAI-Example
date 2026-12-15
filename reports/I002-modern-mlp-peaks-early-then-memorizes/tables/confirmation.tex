@@ -8,7 +8,10 @@
 \toprule
 Configuration & Experiment & Runs & val\_auc & $\Delta$ vs. baseline & val\_loss & $\Delta$ vs. baseline & Epochs & Time per run \\
 \midrule
-E014 & Weight decay 2e-2 against 1e-4 for the lr 4e-3\dots{} & 3 completed & 0.8838 $\pm$ 0.0004 & -- & 0.4259 $\pm$ 0.0008 & -- & 40 & 26m47s \\
+E014 (baseline) & Weight decay 2e-2 against 1e-4 for the lr 4e-3\dots{} & 3 completed & 0.8838 $\pm$ 0.0004 & -- & 0.4259 $\pm$ 0.0008 & -- & 40 & 26m47s \\
+E019 & Weight decay 2e-2 at 120 epochs: the registered\dots{} & 3 completed & 0.8894 $\pm$ 0.0018 & +0.0056 (p = 0.028) & 0.4178 $\pm$ 0.0038 & -0.0081 (p = 0.062) & 120 & 1h14m \\
+E020 & Weight decay 4e-2 against 2e-2 for the lr 4e-3\dots{} & 3 completed & 0.8736 $\pm$ 0.0008 & -0.0102 ($p<0.001$) & 0.4413 $\pm$ 0.0013 & +0.0154 ($p<0.001$) & 40 & 24m45s \\
+E021 & Symmetry copies on top of weight decay 2e-2 for\dots{} & 3 completed & 0.8829 $\pm$ 0.0034 & -0.0009 (p = 0.68) & 0.4269 $\pm$ 0.0057 & +0.0010 (p = 0.8) & 40 & 25m25s \\
 \bottomrule
 \end{tabular}
 \end{table}

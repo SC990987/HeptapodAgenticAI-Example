@@ -20,9 +20,10 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s4
 - run:baldi2014-dn-all-200/e5ba492053-s5
 - run:baldi2014-dn-all-published/21642f2c1e-s5
+- E019-weight-decay-2e-2-at-120-epochs-the-regi
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-12'
+updated: '2026-12-15'
 ---
 
 ## Lesson
@@ -51,6 +52,12 @@ decide when such a run has converged.
   networks trained for about 1000 epochs (card `arxiv:1402.4735`, Ambiguities 2). Stopping at the first
   trigger reproduces no published training. Record where it fires (`summary.es_trigger`) rather than trusting
   it as convergence.
+- Outside this setting, one observation (E019, 2026-12-15: AdamW, 5x512 SiLU, weight decay 2e-2, 120-epoch cosine):
+  the first signal came exactly 10 epochs after the live minimum of val BCE (epochs 106, 106, 103 against 96, 96,
+  93) and there marked a real decline rather than noise: the 1-epoch weight EMA had peaked at epochs 85-88, and
+  the mean val BCE of epochs 116-120 ended 0.0017-0.0045 above its lowest 5-epoch mean
+  (`analysis/i002_confirm_diagnosis.py`, section 2). At weight decay 4e-2 (E020) it fired at epochs 14-15, during
+  the training collapses of I003. Neither run bears on the Baldi setting of this lesson.
 
 ## Evidence
 - E001 (q003), run:baldi2014-dn-all-200/e5ba492053-s1 and -s2: the criterion first signalled stop on the val

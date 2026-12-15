@@ -1,17 +1,18 @@
 ---
 type: lesson
 id: deep-unnormalized-silu-mlp-dies-under-adamw
-title: 'A deep MLP with no normalization (8x512 SiLU, AdamW lr 2e-3, batch 1024) can
-  collapse to a constant output: a hidden layer dies and no gradient flows again'
+title: 'An unnormalized SiLU MLP under AdamW can collapse to a constant output when
+  a hidden layer dies: at depth 8, with dropout, or at weight decay 4e-2 (which recovered)'
 kind: troubleshooting
 status: hypothesis
 scope: [higgs, tabular, mlp, silu, adamw, no-normalization, batch-1024]
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos,
-  E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the]
+  E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
+  E020-weight-decay-4e-2-against-2e-2-for-the-l, E019-weight-decay-2e-2-at-120-epochs-the-regi]
 sources: ['arxiv:2106.11959']
 created: '2026-12-13'
-updated: '2026-12-14'
+updated: '2026-12-15'
 ---
 
 ## Lesson
@@ -42,9 +43,16 @@ try, none tested yet in this project: normalization with a residual path (the pr
 - Weight decay at 1e-4 cannot repair it within a run: its whole-run shrink factor is 0.962 (E006,
   `analysis/q006_curves.py`, section 4), while the dead layer's largest pre-activations were −95 (seed 1) and
   −1,833 (seed 2).
-- Stronger decoupled decay may prevent it, untested on a collapsing recipe: at lr 4e-3 and depth 5 without dropout,
-  weight decay 1e-2 and 2e-2 leave no dead unit in hidden layers 1-4 at the final weights, against 8-14 / 30-37 /
-  80-83 / 96-97% in layers 2-5 at wd 1e-4 (E013, E014; `analysis/i002_screen_diagnosis.py`, section 2c).
+- Strong decoupled decay triggers it, and the network then recovers. At lr 4e-3 and depth 5 without dropout,
+  weight decay 4e-2 (E020) sent the running training loss of all 3 seeds to the base-rate entropy several times
+  during epochs 5-18; seeds 2 and 3 also gave a near-constant output at validation (val AUC below 0.6 for 1-5
+  epochs at a time). All three recovered and ended at val AUC 0.873-0.875, with at most 14% of one layer dead. At
+  2e-2 the running loss rose by more than 0.005 within an epoch once in E014's three 40-epoch runs and 2-7 times per
+  seed in E019's 120-epoch runs (epochs 32-60, largest +0.0117 to +0.0184 per seed), with no collapse; decay 1e-2
+  and 2e-2 leave no dead unit in hidden layers 1-4 at the final weights, against 8-14 / 30-37 / 80-83 / 96-97% in
+  layers 2-5 at wd 1e-4 (E013, E014; `analysis/i002_screen_diagnosis.py`, section 2c). Recovery at 4e-2, against
+  none in the eight collapses at 1e-4, fits the per-epoch shrink by decay alone at the peak learning rate (0.21
+  against 0.996); untested.
 
 ## Evidence
 - E008, run:modern-mlp-adamw-8x512/313046bbf4-s1 and -s2 (2026-12-13, validation): final val AUC 0.5000 in both,
@@ -63,6 +71,12 @@ try, none tested yet in this project: normalization with a residual path (the pr
   between records); at the final weights hidden layer 5 (dropout 0.1) or 4 (dropout 0.2) is entirely dead in every
   seed, and sqrt(v) is at most 8.3e-12 in every hidden weight matrix except a trickle in two dropout-0.2 seeds. One
   stored score per run, 0.52981-0.53002.
+- E020 (2026-12-15, validation; `analysis/i002_confirm_diagnosis.py`, section 3): weight decay 4e-2 in the 5x512 lr
+  4e-3 recipe without dropout. Running-training-BCE records at or above 0.68 after epoch 1: 3, 19 and 18 in seeds
+  1-3 (epochs 5-18), after rises above 0.05 within an epoch at 0.58-0.96 of the peak learning rate (largest +1.741);
+  val AUC below 0.6 at epochs 6, 8, 13 (seed 2) and 5-9, 12 (seed 3); final val AUC 0.87354, 0.87453, 0.87286.
+  Dead units at the final weights: seed 1 4% of layer 4 and 14% of layer 5, seeds 2 and 3 none. E019 (decay 2e-2,
+  120 epochs), section 2f of the same script: 2, 7 and 4 rises above 0.005 within an epoch, no collapse.
 - Card `arxiv:2106.11959` (Ideas to test) for the pre-norm residual block, a candidate fix only.
 
 ## How to apply

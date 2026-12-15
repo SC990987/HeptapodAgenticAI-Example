@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,val_loss_mean,val_loss_std,val_loss_ci_low,val_loss_ci_high,val_loss_diff,val_loss_p,epochs_min,epochs_max,active_seconds_mean
+E011,I002 screen control: the lr 4e-3 modern MLP with weight-EMA readouts,True,427d380b5e,3,3,0.8725333685657856,0.0003558562881598998,0.8716493725404041,0.873417364591167,,,0.4460644947916667,0.0007966972948813185,0.44408538899660255,0.4480436005867309,,,40,40,1453.1333333333332

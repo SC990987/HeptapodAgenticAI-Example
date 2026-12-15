@@ -2,19 +2,21 @@
 type: issue
 id: I003-deep-modern-mlp-collapses-to-constant
 title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss
-  spike (8x512 at lr 2e-3, 5x512 with dropout at lr 4e-3; 8 of 8 runs)
+  spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout or with weight decay 4e-2;
+  11 runs, the 3 at decay 4e-2 recovered)
 status: open
 severity: medium
 phase: evidence
 metric: auc
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E015-dropout-0-1-on-every-hidden-layer-of-the,
-  E016-dropout-0-2-on-every-hidden-layer-of-the, 'script:analysis/i002_screen_diagnosis.py']
+  E016-dropout-0-2-on-every-hidden-layer-of-the, 'script:analysis/i002_screen_diagnosis.py',
+  E020-weight-decay-4e-2-against-2e-2-for-the-l, 'script:analysis/i002_confirm_diagnosis.py']
 sources: []
 experiments: []
 tags: [modern-mlp, adamw, depth, dead-units, training-instability]
 created: '2026-12-13'
-updated: '2026-12-14'
+updated: '2026-12-15'
 metric_mode: max
 ---
 
@@ -45,6 +47,18 @@ over 3 records and +0.0380 over 13; its 5x512 control at most +0.0013). The jump
 one of the two triggers have collapsed (2 at depth 8, 6 with dropout at depth 5); none of the screen's 18 runs
 without dropout did (weight decay 1e-4 to 2e-2, symmetry copies, cut-out).
 
+A third trigger, 2026-12-15 (E020: the 5x512 recipe without dropout at lr 4e-3 and weight decay 4e-2;
+`analysis/i002_confirm_diagnosis.py` section 3; figure `i002-confirm-e020-instability` of the I002 report). The
+running training BCE (2,000-step means) reaches the base-rate entropy (records at or above 0.68 after epoch 1) 3, 19
+and 18 times in seeds 1-3, during epochs 5-18, after rises of more than 0.05 within an epoch at learning rates
+0.58-0.96 of the peak (largest +1.741, seed 1, epoch 11). Seeds 2 and 3 also give a near-constant output at
+validation: val AUC below 0.6 at epochs 6, 8 and 13 and at epochs 5-9 and 12 (lowest 0.4963 and 0.4701). Unlike the
+eight collapses above, all three recover. Their final weights reach val AUC 0.87354, 0.87453 and 0.87286 (refuted
+against E014 in I002). Seed 1 ends with 4% of hidden layer 4 and 14% of layer 5 dead, seeds 2 and 3 with none. At
+weight decay 2e-2 over 120 epochs (E019) the same running BCE rises by more than 0.005 within an epoch 2, 7 and 4
+times per seed, at epochs 32-60 (largest +0.0184), with no collapse. Eleven runs have now collapsed at least once (2
+at depth 8, 6 with dropout, 3 at weight decay 4e-2); only the 3 at weight decay 4e-2 recovered.
+
 ## Diagnosis
 At the final weights one hidden layer is entirely dead (`analysis/q006_checkpoints.py` section 5): layer 8 in seed
 1 (largest pre-activation -94.7) and layer 7 in seed 2 (-1,833). AdamW's second-moment estimate is 0 for every
@@ -70,6 +84,14 @@ the only setting. A lead for the fixes, from the same screen: at lr 4e-3 and dep
 weight decay 1e-2 and 2e-2 leaves no dead unit in hidden layers 1-4 at the final weights (layer 5: 1-6% and 0%),
 against 8-14 / 30-37 / 80-83 / 96-97% in layers 2-5 at wd 1e-4 (E013, E014; diagnosis section 2c); it has not been
 tried on a recipe that collapses.
+
+Strong decoupled decay is itself a trigger, and may also be what lets a network recover (2026-12-15, E020;
+`analysis/i002_confirm_diagnosis.py` section 3). At weight decay 4e-2 and the peak learning rate, decay alone
+multiplies the weight matrices by exp(−lr × wd × 9,765) = 0.21 per epoch (0.996 at 1e-4), so weights that hold a
+layer in SiLU's flat region shrink by a factor e within about 0.64 epochs. That would explain why all three E020
+runs recovered, where none of the eight runs at weight decay 1e-4 did, but it is untested: no checkpoint was kept
+from inside a collapse. It qualifies the lead above: decay 1e-2 to 2e-2 leaves no dead units at the final weights,
+while 4e-2 causes collapses of its own.
 
 ## Literature
 <!-- The problem named as papers name it: several phrasings, including the terms of other fields that

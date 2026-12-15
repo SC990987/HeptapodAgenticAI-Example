@@ -8,8 +8,9 @@ sources: ['arxiv:2405.13698', 'arxiv:1711.05101', 'arxiv:2407.04491', 'arxiv:250
   'arxiv:2106.11189', 'arxiv:2209.06053']
 status: helps
 evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
-  E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l]
-updated: '2026-12-14'
+  E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
+  E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l]
+updated: '2026-12-15'
 ---
 
 ## What it is
@@ -47,6 +48,10 @@ optimum was measured on networks with normalization layers.
   overfitting is gone; confirm with a longer schedule (arxiv:2509.14786, l.826).
 - In an MLP without normalization a stronger decay also shrinks the logits, so part of a BCE gain can be calibration:
   report the AUC and a recalibrated BCE alongside.
+- Too strong a decay destabilizes an unnormalized MLP: at 4e-2 (a shrink to 0.21 per epoch at the peak lr) training
+  collapsed to a constant output several times in epochs 5-18 before recovering (E020; I003).
+- Read a decline on a weight EMA as well as on the live weights: in E019 the live weights kept improving as their
+  iterate noise shrank with the lr, which offset most of the decline the 1-epoch EMA showed (rigor review, 2026-12-15).
 
 ## Our results
 Setting of every result below: HIGGS, paper protocol (training rows [0, 10M), the 500k validation rows), a 5x512 SiLU
@@ -69,9 +74,21 @@ are arm minus control on the same seed, mean ± SD of the 3 pairs [paired t 95% 
   fixed-weight gap halves (+0.02576); flat at the stop, but its gap grows in the anneal as fast as the control's, so a
   removal of the decline is not shown. The registered 120-epoch rerun decides.
 - Dose-response of the final weights per decade of wd: val BCE −0.0103, −0.0100, −0.0454 and val AUC +0.0021, +0.0050,
-  +0.0175 from 1e-4 to 1e-3, 1e-3 to 1e-2 and 1e-2 to 2e-2: the optimum at this lr and schedule is 2e-2 or above.
+  +0.0175 from 1e-4 to 1e-3, 1e-3 to 1e-2 and 1e-2 to 2e-2. With E020 (4e-2, below) the optimum at lr 4e-3 and 40
+  epochs lies between 1e-2 and 4e-2, near a one-epoch timescale at the peak lr.
 - Dead units at the final weights, hidden layers 1-5: wd 1e-4 0 / 8-14 / 30-37 / 80-83 / 96-97%, 1e-3 0 / 1-3 / 25-34
   / 73-79 / 94-96%, 1e-2 0 / 0 / 0 / 0 / 1-6%, 2e-2 none; total weight norm 968-976, 695-704, 231-237, 172-175.
+- E020, wd 4e-2 (τ 0.64; `i002-wd4e-2/c7116377e7`; against E014 on the same seeds, 2026-12-15,
+  `analysis/i002_confirm_readout.py`): val BCE 0.44127 ± 0.00134, val AUC 0.87364 ± 0.00084; minus E014 +0.01504 ±
+  0.00054 and −0.01010 ± 0.00046; refuted. Training collapsed to a constant output several times in epochs 5-18 and
+  recovered (I003); underfit at the stop (fixed-weight gap +0.004, val BCE still falling).
+- E019, wd 2e-2 over 120 epochs (`i002-wd2e-2-120ep/e436bf34ef`; cosine over 120 epochs; against E014 on the same
+  seeds, 2026-12-15): val BCE 0.42072 ± 0.00327, val AUC 0.88875 ± 0.00183; minus E014 −0.00551 ± 0.00365 [−0.0146,
+  +0.0036] and +0.00500 ± 0.00196 [+0.0001, +0.0099] (paired t p 0.12 and 0.048, descriptive after two rounds of
+  selection on these seeds), at three times E014's training time. I002's registered final configuration. Its
+  removal-or-delay rule was inconclusive; a post hoc EMA reading shows the decline sets in late in the anneal and is
+  not removed: the 1-epoch EMA is best at epochs 85-88 (val AUC 0.89351 ± 0.00196) and falls by 0.0042-0.0054 by
+  epoch 120, and the fixed-weight gap grows to +0.044 (E014 +0.026; `analysis/i002_confirm_diagnosis.py`).
 
 Status `helps` for this setting only. Against the literature: the best value lies at the upper end of the normalized
 rule of arxiv:1711.05101 and at a timescale near one epoch at the peak lr, the short end of the range of

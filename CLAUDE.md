@@ -67,8 +67,12 @@ long runs cost no tokens.
 - Training: `python -m higgs.train --config <cfg> --seed N [overrides]`. The same config and seed resume the
   same run directory from `checkpoints/last.pt`. Exit codes 0 completed, 1 failed, 2 diverged, 3 interrupted.
 - Test set: only `python -m higgs.evaluate <run> --split test --reason "..."`.
-  `--checkpoint final|best|es_trigger|post2015|ema<k>`; non-final checkpoints write
+  `--checkpoint final|best|es_trigger|post2015|ema<k>|ema<k>_best`; non-final checkpoints write
   `eval/<split>@<checkpoint>.json`, addressable as `--split test@best` in `labmind delong` and `labmind ensemble`.
+- EMA bests: `runtime.ema_keep_best: true` (needs `train.ema_windows_epochs`; not part of the run id) keeps each weight
+  EMA at its best val-AUC readout in `checkpoints/ema<k>_best.pt` (`summary.json` `ema.best`); with
+  `runtime.ema_eval_every_epochs: 1` the EMAs are read at every epoch. Training is bit-identical with it on or off;
+  `tests/test_ema_keep_best_mps.py` checks that on MPS and runs only with `HIGGS_MPS_CHECK=1`.
 - Configs: `configs/base.yaml` is the full paper protocol; `configs/baldi2014/` holds one file per Table 1 entry
   plus `dn6_all`, `dn_all_released` (stops at the first MonitorBased trigger or at epoch 200; our pre-run reading,
   which matches no pylearn2 version), `dn_all_200` (exactly 200 epochs; keeps the first MonitorBased trigger as

@@ -6,8 +6,9 @@ title: Training on random symmetry copies of collider events (azimuthal rotation
 tags: [data-augmentation, symmetry, invariance, physics, regularization, overfitting]
 sources: ['arxiv:1907.10905', 'arxiv:2002.01427']
 status: helps
-evidence: [E017-training-on-random-symmetry-copies-for-t, E011-i002-screen-control-the-lr-4e-3-modern-m]
-updated: '2026-12-14'
+evidence: [E017-training-on-random-symmetry-copies-for-t, E011-i002-screen-control-the-lr-4e-3-modern-m,
+  E021-symmetry-copies-on-top-of-weight-decay-2]
+updated: '2026-12-15'
 ---
 
 ## What it is
@@ -53,5 +54,12 @@ are arm minus control on the same seed, mean ± SD of the 3 pairs [paired t 95% 
   slices 0.56, 0.84 of what each arm reproduces).
 - Averaging over the 8 copies at inference raised the val AUC of the control-equivalent E007 networks by +0.00564 ±
   0.00041 (E017, gate); on E017's own networks it is not measured.
+- E021, on top of weight decay 2e-2 (`i002-wd2e-2-symmetry/5d777b19e9`; against E014 on the same seeds, 2026-12-15,
+  `analysis/i002_confirm_readout.py`, `analysis/i002_confirm_diagnosis.py`): val BCE 0.42693 ± 0.00579, val AUC
+  0.88288 ± 0.00346; minus E014 +0.00070 ± 0.00582 [−0.0138, +0.0151] and −0.00087 ± 0.00346; refuted, no gain
+  detected (Welch p 0.85). Seeds 2 and 3 gained 0.0013 and 0.0039 val BCE; seed 1 lost 0.0072 by fitting slowly from
+  epoch 10 on, with no instability. The copies lower the fixed-weight gap further (+0.018 to +0.020 against +0.025
+  to +0.027) but raise the training BCE; against the control the combination gains no more than decay alone
+  (−0.03323 against −0.03393 val BCE), and its seed SD is seven times E014's.
 
-Status `helps` for this setting only.
+Status `helps` for this setting only, on its own (E017); no measurable effect on top of weight decay 2e-2 (E021).

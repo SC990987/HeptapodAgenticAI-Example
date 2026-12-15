@@ -5,7 +5,7 @@ title: Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by 
   final weights
 status: investigating
 severity: high
-phase: selection
+phase: final
 metric: loss
 evidence: [E006-modern-mlp-baseline-5x512-silu-adamw-cos, E007-learning-rate-1e-3-and-4e-3-against-2e-3,
   E009-training-length-120-epochs-against-40-co, E010-width-5x1024-against-5x512-both-at-learn]
@@ -33,10 +33,10 @@ experiments: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1
   E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
   E017-training-on-random-symmetry-copies-for-t, E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod,
   E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l,
-  E021-symmetry-copies-on-top-of-weight-decay-2]
+  E021-symmetry-copies-on-top-of-weight-decay-2, E022-final-model-of-i002-weight-decay-2e-2-at]
 tags: [modern-mlp, adamw, overfitting, memorization, regularization]
 created: '2026-12-13'
-updated: '2026-12-14'
+updated: '2026-12-15'
 metric_mode: min
 ---
 
@@ -129,6 +129,34 @@ Candidate causes and what the runs show:
    `q006_review_recalib_iso.py`).
 Even at their peaks the modern networks generalize worse than the DN (gap 0.021-0.044 against 0.005), so stopping
 early alone cannot close the gap to E003.
+
+Confirmation, 2026-12-15 (q010: E019-E021; registered readout `analysis/i002_confirm_readout.py`; diagnosis
+`analysis/i002_confirm_diagnosis.py`; figures `i002-confirm-*` of the report). With weight decay 2e-2 the decline
+sets in late in the anneal and is not removed. Over 120 epochs (E019) the live weights reach their lowest val BCE at
+epochs 96, 96 and 93 (learning rate 10-12% of its peak) and end 0.00405, 0.00509 and 0.00273 above it, while the
+fixed-weight training BCE keeps falling (val-train gap +0.042 to +0.047 at epoch 120, E014 +0.025 to +0.027). The
+registered rule, read on the live weights, called this inconclusive. A post hoc reading of the logged 1-epoch weight
+EMA (reported alongside in E019, not registered) shows a larger decline: the EMA is best at epochs 88, 86 and 85
+(learning rate 17-20% of the peak; val AUC 0.89351 ± 0.00196, val BCE 0.40841 ± 0.00345) and falls by 0.0042-0.0054
+in val AUC and rises by 0.0111-0.0137 in val BCE by epoch 120. The live weights' rule missed most of it because they
+kept improving as their iterate noise shrank with the learning rate, which offset the decline: at the EMA's best
+epochs they read 0.88537, 0.88894 and 0.88784, below their own final 0.88681, 0.88900 and 0.89044 (rigor review,
+2026-12-15). Part of the EMA's fall may be lost averaging benefit rather than memorization; the training BCE of the
+EMA at its best epoch, which would separate the two, was not measured. With decay 2e-2 the EMA peak sits late in the
+anneal at both lengths (epochs 32-33 of 40, at 8-10% of the peak learning rate; epochs 85-88 of 120, at 17-20%), so it
+moves with the schedule, while at
+decay 1e-4 the live peak stayed at a fixed number of passes (E009, lr 2e-3: epochs 16 and 18 of 120, 16 and 17 of
+40). Card
+arxiv:2411.18704 found memorization in the EMA "as the learning rate is decayed, and not due to continued training"
+(l.1111). The rise is milder in form than the control's: from `es_trigger.pt` (epochs 103-106) to the final weights
+the val BCE rises by 0.0011-0.0021, of which 0.0012-0.0016 is calibration (Platt slope from 0.89-0.90 to
+0.855-0.869) and −0.0001 to +0.0008 ranking; it is spread over the bulk (27 of 30 logit deciles worsen; largest
+|logit| 40-43). It is strongest where data are sparse: on the 0.9% of validation events with no b-tagged jet, E019
+loses 0.0095 val AUC to E014 in every seed pair, while its training BCE there is 0.057 lower (gap +0.153 against
++0.056). Stronger decay is no way out: at 4e-2 (E020) training repeatedly collapses to a constant output in epochs
+5-18 (I003) and ends underfit (gap +0.004, still improving). Symmetry copies on top of decay 2e-2 (E021) gave no
+detectable gain at 40 epochs (val BCE +0.0007 against E014, Welch p 0.85; seeds 2 and 3 lower, seed 1, a slow fit
+from epoch 10 on with no instability, higher).
 
 ## Literature
 Phrasings of the problem for the search (2026-12-14):
@@ -241,7 +269,10 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    test: E012-E014 (wd 1e-3, 1e-2 and 2e-2; the third was added at design time on 2026-12-14 to reach the upper end of
    the normalized rule), queue q008. Tested 2026-12-14: 1e-3 inconclusive (E012), 1e-2 and 2e-2 supported (E013,
    E014); E014 is the decay candidate and the best single fix of the screen (Resolution). Its registered 120-epoch
-   rerun is E019, with 4e-2 (E020) to close the bracket, queue q010.
+   rerun is E019, with 4e-2 (E020) to close the bracket, queue q010. Tested 2026-12-15: 4e-2 refuted (E020: val BCE
+   +0.01504 ± 0.00054 against E014, repeated collapses in epochs 5-18, I003); 2e-2 at 120 epochs inconclusive on
+   removal against delay (E019) and chosen as the final configuration by E019's registered rule (val BCE 0.42072 ±
+   0.00327, val AUC 0.88875 ± 0.00183 against E014's 0.42623 and 0.88374); the final model is E022.
 2. Training on random symmetry copies (agenda Next up 2e): each row, each epoch, gets a random element of the
    8-element group (common azimuthal shift by the measured half-period, azimuthal sign flip, pseudorapidity sign
    flip). Under exact invariance and for a loss bounded in [0, 1], augmentation lowers the Rademacher complexity of
@@ -253,7 +284,8 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    hard. Only 11 of 28 columns move, so expect the gap to shrink, not vanish. About 30 lines in the data path, 0.3 h
    per seed; the invariance check of Next up 2b comes first. To test: E017, gated on that check, queue q009 (new code
    behind a switch, commit 6118f60; the check passed on 2026-12-14). Tested 2026-12-14: supported (E017). On top of
-   decay 2e-2: E021, queue q010.
+   decay 2e-2: E021, queue q010. Tested 2026-12-15: refuted on top of decay 2e-2 (E021: val BCE +0.00070 ± 0.00582
+   against E014, Welch p 0.85; no gain detected, seed 1 alone higher); not carried into the final model.
 3. Dropout on the hidden layers: `model.dropout` 0.1 and 0.2. Dropout hindered memorization most among the
    regularizers compared (arxiv:1706.05394, l.575-576); at p = 0.7, with a PreAct ResNet-18 on CIFAR-10 with 20%
    corrupted labels, it cut the best / last test error from 12.7 / 16.6 to 8.8 / 10.4, though mixup did better (5.9 /
@@ -283,7 +315,12 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
       a fix arm (E011's EMAs of 1 and 5 epochs, and the same in every arm). Measured 2026-12-14: at the control's stop
    the 5-epoch EMA lowers the val BCE by 0.0054-0.0122 and raises the val AUC by 0.0010 in each seed, about 85% of the
    control's post-peak AUC loss, so for AUC at lr 4e-3 "it delays the decline" overstates the case; for E014 the
-   EMAs change the val BCE by -0.0009 to +0.0003 (E011, Analysis).
+   EMAs change the val BCE by -0.0009 to +0.0003 (E011, Analysis). Measured 2026-12-15, post hoc on E019's logged
+   readouts: the 1-epoch EMA is best at epochs 85-88 (val AUC 0.89351 ± 0.00196), 0.0043-0.0055 above E019's final
+   weights, and falls back to them by epoch 120 (Diagnosis, Confirmation). Chosen, with the user's agreement of
+   2026-12-15, as the readout of the final model E022: the 1-epoch EMA kept at its best validation AUC, as the card's
+   EMA was stopped at its best validation accuracy, if on fresh seeds it beats the final weights by a registered margin
+   (E022, rule 4). A readout, not a fix: it keeps the model from before the decline without removing the decline.
 6. Pre-norm residual blocks with normalization (agenda Next up 2c; arxiv:2106.11959): on the Higgs subset batch norm
    68.90 and skip connections 68.08 against 67.75, one split with no uncertainty given (arxiv:2106.11189). Set aside
    for I002; first candidate for I003, whose runs will also report this issue's metric.
@@ -306,7 +343,7 @@ not a fix).
 Outcomes of the screen and the rigor review: Resolution.
 
 ## Resolution
-Open (status investigating, phase selection, 2026-12-14). The screen (E011-E018: lr 4e-3 5x512 control and seven
+Open (status investigating, phase final, 2026-12-15). The screen (E011-E018: lr 4e-3 5x512 control and seven
 arms, 40 epochs, full data, seeds 1-3; `analysis/i002_screen_readout.py`, written before the runs) decided by E011's
 rule, final weights, validation only:
 - Weight decay 2e-2 (E014) is the best single fix and the decay candidate: val BCE 0.42623 ± 0.00081 against the
@@ -328,6 +365,20 @@ seed 3. Not supported: that decay "removes" the decline. The peak moves later as
 30-32, 38-39 for 1e-4 to 2e-2), the learning rate after epoch 35 is at most 4% of its peak, and E014's train-val gap
 still grows over epochs 30-40 as fast as the control's (+0.017 to +0.019). On validation E014 is level with E003's
 DN (+0.0007 val AUC, Welch p = 0.46; val BCE 0.42623 against 0.42595), not above it.
-Next (registered before the screen): E014 at 120 epochs (E019) decides removal against delay, with decay 4e-2 (E020)
-and decay 2e-2 with symmetry copies (E021) measured against E014 on the same seeds; E019 holds the rule that picks
-the final configuration among E014 and E019-E021 (queue q010). The troubleshooting lesson waits for E019.
+Confirmation (q010, E019-E021, 2026-12-15; registered readout `analysis/i002_confirm_readout.py`, an independent
+recomputation by the analyst, rigor review: accept with caveats), validation only, final weights, seeds 1-3:
+- E019 (decay 2e-2, 120 epochs): inconclusive on removal against delay under its live-weights rule (final minus
+  lowest val BCE +0.00396, peak minus final val AUC +0.00065, three-seed means). A post hoc EMA reading shows that
+  the decline sets in late in the anneal and is not removed (Diagnosis, Confirmation).
+- E020 (decay 4e-2): refuted, val BCE +0.01504 ± 0.00054 against E014, after repeated collapses (I003).
+- E021 (decay 2e-2 with symmetry copies): refuted, no gain detected (val BCE +0.00070, Welch p 0.85).
+- E019's registered rule chose E019 as the final configuration: val BCE 0.42072 ± 0.00327 and val AUC 0.88875 ±
+  0.00183 against E014's 0.42623 ± 0.00081 and 0.88374 ± 0.00038. Paired by seed: −0.00551 ± 0.00365 (paired t
+  p 0.12) and +0.00500 ± 0.00196 (paired t p 0.048), descriptive after two rounds of selection on these seeds; E019
+  trains three times as long (120 against 40 epochs, 1.23-1.25 h against 0.41-0.50 h per seed). Its selection
+  seeds lie 0.0057 above E003's DN on validation (0.88875, n 3, against 0.88307, n 5), a reading after selection,
+  not a claim.
+Next: the final model E022 (step 5): E019's configuration with fresh seeds 4-8; its 1-epoch EMA kept at its best
+validation AUC is the model if it beats the final weights by a registered margin (rule 4; Candidate fix 5, agreed
+with the user on 2026-12-15); I002's status follows rules 1 and 3; one registered test evaluation against E003's
+DN (queue q011). The troubleshooting lesson waits for E022.

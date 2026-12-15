@@ -155,8 +155,8 @@ DISCLOSE = [DISCLOSE_CHECKPOINT[KEPT], DISCLOSE_CHECKPOINT[FINAL], *DISCLOSE_OTH
 REGISTERED_PHRASES = [
     "must match `summary.json` and that epoch's `auc_ema1` and `loss_ema1` to 1e-5; the readout stops with an error "
     "otherwise. The EMA-1 at epoch 120 is `eval/val@ema1.json`.",
-    "a run that fails or diverges, or whose final weights or kept EMA give one score for every validation row (val AUC "
-    "0.5000), leaves the experiment without a verdict and without a test evaluation",
+    "a run that fails or diverges, or whose final weights or kept EMA give one score for every validation row or a "
+    "val AUC of 0.5000 at four decimals, leaves the experiment without a verdict and without a test evaluation",
     "Supported if the five-seed mean final-weights val BCE is below E011's mean (0.46016) by more than twice E011's "
     "seed SD (below 0.44739), each of the five seeds lies below E011's lowest seed (0.45469), and the five-seed mean "
     "final-weights val AUC is no lower than E011's mean minus one seed SD (0.87100); refuted if the mean val BCE is "
@@ -197,8 +197,9 @@ REGISTERED_PHRASES = [
     "each run has exactly one test access in the ledger, with the checkpoint rule 4 chose and that branch's reason, "
     "whose AUC equals the test file (`eval/test.json` for `final`, `eval/test@ema1_best.json` for `ema1_best`); the "
     "readout stops with an error on a test file of the other checkpoint; no run holds any other test file; the five "
-    "test files report the same rows; the ledger holds 14 test accesses (E001 4, E003 5, these 5), or 19 if E004's "
-    "registered evaluation came first, and none outside E001's 4, E003's 5, E004's 5 registered runs and these 5; no "
+    "test files report the same rows; the ledger holds 14 test accesses (E001 4, E003 5, these 5), or 19 once E004's "
+    "registered evaluation is in the ledger too, before or after this one, and none outside E001's 4, E003's 5, "
+    "E004's 5 registered runs and these 5; no "
     "other run in the experiment's folder holds a test file. The readout's test-history disclosure names the accesses "
     "before this one as it finds them in the ledger.",
 ]

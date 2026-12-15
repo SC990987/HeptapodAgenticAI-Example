@@ -3,4 +3,7 @@ Confirmation. Mean ± sample standard deviation over seeds of each run's best va
 
 | Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_loss | Δ vs. baseline | Epochs | Time per run |
 | :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
-| E014 | Weight decay 2e-2 against 1e-4 for the lr 4e-3… | 3 completed | 0.8838 ± 0.0004 | – | 0.4259 ± 0.0008 | – | 40 | 26m47s |
+| E014 (baseline) | Weight decay 2e-2 against 1e-4 for the lr 4e-3… | 3 completed | 0.8838 ± 0.0004 | – | 0.4259 ± 0.0008 | – | 40 | 26m47s |
+| E019 | Weight decay 2e-2 at 120 epochs: the registered… | 3 completed | 0.8894 ± 0.0018 | +0.0056 (p = 0.028) | 0.4178 ± 0.0038 | -0.0081 (p = 0.062) | 120 | 1h14m |
+| E020 | Weight decay 4e-2 against 2e-2 for the lr 4e-3… | 3 completed | 0.8736 ± 0.0008 | -0.0102 (p < 0.001) | 0.4413 ± 0.0013 | +0.0154 (p < 0.001) | 40 | 24m45s |
+| E021 | Symmetry copies on top of weight decay 2e-2 for… | 3 completed | 0.8829 ± 0.0034 | -0.0009 (p = 0.68) | 0.4269 ± 0.0057 | +0.0010 (p = 0.8) | 40 | 25m25s |

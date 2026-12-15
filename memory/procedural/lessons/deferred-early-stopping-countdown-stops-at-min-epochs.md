@@ -6,15 +6,24 @@ title: An early-stopping countdown that keeps running during min_epochs stops ex
 kind: pitfall
 status: validated
 scope: [early-stopping, training-loop]
-evidence: [E001-reproduce-table-1-dn-complete-under-both, 'run:baldi2014-dn-all-200/e5ba492053-s1',
-  'run:baldi2014-dn-all-200/e5ba492053-s2', E002-train-the-paper-protocol-dn-to-the-publi,
-  'run:baldi2014-dn-all-published/21642f2c1e-s1', 'run:baldi2014-dn-all-published/21642f2c1e-s2',
-  E003-final-model-paper-protocol-dn-trained-to, 'run:baldi2014-dn-all-200/e5ba492053-s3',
-  'run:baldi2014-dn-all-200/e5ba492053-s4', 'run:baldi2014-dn-all-200/e5ba492053-s5',
-  'test:tests/test_train_evaluate.py::test_early_stopping_follows_pylearn2_monitor_rule']
+evidence:
+- E001-reproduce-table-1-dn-complete-under-both
+- run:baldi2014-dn-all-200/e5ba492053-s1
+- run:baldi2014-dn-all-200/e5ba492053-s2
+- E002-train-the-paper-protocol-dn-to-the-publi
+- run:baldi2014-dn-all-published/21642f2c1e-s1
+- run:baldi2014-dn-all-published/21642f2c1e-s2
+- E003-final-model-paper-protocol-dn-trained-to
+- run:baldi2014-dn-all-200/e5ba492053-s3
+- run:baldi2014-dn-all-200/e5ba492053-s4
+- run:baldi2014-dn-all-200/e5ba492053-s5
+- test:tests/test_train_evaluate.py::test_early_stopping_follows_pylearn2_monitor_rule
+- run:i002-wd2e-2-120ep/e436bf34ef-s1
+- run:i002-wd2e-2-120ep/e436bf34ef-s2
+- run:i002-wd2e-2-120ep/e436bf34ef-s3
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-12'
+updated: '2026-12-15'
 ---
 
 ## Lesson
@@ -39,6 +48,11 @@ epochs, every run would have stopped at exactly epoch 200.
   relying on either behaviour; no framework's source was checked for this lesson.
 - The fix recommended below (reset the countdown at N, keep the all-time best) was never implemented or tested in
   the origin project.
+- Seen again under AdamW (E019, 2026-12-15; `min_epochs` = `max_epochs` = 120, patience 10 on the validation
+  objective): the countdown ran out at epochs 106, 106 and 103, so all three runs stopped at epoch 120 with
+  `stop_reason: early_stopping`. With the minimum equal to the cap this is the intended rule; only the label
+  surprises. In E020 (`min_epochs` = `max_epochs` = 40) the countdown ran out at epochs 14-15, later new bests
+  reset it, and the runs stopped with `max_epochs`.
 
 ## Evidence
 - Unit test `tests/test_train_evaluate.py::test_early_stopping_follows_pylearn2_monitor_rule` (learning rate 0, so
