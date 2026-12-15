@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-14'
+updated: '2026-12-15'
 ---
 
 ## Objective
@@ -13,7 +13,14 @@ updated: '2026-12-14'
    selection on validation only and pre-registered test evaluations.
 
 ## Current best
-- `baldi2014-dn-all-published` [21642f2c], the paper protocol trained to the published length under the authors'
+- E022, I002's final model (2026-12-15): test AUC 0.8917 ± 0.0018 over five seeds, checkpoint ema1_best (the 1-epoch
+  weight EMA kept at its best validation AUC), 1,065,985 parameters; comparisons and disclosures in E022 Results and
+  Analysis. Configuration `configs/modern/i002_final.yaml` [e436bf34] (5x512 SiLU MLP, AdamW lr 4e-3, weight decay
+  2e-2, batch 1024, cosine over 120 epochs); runs run:i002-final/e436bf34ef-s4 to -s8 (fresh seeds, seed 7 included);
+  val AUC 0.89139 ± 0.00180 at the kept EMA (0.88775 ± 0.00059 at the final weights); test AUCs 0.89169, 0.89269,
+  0.89337, 0.88865, 0.89214. Checkpoints: `runs/i002-final/e436bf34ef-sN/checkpoints/ema1_best.pt`. Rigor reviews:
+  accept with caveats. `labmind leaderboard` reads its live weights at their best epoch (I004).
+- Reproduction of Table 1, `baldi2014-dn-all-published` [21642f2c], the paper protocol trained to the published length under the authors'
   2014 stopping rule (E003, I001's final model, 2026-12-12), final weights at each seed's stop (epochs 843-893),
   five seeds (run:baldi2014-dn-all-published/21642f2c1e-s1 to -s5): val AUC 0.8831 ± 0.0018; pre-registered test
   AUC 0.8836 ± 0.0019 (0.8810, 0.8864, 0.8835, 0.8837, 0.8836). It reproduces Table 1 DN/complete: consistent with
@@ -57,8 +64,9 @@ Reference points below the reproduction (E001, E003, I001):
   its best val AUC (`ema1_best`, val AUC 0.89139 ± 0.00180 against 0.88775 ± 0.00059 for the final weights), so I002
   is mitigated. Seed 7 collapsed transiently (I003): a loss spike late in epoch 40, a near-constant output at the end
   of epoch 41 (val AUC 0.50463), recovered at epoch 42; it passed rule 4 by 0.00006. Rigor review: accept with
-  caveats, ready for the test look. Next: the validation part committed with the user's approval, then the registered
-  test evaluation of `ema1_best` (E022, Test part), the test readout and I002 step 6.
+  caveats. The validation part was committed with the user's approval (e99632f, 15:43 CST), and the registered test
+  evaluation of `ema1_best` ran 9 s later (ledger: 14 accesses); test AUC 0.89171 ± 0.00182 (E022, Analysis). I002
+  step 6 done the same day.
 - q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at 09:00
   CST): seed 1 completed at epoch 903 on 2026-12-14 at 08:07 CST (23.1 active h, val AUC 0.8896 at its final
   weights; it shared the GPU with q006 until 19:51 CST on 2026-12-13, and the two queues together did 1.00 solo
@@ -87,8 +95,8 @@ Reference points below the reproduction (E001, E003, I001):
   2026-12-10.
 
 ## Open issues
-- I002-modern-mlp-peaks-early-then-memorizes (high; mitigated on validation 2026-12-15; step 6 of 6 next, phase final,
-  opened 2026-12-13): the modern AdamW
+- I002-modern-mlp-peaks-early-then-memorizes (high; mitigated 2026-12-15, study done, report
+  `reports/I002-modern-mlp-peaks-early-then-memorizes/`; opened 2026-12-13): the modern AdamW
   MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights. Issue metric: val BCE (`loss`) at
   the final weights, minimize. Screen (E011-E018): weight decay 2e-2 (E014) is the best single fix. Confirmation
   (q010, 2026-12-15): E019 (decay 2e-2, 120 epochs) inconclusive on removal against delay and chosen as the final
@@ -99,7 +107,10 @@ Reference points below the reproduction (E001, E003, I001):
   by at least 0.001 in every seed and 0.002 on the mean (rule 4, the user's decision); one pre-registered test
   evaluation of the chosen checkpoint. q011 finished on 2026-12-15: by the registered rules on validation, rule 1 is
   supported and rule 3 finds delay, so I002 is mitigated, and rule 4 keeps `ema1_best` (E022, Results; rigor review:
-  accept with caveats). The registered test evaluation follows the pre-test commit.
+  accept with caveats). The registered test evaluation of `ema1_best` gave test AUC 0.89171 ± 0.00182 (E022,
+  Analysis, with its comparisons and disclosures); objective 2 is not claimed. Troubleshooting lesson
+  `modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported). Open: the decline is delayed, not
+  removed, and the fix is untested where the decline was largest (5x1024, lr 2e-3).
 - I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): unnormalized SiLU MLPs under
   AdamW die to a constant output after a training-loss spike in the high-learning-rate phase, with a dead hidden
   layer: 8 of 8 runs with a trigger (8x512 at lr 2e-3, both seeds; 5x512 with dropout 0.1 or 0.2 at lr 4e-3, all 6
@@ -117,11 +128,14 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I002: the final model E022 is queued (q011, In flight): E019's configuration with fresh seeds 4-8, its
-   1-epoch EMA kept at its best validation AUC (rule 4) and one registered test evaluation; then step 6. Then I003,
-   with E020 as its third trigger. Afterwards, a schedule that keeps the EMA's advantage without selecting on
-   validation (a learning-rate floor or a shorter anneal read on the EMA; card arxiv:2411.18704, constant lr after
-   the best epoch, l.1814-1830). Width, depth and length return once the val-train gap is under control.
+1. I003 (fix-issue step 1): the collapse to a constant output now has four settings (depth 8, dropout, decay 4e-2,
+   and 1 of 14 runs at decay 2e-2, the final configuration) and a mechanism lead: the dead units sit behind biases
+   below −10 that the decay does not reach. Screen its fixes (decay on the biases, normalization before the
+   activation, update clipping) on a recipe that collapses reliably (dropout 0.1, 6 of 6 seeds; or decay 4e-2).
+   Then a schedule that keeps the EMA's advantage without selecting on validation (a learning-rate floor or a shorter
+   anneal read on the EMA; card arxiv:2411.18704, constant lr after the best epoch, l.1814-1830). Objective 2 needs
+   a five-seed test mean above about 0.8953 (0.893 with p < 0.05) and E004's registered evaluation (q007); width,
+   depth and ensembles (Next up 2) return after I003.
 2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
    full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
    subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
@@ -367,3 +381,14 @@ Reference points below the reproduction (E001, E003, I001):
   under the new one, which q007's seed 2 relies on. Setup commit bb8b611 (config, queue q011, readout with a
   62-check selftest). E004's Setup records the flags its readout will raise if E022's test look comes first. Report
   section 5 passed the reference check.
+- 2026-12-15: I002 step 6. q011 (E022) finished; MPS check passed. The registered validation readout decided: rule 1
+  supported (final-weights val BCE 0.42154 ± 0.00154 against the control's 0.46016), rule 2 "120 epochs confirmed"
+  (−0.00470 against E014, Welch p 0.0013), rule 3 delay on the EMA, rule 4 keeps the 1-epoch EMA at its best val AUC
+  (+0.00364 over the final weights); I002 mitigated. Seed 7 collapsed transiently (I003, fourth case; dead units held
+  by biases below −10 that the decay does not reach). Rigor review: accept with caveats. With the user's approval
+  the validation part was committed (e99632f) and the registered test evaluation of `ema1_best` ran once: test AUC
+  0.89171 ± 0.00182. Its registered comparisons with E003's DN, Table 1 and Suppl. Table 3 are stated with the
+  registered disclosures in E022's Analysis (rigor review of the test claims: accept, with that wording; "no
+  measurable optimism" rejected for a bound of about 0.0006); objective 2 is not claimed.
+  New lesson `modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported);
+  `read-annealed-adamw-decline-on-a-weight-ema` moved to supported. Next: I003.

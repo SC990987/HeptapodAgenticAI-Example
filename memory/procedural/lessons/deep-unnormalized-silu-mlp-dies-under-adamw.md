@@ -9,7 +9,8 @@ scope: [higgs, tabular, mlp, silu, adamw, no-normalization, batch-1024]
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos,
   E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
-  E020-weight-decay-4e-2-against-2e-2-for-the-l, E019-weight-decay-2e-2-at-120-epochs-the-regi]
+  E020-weight-decay-4e-2-against-2e-2-for-the-l, E019-weight-decay-2e-2-at-120-epochs-the-regi,
+  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py']
 sources: ['arxiv:2106.11959']
 created: '2026-12-13'
 updated: '2026-12-15'
@@ -48,9 +49,16 @@ try, none tested yet in this project: normalization with a residual path (the pr
   during epochs 5-18; seeds 2 and 3 also gave a near-constant output at validation (val AUC below 0.6 for 1-5
   epochs at a time). All three recovered and ended at val AUC 0.873-0.875, with at most 14% of one layer dead. At
   2e-2 the running loss rose by more than 0.005 within an epoch once in E014's three 40-epoch runs and 2-7 times per
-  seed in E019's 120-epoch runs (epochs 32-60, largest +0.0117 to +0.0184 per seed), with no collapse; decay 1e-2
-  and 2e-2 leave no dead unit in hidden layers 1-4 at the final weights, against 8-14 / 30-37 / 80-83 / 96-97% in
-  layers 2-5 at wd 1e-4 (E013, E014; `analysis/i002_screen_diagnosis.py`, section 2c). Recovery at 4e-2, against
+  seed in E019's 120-epoch runs (epochs 32-60, largest +0.0117 to +0.0184 per seed), with no collapse in those
+  three; decay 1e-2 and 2e-2 leave no dead unit in hidden layers 1-4 at the final weights of 40-epoch runs, against
+  8-14 / 30-37 / 80-83 / 96-97% in layers 2-5 at wd 1e-4 (E013, E014; `analysis/i002_screen_diagnosis.py`, section
+  2c). At 2e-2 over 120 epochs one of E022's five fresh seeds (seed 7) collapsed once, at the end of epoch 40 at 0.76
+  of the peak learning rate (val AUC 0.5046 after epoch 41), and recovered within epoch 42, keeping 53% of hidden
+  layer 4 and 66% of layer 5 dead; the seven 120-epoch runs that did not collapse end with 0-9% of layer 4 and 12-35%
+  of layer 5 dead. So 1 of the 14 runs at 2e-2 collapsed (E014, E019, E021, E022; `analysis/i002_final_diagnosis.py`,
+  section 1). The dead units sit behind biases below −10 (1,559 of 1,560 in layers 3-5 of the eight 120-epoch runs),
+  which the decoupled decay of this code does not reach (it acts on the weight matrices only), so shrinking the
+  weights moves a dead unit's pre-activation toward that bias and does not revive it. Recovery at 4e-2, against
   none in the eight collapses at 1e-4, fits the per-epoch shrink by decay alone at the peak learning rate (0.21
   against 0.996); untested.
 
@@ -77,6 +85,11 @@ try, none tested yet in this project: normalization with a residual path (the pr
   val AUC below 0.6 at epochs 6, 8, 13 (seed 2) and 5-9, 12 (seed 3); final val AUC 0.87354, 0.87453, 0.87286.
   Dead units at the final weights: seed 1 4% of layer 4 and 14% of layer 5, seeds 2 and 3 none. E019 (decay 2e-2,
   120 epochs), section 2f of the same script: 2, 7 and 4 rises above 0.005 within an epoch, no collapse.
+- E022 seed 7, run:i002-final/e436bf34ef-s7 (2026-12-15, validation; `analysis/i002_final_diagnosis.py`, sections
+  1 and 1e-1g): six running-BCE records at 0.6841-0.6914 in epochs 41-42 after a rise of +0.2319 across the boundary
+  of epochs 40 and 41 (no build-up; the within-epoch measure misses it); val AUC 0.7756 after epoch 40, 0.5046 after
+  41, 0.8427 after 42; final val AUC 0.88733; 5% / 53% / 66% of hidden layers 3-5 dead at the final weights, sqrt of
+  AdamW's second moment above 1e-8 in 45% of W4 and 16% of W5 (other seeds 82-100% and 63-74%).
 - Card `arxiv:2106.11959` (Ideas to test) for the pre-norm residual block, a candidate fix only.
 
 ## How to apply
@@ -86,5 +99,7 @@ try, none tested yet in this project: normalization with a residual path (the pr
   (`exp_avg_sq`) in `checkpoints/last.pt`. A 100% dead or constant layer and zero second moments confirm it.
 - Watch for it while training: in both E008 runs, spikes of the running training loss during the high-lr phase
   preceded the jump (two runs; untested as a warning sign); the val AUC per epoch shows the jump one epoch later.
+  Count rises across epoch boundaries too: the last stretch of each epoch is not logged, and E022 seed 7's jump
+  (+0.2319) and seed 8's spike (+0.0715) fall across a boundary.
 - Before reading depth as a hypothesis result, make the deeper network trainable first (normalization, residual
   connections, a lower lr or gradient clipping) and compare depths with the same blocks.

@@ -3,4 +3,5 @@ Final model. Mean ± sample standard deviation over seeds of each run's best val
 
 | Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_loss | Δ vs. baseline | Epochs | Time per run |
 | :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
-| E011 | I002 screen control: the lr 4e-3 modern MLP wit… | 3 completed | 0.8725 ± 0.0004 | – | 0.4461 ± 0.0008 | – | 40 | 24m13s |
+| E011 (baseline) | I002 screen control: the lr 4e-3 modern MLP wit… | 3 completed | 0.8725 ± 0.0004 | – | 0.4461 ± 0.0008 | – | 40 | 24m13s |
+| E022 | Final model of I002: weight decay 2e-2 at 120 e… | 5 completed | 0.8882 ± 0.0008 | +0.0156 (p < 0.001) | 0.4195 ± 0.0015 | -0.0266 (p < 0.001) | 120 | 1h17m |

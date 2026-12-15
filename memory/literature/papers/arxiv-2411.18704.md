@@ -137,6 +137,14 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   to 55.5 by the end of its decayed run). Expected effect: small to moderate on its own; it does not change the
   training trajectory, so it cannot close the gap already present at the peak. The registered metric stays the
   final live weights unless an arm pre-registers the EMA as its readout.
+  Result, E019 and E022 (2026-12-15): with weight decay 2e-2 over 120 epochs the 1-epoch EMA peaks at epochs 85-99,
+  at 8-20% of the peak learning rate, and falls by 0.0035 val AUC on average by epoch 120 (E022, five fresh seeds),
+  as the paper's EMA fell after its best epoch. E022 pre-registered the EMA kept at its best val AUC as its
+  checkpoint (rule 4; +0.00364 val AUC over the final weights, every seed at least +0.001). From validation to test
+  the kept EMA moved up by 0.00032 ± 0.00018, 0.00022 less than E003's DN, whose final weights were not chosen on
+  validation: about one standard error once the evaluation noise of both splits is counted, so any optimism of the
+  selection is at most about 0.0006 AUC (E022, Analysis). Use (b), keeping the advantage without selecting on
+  validation, is still open (agenda, Next up).
 
 ## Citation
 

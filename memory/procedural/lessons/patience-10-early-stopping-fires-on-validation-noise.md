@@ -21,6 +21,7 @@ evidence:
 - run:baldi2014-dn-all-200/e5ba492053-s5
 - run:baldi2014-dn-all-published/21642f2c1e-s5
 - E019-weight-decay-2e-2-at-120-epochs-the-regi
+- E022-final-model-of-i002-weight-decay-2e-2-at
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
 updated: '2026-12-15'
@@ -58,6 +59,11 @@ decide when such a run has converged.
   the mean val BCE of epochs 116-120 ended 0.0017-0.0045 above its lowest 5-epoch mean
   (`analysis/i002_confirm_diagnosis.py`, section 2). At weight decay 4e-2 (E020) it fired at epochs 14-15, during
   the training collapses of I003. Neither run bears on the Baldi setting of this lesson.
+
+- Scope note (2026-12-15, E022; AdamW with a cosine anneal over 120 epochs, `min_epochs: 120`, patience 10 on the val
+  BCE): the first stop signal came exactly 10 epochs after the run's lowest live val BCE in 4 of 5 seeds (epochs
+  109, 105, 112 and 107 against minima at 99, 95, 102 and 97), at the start of the late decline rather than on noise.
+  In seed 7 it came at epoch 49, on a transient collapse (I003), 66 epochs before that seed's lowest val BCE.
 
 ## Evidence
 - E001 (q003), run:baldi2014-dn-all-200/e5ba492053-s1 and -s2: the criterion first signalled stop on the val

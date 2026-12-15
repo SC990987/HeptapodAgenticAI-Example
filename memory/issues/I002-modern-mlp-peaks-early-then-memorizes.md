@@ -5,7 +5,7 @@ title: Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by 
   final weights
 status: mitigated
 severity: high
-phase: final
+phase: done
 metric: loss
 evidence: [E006-modern-mlp-baseline-5x512-silu-adamw-cos, E007-learning-rate-1e-3-and-4e-3-against-2e-3,
   E009-training-length-120-epochs-against-40-co, E010-width-5x1024-against-5x512-both-at-learn]
@@ -343,8 +343,9 @@ not a fix).
 Outcomes of the screen and the rigor review: Resolution.
 
 ## Resolution
-Mitigated (2026-12-15), decided on validation by E022's registered rules before its test evaluation; the phase stays
-final until the report is finished. The screen (E011-E018: lr 4e-3 5x512 control and seven
+Mitigated (2026-12-15), decided on validation by E022's registered rules before its test evaluation; study finished
+(phase done) with the report `reports/I002-modern-mlp-peaks-early-then-memorizes/` and the troubleshooting lesson
+`modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported). The screen (E011-E018: lr 4e-3 5x512 control and seven
 arms, 40 epochs, full data, seeds 1-3; `analysis/i002_screen_readout.py`, written before the runs) decided by E011's
 rule, final weights, validation only:
 - Weight decay 2e-2 (E014) is the best single fix and the decay candidate: val BCE 0.42623 ± 0.00081 against the
@@ -406,5 +407,11 @@ only, five fresh seeds (4-8), E019's configuration:
   the winner's curse (for the EMA it also reflects 120 readouts against 63-74).
 - On validation the kept checkpoint lies above E003's DN, +0.00832 val AUC (95% CI +0.00571 to +0.01093, Welch p
   8.0e-5), a reading after selection that the registered test evaluation decides (E022, Analysis).
-Next: the registered test evaluation of `ema1_best` (E022, Test part), the test readout, then the report (step 6)
-and the troubleshooting lesson.
+Test (E022, registered, 2026-12-15; validation part committed as e99632f before the look, then one evaluation of
+`ema1_best`; rigor review of the test claims: accept): the final model, the 1-epoch weight EMA kept at its best
+validation AUC, reached test AUC 0.89171 ± 0.00182 over the five fresh seeds (0.89169, 0.89269, 0.89337, 0.88865,
+0.89214; seed 7 included), 0.00032 ± 0.00018 above its val AUC. The comparisons with E003's DN, Table 1 and Suppl.
+Table 3, with the registered disclosures, are in E022's Analysis; objective 2 is not claimed. What stays open: the
+decline is delayed, not removed; the fixed-weight gap at the kept EMA (0.014-0.019) is still 2-4 times the DN's; the
+fix is untested at the settings where the decline was largest (5x1024, lr 2e-3) and against a 120-epoch control at
+decay 1e-4; and the configuration collapsed transiently in 1 of its 14 runs at decay 2e-2 (I003).

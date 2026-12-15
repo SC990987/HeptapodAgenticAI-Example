@@ -4,10 +4,11 @@ id: read-annealed-adamw-decline-on-a-weight-ema
 title: Read the post-peak decline of an annealed AdamW run on a logged weight EMA
   as well as on the live weights
 kind: strategy
-status: hypothesis
-scope: [higgs, tabular, mlp, adamw, cosine-schedule, weight-ema]
+status: supported
+scope: [higgs, mlp, adamw, cosine-schedule, weight-ema]
 evidence: [E019-weight-decay-2e-2-at-120-epochs-the-regi, E014-weight-decay-2e-2-against-1e-4-for-the-l,
-  E011-i002-screen-control-the-lr-4e-3-modern-m]
+  E011-i002-screen-control-the-lr-4e-3-modern-m, E022-final-model-of-i002-weight-decay-2e-2-at,
+  'script:analysis/i002_final_readout.py']
 sources: ['arxiv:2411.18704']
 created: '2026-12-15'
 updated: '2026-12-15'
@@ -18,6 +19,9 @@ To judge whether an annealed AdamW run declines after its peak, log a weight EMA
 here) and read the decline on the EMA's curve as well as on the live weights. In E019 a rule read on the live weights
 measured a decline of +0.00065 val AUC from peak to final weights (three-seed mean) and could not decide between
 removal and delay, while the 1-epoch EMA fell by 0.0042-0.0054 from its best epoch to the end of the schedule.
+E022 repeated this with both rules registered before its runs, on five fresh seeds: the EMA rule found a delay (the
+EMA's val AUC fell by 0.00352 and its val BCE rose by 0.00908 on average from its best to epoch 120), while the same
+rule read on the live weights was inconclusive (+0.00042 and +0.00266).
 
 ## When it applies (and when it does not)
 - Mechanism, as the rigor review of 2026-12-15 read it: while the learning rate is still large, the live weights carry
@@ -27,13 +31,22 @@ removal and delay, while the 1-epoch EMA fell by 0.0042-0.0054 from its best epo
   already, so its curve shows the decline.
 - Not every fall of the EMA is memorization: part of it can be the loss of the averaging benefit as the schedule ends
   and the EMA meets the live weights. Separating the two needs the training BCE of the EMA at its best epoch against
-  its value at the end, which E019 did not measure.
-- One configuration and three seeds (a 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, cosine over 120 epochs,
-  batch 1024, HIGGS); the size of the effect elsewhere is unknown. Where the EMA peaks at the last readout, as for the
+  its value at the end. E022 measured it (fixed weights, 500,000 training rows; the EMA at epoch 120 lies within
+  0.0005 of the final weights in val BCE, 0.0003 on average): from the kept EMA to the final weights the training BCE
+  falls by 0.0023-0.0145 (mean 0.0105) while the val BCE rises by 0.0025-0.0136 (mean 0.0094), in every seed, so in
+  this configuration the EMA's fall is mostly continued fitting of the training rows, not only lost averaging (rigor
+  review, 2026-12-15); about three quarters of the val BCE rise is ranking and one quarter calibration
+  (`analysis/i002_final_diagnosis.py`, section 2). Seed 7, whose training collapsed transiently (I003), declined
+  least (+0.00091 val AUC).
+- One configuration and eight seeds (a 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, cosine over 120 epochs,
+  batch 1024, HIGGS only; E019's seeds 1-3, read post hoc, and E022's fresh seeds 4-8, pre-registered); the size of
+  the effect elsewhere is unknown. Supported, not validated: validating it needs a second pre-registered confirmation
+  in another setting or project (rigor review, 2026-12-15). Where the EMA peaks at the last readout, as for the
   paper's DN under SGD (E003: EMAs of 1, 5 and 20 epochs best at their last readout in all five seeds; rigor review),
   the EMA shows no decline either.
 - The EMA's best is a maximum over many validation readouts, so selecting it is a selection on validation: register
-  the readout before the runs it decides, and estimate its optimism (on E019 about 0.0001, against a quartic fit).
+  the readout before the runs it decides, and estimate its optimism against a quartic fit (−0.00002 to +0.00003 on
+  E019's seeds, −0.00004 to +0.00008 on E022's).
 
 ## Evidence
 - E019 (2026-12-15; runs `i002-wd2e-2-120ep/e436bf34ef-s1` to `-s3`; `analysis/i002_confirm_readout.py`, registered;
@@ -41,6 +54,12 @@ removal and delay, while the 1-epoch EMA fell by 0.0042-0.0054 from its best epo
   +0.00509, +0.00273 and peak minus final val AUC +0.00058, +0.00097, +0.00038 (rule inconclusive). 1-epoch EMA, from
   63-74 logged readouts per run: best at epochs 88, 86, 85 (val AUC 0.89125, 0.89449, 0.89478; learning rate 17-20%
   of its peak), then −0.00435, −0.00540, −0.00420 in val AUC and +0.0111 to +0.0137 in val BCE by epoch 120.
+- E022 (2026-12-15; runs `i002-final/e436bf34ef-s4` to `-s8`, fresh seeds; registered readout
+  `analysis/i002_final_readout.py`, EMA read at every epoch): rule 3 on the EMA, peak minus final val AUC +0.00381,
+  +0.00501, +0.00406, +0.00091, +0.00380 and final minus lowest val BCE +0.00972, +0.01315, +0.01070, +0.00218,
+  +0.00966 (delay); the secondary rule on the live weights +0.00019 to +0.00092 and +0.00021 to +0.00531
+  (inconclusive). The EMA kept at its best epoch (87-99) reached test AUC 0.89171 ± 0.00182 in the registered test
+  evaluation.
 - E014 and E011 (40 epochs, same readout, post hoc): the 1-epoch EMA loses 0.0015-0.0017 val AUC after its best at
   epoch 32 (E014) and 0.0033-0.0037 after epochs 20-21 (E011).
 - Card `arxiv:2411.18704` (l.1111): in its label-noise runs, memorization in the EMA "occurs as the learning rate is

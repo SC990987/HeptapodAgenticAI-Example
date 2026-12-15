@@ -21,6 +21,7 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s4
 - run:baldi2014-dn-all-published/21642f2c1e-s5
 - E019-weight-decay-2e-2-at-120-epochs-the-regi
+- E022-final-model-of-i002-weight-decay-2e-2-at
 sources: ['arxiv:2310.07831']
 created: '2026-12-10'
 updated: '2026-12-15'
@@ -119,6 +120,11 @@ the rule on runs not used to set it, in at least two seeds; for example `dn6_all
     5e-5 AUC, so almost any explanation predicts it.
 - Post hoc, after the rigor review (`analysis/consolidation_probe_posthoc.py`): the weight-minus-prediction
   averages and the epoch 200 / 225 readings quoted under "When it applies".
+- E022 (2026-12-15, AdamW, cosine over 120 epochs, five fresh seeds; `analysis/i002_final_diagnosis.py` section
+  1f): the 1-epoch weight EMA at its best epoch (87-99) lies 0.0050-0.0059 val AUC above the live weights of the same
+  epoch in seeds 4, 5, 6 and 8 and 0.0031 in seed 7, at 8-18% of the peak learning rate: the live weights there are
+  still noise-limited, which is why a rule read on them hides the decline (lesson
+  read-annealed-adamw-decline-on-a-weight-ema).
 
 ## How to apply
 - Load two `checkpoints/*.pt` state dicts, average them key by key, and score the validation split. See

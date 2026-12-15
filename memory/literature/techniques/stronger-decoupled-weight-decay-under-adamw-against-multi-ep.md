@@ -9,7 +9,8 @@ sources: ['arxiv:2405.13698', 'arxiv:1711.05101', 'arxiv:2407.04491', 'arxiv:250
 status: helps
 evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
   E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
-  E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l]
+  E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l,
+  E022-final-model-of-i002-weight-decay-2e-2-at]
 updated: '2026-12-15'
 ---
 
@@ -89,6 +90,14 @@ are arm minus control on the same seed, mean ± SD of the 3 pairs [paired t 95% 
   removal-or-delay rule was inconclusive; a post hoc EMA reading shows the decline sets in late in the anneal and is
   not removed: the 1-epoch EMA is best at epochs 85-88 (val AUC 0.89351 ± 0.00196) and falls by 0.0042-0.0054 by
   epoch 120, and the fixed-weight gap grows to +0.044 (E014 +0.026; `analysis/i002_confirm_diagnosis.py`).
+- E022, wd 2e-2 over 120 epochs with five fresh seeds 4-8 (`i002-final/e436bf34ef`; I002's final model, 2026-12-15,
+  registered readout `analysis/i002_final_readout.py`): final weights val BCE 0.42154 ± 0.00154 and val AUC 0.88775 ±
+  0.00059, 0.0386 below the control in val BCE (rule 1 supported) and 0.00470 below E014 (95% CI 0.00266 to 0.00673,
+  Welch p 0.0013; "120 epochs confirmed"). The decline remains, delayed: the 1-epoch EMA peaks at epochs 87-99 and
+  loses 0.00352 val AUC by epoch 120. Kept at its best val AUC, the EMA reaches val AUC 0.89139 ± 0.00180 and, in the
+  pre-registered test evaluation, test AUC 0.89171 ± 0.00182 (comparisons with E003's DN and the paper, with their
+  disclosures, in E022's Analysis). One of the five seeds collapsed transiently (I003), and the seven 120-epoch runs that did not
+  collapse end with 0-9% of hidden layer 4 and 12-35% of layer 5 dead, so the "none" above holds at 40 epochs only.
 
 Status `helps` for this setting only. Against the literature: the best value lies at the upper end of the normalized
 rule of arxiv:1711.05101 and at a timescale near one epoch at the peak lr, the short end of the range of
