@@ -5,7 +5,7 @@ title: Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC by 
   final weights
 status: investigating
 severity: high
-phase: testing
+phase: selection
 metric: loss
 evidence: [E006-modern-mlp-baseline-5x512-silu-adamw-cos, E007-learning-rate-1e-3-and-4e-3-against-2e-3,
   E009-training-length-120-epochs-against-40-co, E010-width-5x1024-against-5x512-both-at-learn]
@@ -31,7 +31,9 @@ sources:
 experiments: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
   E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
   E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
-  E017-training-on-random-symmetry-copies-for-t, E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod]
+  E017-training-on-random-symmetry-copies-for-t, E018-cut-out-on-the-inputs-of-the-lr-4e-3-mod,
+  E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l,
+  E021-symmetry-copies-on-top-of-weight-decay-2]
 tags: [modern-mlp, adamw, overfitting, memorization, regularization]
 created: '2026-12-13'
 updated: '2026-12-14'
@@ -237,7 +239,9 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    part of a BCE gain may be calibration (the AUC and recalibrated-BCE conditions decide); high decay moves the
    overfitting point later (arxiv:2509.14786, l.826), so the winner is confirmed at 120 epochs (0.9 h per seed). To
    test: E012-E014 (wd 1e-3, 1e-2 and 2e-2; the third was added at design time on 2026-12-14 to reach the upper end of
-   the normalized rule), queue q008.
+   the normalized rule), queue q008. Tested 2026-12-14: 1e-3 inconclusive (E012), 1e-2 and 2e-2 supported (E013,
+   E014); E014 is the decay candidate and the best single fix of the screen (Resolution). Its registered 120-epoch
+   rerun is E019, with 4e-2 (E020) to close the bracket, queue q010.
 2. Training on random symmetry copies (agenda Next up 2e): each row, each epoch, gets a random element of the
    8-element group (common azimuthal shift by the measured half-period, azimuthal sign flip, pseudorapidity sign
    flip). Under exact invariance and for a loss bounded in [0, 1], augmentation lowers the Rademacher complexity of
@@ -248,7 +252,8 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    arm uses the training copies only, so part of that gain may come from the averaging it leaves out. Labels stay
    hard. Only 11 of 28 columns move, so expect the gap to shrink, not vanish. About 30 lines in the data path, 0.3 h
    per seed; the invariance check of Next up 2b comes first. To test: E017, gated on that check, queue q009 (new code
-   behind a switch, commit 6118f60; the check passed on 2026-12-14).
+   behind a switch, commit 6118f60; the check passed on 2026-12-14). Tested 2026-12-14: supported (E017). On top of
+   decay 2e-2: E021, queue q010.
 3. Dropout on the hidden layers: `model.dropout` 0.1 and 0.2. Dropout hindered memorization most among the
    regularizers compared (arxiv:1706.05394, l.575-576); at p = 0.7, with a PreAct ResNet-18 on CIFAR-10 with 20%
    corrupted labels, it cut the best / last test error from 12.7 / 16.6 to 8.8 / 10.4, though mixup did better (5.9 /
@@ -256,13 +261,18 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    (arxiv:2407.04491). Against: 66.87 against 67.75 on the Higgs subset (arxiv:2106.11189, l.27); no gain for a
    40M-row DN that was not overfitting (arxiv:1410.3469); no gain for one-epoch overfitting on 10M click-through rows,
    a different mechanism (arxiv:2209.06053, l.463-467). Config only, 0.3 h per seed; the training BCE must then be
-   measured at fixed weights in eval mode. To test: E015 and E016, queue q008.
+   measured at fixed weights in eval mode. To test: E015 and E016, queue q008. Not measured: in all 6 runs training
+   collapsed to a constant output by epochs 5-7, with a dead hidden layer (I003's mechanism; I003 holds the
+   evidence). The registered rule reads both arms as refuted, but they say nothing about dropout as a regularizer of
+   this network; a retest needs a recipe that does not collapse (I003).
 4. Cut-out: mask a random subset of input features, labels unchanged. On the Higgs subset cut-out reached 71.93 and
    cut-mix 73.13 against 67.75, the largest single-regularizer gains there (one split, no uncertainty given;
    arxiv:2106.11189, l.27). Caveats: that subset has 59K training rows in the search and about 78K in the refit behind
    the reported numbers (arxiv:2106.11189, `Text/4_experiments.tex` l.14, l.24); masking a jet's pT but not its angles
    makes unphysical events; the paper does not state the mask value. New code, 0.3 h per seed. To test: E018, with the
-   symmetry arm in queue q009.
+   symmetry arm in queue q009. Tested 2026-12-14: supported (E018), but 72% of its BCE gain is calibration (it keeps
+   0.0055 of 0.0197 after isotonic recalibration), its AUC gain is the screen's smallest (+0.0028) and it costs 30%
+   more time per run; not carried into q010 (rigor review, 2026-12-14).
 5. Weight EMA as a readout: `train.ema_windows_epochs` [1, 5], read with `--checkpoint ema1|ema5`. On CIFAR-100N (40%
    label noise, ResNet-34) the EMA stopped at its best validation accuracy reached 65.15 ± 0.20 against 55.47 ± 0.35
    for its SGD baseline, and by the end of training it fell back to 55.5% (arxiv:2411.18704, appendix table
@@ -270,7 +280,10 @@ peak, so fixes that act on both rank first. Locations are in the Literature sect
    averages the iterates without changing them, but its recipe continues training at a constant or cyclical learning
    rate (arxiv:1803.05407, Sec. SWA Algorithm, l.404-410); in our reading, an average taken along these annealed runs
    would delay the decline the same way as the EMA. Recorded in every arm as a secondary readout, pre-registered; not
-   a fix arm (E011's EMAs of 1 and 5 epochs, and the same in every arm).
+      a fix arm (E011's EMAs of 1 and 5 epochs, and the same in every arm). Measured 2026-12-14: at the control's stop
+   the 5-epoch EMA lowers the val BCE by 0.0054-0.0122 and raises the val AUC by 0.0010 in each seed, about 85% of the
+   control's post-peak AUC loss, so for AUC at lr 4e-3 "it delays the decline" overstates the case; for E014 the
+   EMAs change the val BCE by -0.0009 to +0.0003 (E011, Analysis).
 6. Pre-norm residual blocks with normalization (agenda Next up 2c; arxiv:2106.11959): on the Higgs subset batch norm
    68.90 and skip connections 68.08 against 67.75, one split with no uncertainty given (arxiv:2106.11189). Set aside
    for I002; first candidate for I003, whose runs will also report this issue's metric.
@@ -290,6 +303,31 @@ on val BCE (it hides at most the late rise; with high decay the loss falls slowl
 arxiv:2509.14786, l.714, so in our reading an early stop would come too early); seed ensembles (a final-model option,
 not a fix).
 
+Outcomes of the screen and the rigor review: Resolution.
+
 ## Resolution
-<!-- What fixed it (experiment ids, effect with uncertainty, on the metric that showed the problem and
-on the primary metric), or why it stays open. Resolved: write a troubleshooting lesson. -->
+Open (status investigating, phase selection, 2026-12-14). The screen (E011-E018: lr 4e-3 5x512 control and seven
+arms, 40 epochs, full data, seeds 1-3; `analysis/i002_screen_readout.py`, written before the runs) decided by E011's
+rule, final weights, validation only:
+- Weight decay 2e-2 (E014) is the best single fix and the decay candidate: val BCE 0.42623 ± 0.00081 against the
+  control's 0.46016 ± 0.00638, lower in all 3 seed pairs by 0.029-0.040 (Welch p = 0.011); 0.0206 of the 0.0339 drop
+  survives isotonic recalibration. Val AUC 0.88374 ± 0.00038 against 0.87137 ± 0.00037 (+0.0116 to +0.0131 per seed,
+  paired DeLong z 46-51). It peaks at epochs 38-39, within 0.0001 AUC of its final weights; its fixed-weight gap
+  halves (0.026 against 0.053) but stays 4-6 times the DN's (0.0045-0.0063).
+- Also supported: decay 1e-2 (E013, still declining after its peak at epochs 30-32), symmetry copies (E017) and
+  cut-out (E018, mostly calibration). Decay 1e-3 inconclusive (E012). Dropout 0.1 and 0.2 (E015, E016): training
+  collapsed, not a measurement of dropout (Candidate fix 3, I003).
+- The control (E011) is inconclusive under its own rule (its 5-epoch EMA beat the predicted bound) and reproduced
+  E007 bit for bit; it stays the comparator, as registered. Every passing arm is also below the control's 5-epoch
+  EMA in every seed.
+Rigor review (2026-12-14): accept with caveats. Seven arms share one 3-seed control, so a pass marks a candidate:
+with no real effect at least one of seven passes about one time in seven; on the issue metric only E014 stays near p
+= 0.05 after a Holm correction over the seven arms (Welch 0.053, paired t 0.045), while the AUC gains of all four
+passing arms survive it (Holm-adjusted Welch p <= 0.03). The control's SD comes mostly from a few extreme logits of
+seed 3. Not supported: that decay "removes" the decline. The peak moves later as the decay grows (epochs 23-29, 26-28,
+30-32, 38-39 for 1e-4 to 2e-2), the learning rate after epoch 35 is at most 4% of its peak, and E014's train-val gap
+still grows over epochs 30-40 as fast as the control's (+0.017 to +0.019). On validation E014 is level with E003's
+DN (+0.0007 val AUC, Welch p = 0.46; val BCE 0.42623 against 0.42595), not above it.
+Next (registered before the screen): E014 at 120 epochs (E019) decides removal against delay, with decay 4e-2 (E020)
+and decay 2e-2 with symmetry copies (E021) measured against E014 on the same seeds; E019 holds the rule that picks
+the final configuration among E014 and E019-E021 (queue q010). The troubleshooting lesson waits for E019.

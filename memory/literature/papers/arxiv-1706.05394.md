@@ -91,6 +91,8 @@ the regularizer comparison. Not tabular, not HIGGS; nothing added to `benchmarks
   overfitting (card arxiv:1410.3469), and did not stop multi-epoch overfitting in 10M-row CTR data (card
   arxiv:2209.06053), where the mechanism differs. Pair it with the decay arm rather than replace it.
 - **I003:** dropout does not prevent dead layers; no direct bearing.
+- **Our results (I002 screen, 2026-12-14):** dropout 0.1 and 0.2 under AdamW at lr 4e-3 collapsed the unnormalized
+  5x512 to a constant output in all 6 runs (E015, E016; I003), so its effect on memorization was not measured.
 
 ## Citation
 

@@ -1,6 +1,7 @@
-"""Configs of E004 (dn6_all_published), of the modern screen (E006-E010) and of the I002 screen (E011-E016, queue q008):
-resolved values, the keys each differs in from its parent, run-id hashes, and the cosine schedule over a whole run
-(CPU, no data, no training)."""
+"""Configs of E004 (dn6_all_published), of the modern screen (E006-E010), of the I002 screen (E011-E016, queue q008;
+the run ids of E017-E018, queue q009) and of the I002 confirmation (E019-E021, queue q010): resolved values, the keys
+each differs in from its parent, run-id hashes, and the cosine schedule over a whole run (CPU, no data, no
+training)."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -55,10 +56,15 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i002_wd2e-2.yaml", "87a97516e5"),  # E014
     ("modern/i002_dropout0.1.yaml", "8ee4930a6d"),  # E015
     ("modern/i002_dropout0.2.yaml", "ead20ff4ea"),  # E016
+    ("modern/i002_symmetry.yaml", "94f061ec2c"),  # E017, queue q009
+    ("modern/i002_cutout.yaml", "c388524511"),  # E018
+    ("modern/i002_wd2e-2_120ep.yaml", "e436bf34ef"),  # E019, queue q010
+    ("modern/i002_wd4e-2.yaml", "c7116377e7"),  # E020
+    ("modern/i002_wd2e-2_symmetry.yaml", "5d777b19e9"),  # E021
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006, q007 and q008 were written against these ids (and analysis/e004_test_readout.py and
-    # analysis/i002_screen_readout.py name their runs by them): an edit that changes a run id must come with new queue
+    # q006 to q010 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py and
+    # i002_confirm_readout.py name their runs by them): an edit that changes a run id must come with new queue
     # entries and a new readout
     assert config_hash(cfg(rel)) == expected
 
@@ -171,7 +177,8 @@ def test_modern_parameter_counts_match_the_records(name, params):
     assert count_params(build_model(28, cfg(f"modern/{name}")["model"])) == params
 
 
-@pytest.mark.parametrize("name,epochs", [("mlp_adamw.yaml", 40), ("mlp_adamw_120ep.yaml", 120)])
+@pytest.mark.parametrize("name,epochs", [("mlp_adamw.yaml", 40), ("mlp_adamw_120ep.yaml", 120),
+                                         ("i002_wd2e-2.yaml", 40), ("i002_wd2e-2_120ep.yaml", 120)])
 def test_cosine_spans_the_whole_run_and_reaches_min_lr_at_the_last_step(name, epochs):
     c = cfg(f"modern/{name}")
     sched, base, max_epochs = c["schedule"]["lr"], c["optim"]["lr"], c["train"]["max_epochs"]
@@ -188,7 +195,7 @@ def test_cosine_spans_the_whole_run_and_reaches_min_lr_at_the_last_step(name, ep
     last = lr(total - 1)  # the run's last optimizer step
     assert sched["min_lr"] <= last == pytest.approx(sched["min_lr"], rel=1e-9)
     assert lr(total) == sched["min_lr"]
-    if epochs == 120:  # not the 40-epoch schedule: at the end of epoch 40 the lr is still about 0.76 x 2e-3
+    if epochs == 120:  # not the 40-epoch schedule: at the end of epoch 40 the lr is still about 0.76 x its peak
         assert lr(40 * spe - 1) == pytest.approx(0.759 * base, rel=1e-2)
 
 
@@ -259,3 +266,89 @@ def test_i002_readout_names_the_queued_runs():
     h4 = config_hash(cfg("modern/mlp_adamw_lr4e-3.yaml"))
     assert mod.E007_RUNS == {s: f"modern-mlp-adamw-lr4e-3/{h4}-s{s}" for s in (1, 2)}
     assert mod.EMAS == tuple(ema_name(k) for k in cfg("modern/i002_control.yaml")["train"]["ema_windows_epochs"])
+
+
+# ---------------------------------------------------------------- the I002 confirmation, E019-E021 (queue q010)
+I002_CONFIRM = {  # file: (record, experiment.name, run-id hash, parent, the keys it changes against its parent)
+    "i002_wd4e-2.yaml": ("E020-weight-decay-4e-2-against-2e-2-for-the-l", "i002-wd4e-2", "c7116377e7",
+                         "i002_control.yaml", {"optim.weight_decay": 4.0e-2}),
+    "i002_wd2e-2_symmetry.yaml": ("E021-symmetry-copies-on-top-of-weight-decay-2", "i002-wd2e-2-symmetry",
+                                  "5d777b19e9", "i002_wd2e-2.yaml", {"train.augment.symmetry": True}),
+    "i002_wd2e-2_120ep.yaml": ("E019-weight-decay-2e-2-at-120-epochs-the-regi", "i002-wd2e-2-120ep", "e436bf34ef",
+                               "i002_wd2e-2.yaml", {"train.max_epochs": 120, "train.early_stopping.min_epochs": 120}),
+}
+I002_CONFIRM_ORDER = list(I002_CONFIRM)  # the queue's order within each seed: E020, E021, E019
+
+
+@pytest.mark.parametrize("name", I002_CONFIRM_ORDER)
+def test_i002_confirm_config_differs_from_its_parent_only_in_its_keys(name):
+    _, exp, _, parent, keys = I002_CONFIRM[name]
+    base, arm = cfg(f"modern/{parent}"), cfg(f"modern/{name}")
+    assert changed(base, arm) == {"experiment.name", *keys}
+    assert arm["experiment"]["name"] == exp
+    for key, value in keys.items():
+        got = get_path(arm, key)
+        assert got == value and type(got) is type(value), key  # floats and ints, not strings such as "4e-2"
+
+
+def test_i002_confirm_arms_against_e014_and_e017():
+    e014 = cfg("modern/i002_wd2e-2.yaml")
+    # E020 is E014 with twice the weight decay; E021 is E017 (symmetry copies) with E014's weight decay
+    assert changed(e014, cfg("modern/i002_wd4e-2.yaml")) == {"experiment.name", "optim.weight_decay"}
+    assert changed(cfg("modern/i002_symmetry.yaml"), cfg("modern/i002_wd2e-2_symmetry.yaml")) == \
+        {"experiment.name", "optim.weight_decay"}
+    assert get_path(e014, "train.augment") is None  # E014 (and E019, E020) train on the stored rows
+
+
+def test_e019_runs_the_whole_120_epoch_cosine_and_nothing_stops_it_early():
+    c = cfg("modern/i002_wd2e-2_120ep.yaml")
+    tr, es = c["train"], c["train"]["early_stopping"]
+    # train.py stops early only when a MonitorBased stop signal comes at or after min_epochs (rule monitor_based, the
+    # default; tests/test_train_evaluate.py), so with min_epochs = max_epochs = 120 the run ends at epoch 120
+    assert (tr["max_epochs"], es["min_epochs"], es.get("rule", "monitor_based")) == (120, 120, "monitor_based")
+    assert c["runtime"]["max_hours"] is None and tr["select"] == "final" and not tr.get("init_from")
+    sched, base = c["schedule"]["lr"], c["optim"]["lr"]
+    assert (sched["kind"], sched["warmup_epochs"], sched["min_lr"], base) == ("cosine", 1, 1.0e-5, 4.0e-3)
+    assert "total_epochs" not in sched  # the cosine spans train.max_epochs
+    spe = 9765
+
+    def lr_end(epoch: int, max_epochs: int = 120) -> float:  # the lr of the last optimizer step of epoch `epoch`
+        return lr_at(epoch * spe - 1, epoch - 1, base, sched, spe, max_epochs)
+
+    assert lr_end(1) == pytest.approx(base)  # end of the warm-up epoch
+    assert lr_end(60) > base / 2 > lr_end(61)  # above half the peak for the first 60 epochs (E019, Hypothesis)
+    assert lr_end(40) == pytest.approx(0.75819 * base, rel=1e-5)  # E014's last epoch: still 76% of the peak
+    assert lr_end(40, max_epochs=40) == pytest.approx(1.0e-5, rel=1e-6)  # E014's own schedule ends there
+    assert lr_end(120) == pytest.approx(1.0e-5, rel=1e-6)
+
+
+def test_q010_runs_the_three_arms_by_seed_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q010-i002-confirm.yaml")
+    assert q["name"] == "q010-i002-confirm" and q["estimated_hours"] > 0 and "q007" in q["description"]
+    assert "i002_confirm_readout.py" in q["description"]
+    runs = q["runs"]
+    assert [(e["config"], e["seeds"]) for e in runs] == [(f"configs/modern/{n}", [s]) for s in (1, 2, 3)
+                                                          for n in I002_CONFIRM_ORDER]
+    for e in runs:
+        rec, exp, h, _, _ = I002_CONFIRM[Path(e["config"]).name]
+        assert e["record"] == rec and (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+        assert h == config_hash(cfg(e["config"].removeprefix("configs/")))
+        assert f"{exp}/{h}-s{e['seeds'][0]}" in e["note"] and not e.get("overrides")
+
+
+def test_i002_confirm_readout_names_the_queued_runs():
+    path = REPO / "analysis" / "i002_confirm_readout.py"
+    spec = importlib.util.spec_from_file_location("i002_confirm_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # its dataclass looks the module up
+    spec.loader.exec_module(mod)
+    for name, (rec, exp, h, _, _) in {**I002_CONFIRM, "i002_wd2e-2.yaml": (
+            "E014-weight-decay-2e-2-against-1e-4-for-the-l", "i002-wd2e-2", "87a97516e5", None, None)}.items():
+        c = cfg(f"modern/{name}")
+        arm = mod.ARMS[rec[:4]]
+        assert (arm.name, arm.hash, arm.record) == (c["experiment"]["name"], config_hash(c), rec) == (exp, h, rec)
+        assert (arm.epochs, arm.weight_decay, arm.symmetry) == (
+            c["train"]["max_epochs"], c["optim"]["weight_decay"], bool(get_path(c, "train.augment.symmetry")))
+        for key, value in mod.expected_config(arm).items():  # what the readout checks in each run's config.yaml
+            assert get_path(c, key) == value, (name, key)
+    assert mod.EMAS == tuple(ema_name(k) for k in cfg("modern/i002_wd2e-2.yaml")["train"]["ema_windows_epochs"])

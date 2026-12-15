@@ -7,7 +7,8 @@ kind: troubleshooting
 status: hypothesis
 scope: [higgs, tabular, mlp, silu, adamw, no-normalization, batch-1024]
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
-  'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos]
+  'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos,
+  E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the]
 sources: ['arxiv:2106.11959']
 created: '2026-12-13'
 updated: '2026-12-14'
@@ -32,12 +33,18 @@ try, none tested yet in this project: normalization with a residual path (the pr
   Whether the spike kills the layer, or a dying layer causes the spike, two runs cannot tell.
 - A milder form appears in 5-layer networks with the same recipe (E006): 58-97% of the last hidden layer dead at
   the final weights, the network still trains. Whether those dead units cost AUC is not measured.
+- Depth is not required: at depth 5 (5x512, lr 4e-3, wd 1e-4), dropout 0.1 or 0.2 on every hidden layer triggers the
+  same collapse in 6 of 6 seeds (E015, E016; 2026-12-14), at epochs 5-7, with an entire hidden layer dead and zero
+  second moments; without dropout, none of 18 runs of the same screen collapsed.
 - Not seen with tanh, SGD and batch 100 (the paper's DN, E003), nor tested with normalization, residual connections,
   other activations, other optimizers or learning rates below 2e-3 at depth 8. Two seeds of one configuration: a
   hypothesis about what makes a deep network trainable here, not a measured fix.
 - Weight decay at 1e-4 cannot repair it within a run: its whole-run shrink factor is 0.962 (E006,
   `analysis/q006_curves.py`, section 4), while the dead layer's largest pre-activations were −95 (seed 1) and
   −1,833 (seed 2).
+- Stronger decoupled decay may prevent it, untested on a collapsing recipe: at lr 4e-3 and depth 5 without dropout,
+  weight decay 1e-2 and 2e-2 leave no dead unit in hidden layers 1-4 at the final weights, against 8-14 / 30-37 /
+  80-83 / 96-97% in layers 2-5 at wd 1e-4 (E013, E014; `analysis/i002_screen_diagnosis.py`, section 2c).
 
 ## Evidence
 - E008, run:modern-mlp-adamw-8x512/313046bbf4-s1 and -s2 (2026-12-13, validation): final val AUC 0.5000 in both,
@@ -50,6 +57,12 @@ try, none tested yet in this project: normalization with a residual path (the pr
   constant input); AdamW's median sqrt(v) is 0 for all eight hidden weight matrices in both runs, against 1.2e-3 to
   3.0e-5 for the live layers of the 5x512 control. Figure
   `reports/E006-modern-mlp-baseline-5x512-silu-adamw-cos/figures/q006-collapse-and-dead-units`.
+- E015 and E016 (2026-12-14, validation; `analysis/i002_screen_diagnosis.py`, section 1, the same code run on E008):
+  dropout 0.1 and 0.2 in the 5x512 lr 4e-3 recipe; val AUC 0.5 from epochs 7, 5, 7 and 5, 5, 5; the running training
+  BCE rises by +0.0345 to +0.0833 from its minimum before each jump (the control of the same seed by at most +0.0010
+  between records); at the final weights hidden layer 5 (dropout 0.1) or 4 (dropout 0.2) is entirely dead in every
+  seed, and sqrt(v) is at most 8.3e-12 in every hidden weight matrix except a trickle in two dropout-0.2 seeds. One
+  stored score per run, 0.52981-0.53002.
 - Card `arxiv:2106.11959` (Ideas to test) for the pre-norm residual block, a candidate fix only.
 
 ## How to apply

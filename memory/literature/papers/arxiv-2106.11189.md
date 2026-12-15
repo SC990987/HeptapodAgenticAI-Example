@@ -127,6 +127,9 @@ network (67.75; Published results, `Tables/result_table.tex` l.27).
   pT beside its kept eta is not a physical event). The mask value and patch definition for tabular inputs are not in
   the text read (unknown). New code (a batch-level mask in the training loop), negligible compute, 0.3 h per 40-epoch
   5x512 seed. Comparability: 98K rows, balanced accuracy, one split (Ambiguities 1-2).
+- **Our results (I002 screen, 2026-12-14):** cut-out of 6 of the 28 features to their training means in half of the
+  rows passes at 10M rows (E018: val BCE -0.0197, val AUC +0.0028 against the control), but isotonic recalibration
+  removes 72% of its BCE gain, and it costs 30% more time per run; not carried on.
 
 ## Citation
 

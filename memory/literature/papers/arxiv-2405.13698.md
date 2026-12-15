@@ -110,6 +110,12 @@ no HIGGS: nothing comparable with this project's metrics; nothing added to `benc
 - **I003 (no direct effect expected):** weight decay does not restore dead units or prevent the loss spike; with
   normalization layers the network becomes (partly) scale-invariant, and then this paper's tau_epoch also sets the
   effective step size of the normalized weights.
+- **Our results (I002 screen, 2026-12-14; E012-E014, validation, final weights, 3 seeds each):** at lr 4e-3, tau_epoch
+  of 25.6, 2.56 and 1.28 epochs at the peak lr (wd 1e-3, 1e-2, 2e-2) gave val BCE 0.44990, 0.43990 and 0.42623,
+  against 0.46016 at 256 epochs (wd 1e-4). The best is the shortest timescale tried, at the one-epoch end of the
+  paper's range, so the optimum is not bracketed; E020 tests 0.64 epochs (wd 4e-2). Decay of 1e-2 or more also left
+  no dead unit in the unnormalized 5x512 (the control's last hidden layer: 96-97% dead), contrary to the I003 note
+  above (`analysis/i002_screen_diagnosis.py`).
 
 ## Citation
 

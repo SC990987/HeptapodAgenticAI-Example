@@ -136,6 +136,10 @@ No benchmarks file written.
   checkpoints first (agenda 2b, minutes), then one augmentation arm on the 5x512 lr-4e-3 recipe (about 30 lines of
   data-path code, 0.3 h per seed). Test-time averaging over the 8 copies is a separate, post-hoc readout and does not
   count as an I002 fix on its own.
+- **Our results (I002 screen, 2026-12-14):** random symmetry copies in training only, with no averaging at inference,
+  pass at 40 epochs on the full data (E017: val BCE 0.43789 ± 0.00158 against the control's 0.46016 ± 0.00638, val
+  AUC +0.0056 per seed on average). Averaging the 8 copies at inference raised the val AUC of E007's networks by
+  0.0056 (validation only; E017, Setup). E021 tests the copies on top of weight decay 2e-2.
 
 ## Citation
 

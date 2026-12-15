@@ -1,0 +1,12 @@
+# E019 (I002 confirmation, queue q010): E014's configuration (i002_wd2e-2.yaml: the I002 screen's control with AdamW
+# weight decay 2e-2 on the weight matrices) trained for 120 epochs instead of 40, as E009's mlp_adamw_120ep.yaml. The
+# cosine schedule has no total_epochs, so it spans train.max_epochs: 1 warm-up epoch, then down to 1e-5 at the end of
+# epoch 120. min_epochs 120: nothing stops early. The rerun that E011 and E014 registered, to tell a removal of the
+# decline from a delay. Nothing else changed.
+extends: i002_wd2e-2.yaml
+experiment:
+  name: i002-wd2e-2-120ep
+train:
+  max_epochs: 120
+  early_stopping:
+    min_epochs: 120              # run the full cosine schedule

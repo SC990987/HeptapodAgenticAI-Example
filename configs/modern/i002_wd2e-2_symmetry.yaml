@@ -1,0 +1,10 @@
+# E021 (I002 confirmation, queue q010): E014's configuration (i002_wd2e-2.yaml: the I002 screen's control with AdamW
+# weight decay 2e-2 on the weight matrices) trained on a uniformly random element of the 8-element symmetry group per
+# training row and epoch, E017's switch (i002_symmetry.yaml; higgs.augment, higgs.symmetry). Validation is never
+# augmented. Nothing else changed.
+extends: i002_wd2e-2.yaml
+experiment:
+  name: i002-wd2e-2-symmetry
+train:
+  augment:
+    symmetry: true

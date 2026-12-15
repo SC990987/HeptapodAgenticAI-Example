@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,val_loss_mean,val_loss_std,val_loss_ci_low,val_loss_ci_high,val_loss_diff,val_loss_p,epochs_min,epochs_max,active_seconds_mean
+E014,Weight decay 2e-2 against 1e-4 for the lr 4e-3 modern MLP,True,87a97516e5,3,3,0.8838386662577521,0.00039391303723703824,0.8828601320268015,0.8848172004887027,,,0.42590358203125,0.0008005748531172613,0.4239148438475424,0.4278923202149576,,,40,40,1607.2333333333333

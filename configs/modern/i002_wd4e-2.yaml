@@ -1,0 +1,9 @@
+# E020 (I002 confirmation, queue q010): the I002 screen's control (i002_control.yaml, E011) with AdamW weight decay
+# 4e-2 instead of 1e-4 on the weight matrices: an averaging timescale 1 / (lr x wd x steps per epoch) of 0.64 epochs
+# at lr 4e-3 and 9,765 steps per epoch (arxiv:2405.13698), half that of E014 (i002_wd2e-2.yaml, weight decay 2e-2),
+# its comparator. Nothing else changed.
+extends: i002_control.yaml
+experiment:
+  name: i002-wd4e-2
+optim:
+  weight_decay: 4.0e-2

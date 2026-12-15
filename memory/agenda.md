@@ -36,14 +36,21 @@ Reference points below the reproduction (E001, E003, I001):
   [b3b31322] (5x512 SiLU, AdamW lr 4e-3, batch 1024, 40 epochs), reaches val AUC 0.87117 ± 0.00017 (n=2), 0.0119
   below E003, in 0.44-0.48 active h per seed. Every arm peaks at 0.8705-0.8724 at epochs 11-29 and then overfits
   (I002); 8x512 collapsed to a constant output (I003).
+- I002 screen (q008, q009, E011-E018, validation only, final weights): weight decay 2e-2, `i002-wd2e-2` [87a97516]
+  (E014; 5x512 SiLU, AdamW lr 4e-3, batch 1024, 40 epochs), reaches val AUC 0.88374 ± 0.00038 and val BCE 0.42623 ±
+  0.00081 (n=3: run:i002-wd2e-2/87a97516e5-s1 to -s3) in 0.41-0.50 active h per seed: the best modern configuration
+  so far, level with E003's DN on validation (+0.0007 val AUC, Welch p = 0.46), not above it (rigor review,
+  2026-12-14). `labmind leaderboard` lists it at 0.8838, its best epoch (I004). Its 120-epoch rerun (E019) is
+  pending.
 
 ## In flight
 - q007-dn6-published (E004, and E005 on its snapshots; seeds 1-5, one entry per seed; started 2026-12-13 at 09:00
   CST): seed 1 completed at epoch 903 on 2026-12-14 at 08:07 CST (23.1 active h, val AUC 0.8896 at its final
   weights; it shared the GPU with q006 until 19:51 CST on 2026-12-13, and the two queues together did 1.00 solo
   runs' worth of work, lesson `batch-100-sgd-is-overhead-bound-on-apple-m5`). Seed 2 was stopped with Ctrl-C at
-  08:27 CST after 19 epochs (checkpoint saved) so that q008 and q009 run alone first; it resumes after them, in the
-  same terminal command. Seeds 2-5 then take 55-59 h alone (13.9-14.8 h per seed, E004 Setup), ending early on
+  08:27 CST after 19 epochs (checkpoint saved) so that q008 and q009 ran alone; it resumed at 19:57 CST and was at
+  epoch 95 at 21:17 CST, at about 64 s per epoch (157k samples/s), so it should end about 12:00-13:00 CST on
+  2026-12-15. Seeds 2-5 then take 55-59 h alone (13.9-14.8 h per seed, E004 Setup), ending early on
   2026-12-17 (about 00:30-05:40 CST if q008 starts at 09:00 CST on 2026-12-14). From the resumption on, training
   drains an autorelease pool (commit bce94da), which stops the host-memory leak of about 370 bytes per step (13 GB
   of a 16 GB footprint by seed 1's epoch 380; lesson `mps-reductions-leak-autoreleased-objects`); training is
@@ -53,40 +60,44 @@ Reference points below the reproduction (E001, E003, I001):
   check, not evidence). When it finishes: E004's validation part (`python analysis/e004_test_readout.py
   --validation`), the rigor review, the readout committed as it stands, then the registered test evaluation (E004,
   Setup), then E005.
-- q008-i002-screen (E011-E016, the config-only arms of the I002 screen; committed 2026-12-14): 18 runs of 40 epochs
-  on the full data, seeds 1-3, ordered by seed (control with weight EMAs of 1 and 5 epochs, weight decay 1e-3 /
-  1e-2 / 2e-2, dropout 0.1 / 0.2); about 6.5 h alone (6.0-7.2 h: dropout's cost per step on MPS is unmeasured).
-  First of three queues chained in one terminal: `labmind queue run queue/q008-i002-screen.yaml --notify; labmind
-  queue run queue/q009-i002-augment.yaml --notify; labmind queue run queue/q007-dn6-published.yaml --notify`.
-  Readout `analysis/i002_screen_readout.py`, checked on fake numbers (`tests/test_i002_readout.py`); run it on the
-  CPU after q008 for E011-E016 and after q009 for E017-E018.
-- q009-i002-augment (E017-E018, the code arms of the I002 screen; committed 2026-12-14 in 6118f60): 6 runs, seeds
-  1-3, about 2.4 h alone (0.34 h per symmetry run, 0.47 h per cut-out run). The code sits behind switches that
-  default to off (bit-identical with them off). The GPU check passed (run `i002-mps-check/4aaf8cf0af-s1`); one epoch
-  of 3M training rows ran at 342,390 samples/s without augmentation, 350,906 with symmetry copies and 242,224 with
-  cut-out. The symmetry gate passed (E017, Setup). Second in the chain, after q008; not beside q007 or q008.
-- Finished and analyzed: q006 (E006-E010) on 2026-12-13 at 19:51 CST after 10.86 h (7.4 h planned alone),
+- q010-i002-confirm (E019-E021, the I002 confirmation; 9 runs ordered by seed, about 6.7 h alone, 6.2-7.5): queued
+  2026-12-14, not started. It needs the GPU alone. Recommended to the user on 2026-12-14: stop q007 with Ctrl-C once
+  and run, in one terminal, `labmind queue run queue/q010-i002-confirm.yaml --notify; labmind queue run
+  queue/q007-dn6-published.yaml --notify`, which resumes q007 after q010 (its end moves about 7 h later); otherwise
+  after q007 finishes, about midday on 2026-12-17. Afterwards, on the CPU: `.venv.nosync/bin/python analysis/i002_confirm_readout.py
+  --threads 3 --json <file>`, the registered readout of E019-E021 and of the choice of the final configuration
+  (checked on fake runs, `tests/test_i002_confirm_readout.py`).
+- Finished and analyzed: q008 and q009 (E011-E018, the I002 screen) on 2026-12-14 from 09:11 to 19:57 CST, analyzed
+  the same evening (I002 step 4, rigor review accept with caveats; I003 broadened; I004 opened); q006 (E006-E010) on
+  2026-12-13 at 19:51 CST after 10.86 h (7.4 h planned alone),
   analyzed on 2026-12-14 (I002 and I003 opened); q005 (E003) on 2026-12-12 at 19:52 CST, with the registered test
   evaluation at 21:14 CST, 5 s after the pre-test commit 2d3b217; q004 (E002) on 2026-12-11; q003 (E001) on
   2026-12-10.
 
 ## Open issues
-- I002-modern-mlp-peaks-early-then-memorizes (high; step 3 of 6, phase testing, opened 2026-12-13): the modern AdamW
-  MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights, with a val-train BCE gap of
-  0.048-0.41 against the DN's 0.005. Issue metric: val BCE (`loss`) at the final weights, minimize. Literature done
-  (report section 2, reference check PASS on 2026-12-14). Screen E011-E018 against the lr 4e-3 control, 3 seeds
-  each, rule in E011: q008 (E011-E016, config only) and q009 (E017 symmetry copies, E018 cut-out, new
-  code) run back to back from 2026-12-14, about 8.9 h (8.3-9.7); step 4 when both have finished.
-- I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): both 8x512 seeds die to
-  a constant output after a loss spike in the high-learning-rate phase. Second, after I002; its fixes
-  (normalization, residual blocks) can share I002's control arm.
+- I002-modern-mlp-peaks-early-then-memorizes (high; step 4 of 6, phase selection, opened 2026-12-13): the modern AdamW
+  MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights. Issue metric: val BCE (`loss`) at
+  the final weights, minimize. The screen (E011-E018) is decided: weight decay 2e-2 (E014) is the best single fix
+  (val BCE 0.42623 against 0.46016, val AUC 0.88374 against 0.87137, 3 seeds); 1e-2, symmetry copies and cut-out
+  also pass; dropout collapsed (I003). Rigor review: accept with caveats; whether decay removes the decline or delays
+  it past epoch 40 is open. Next, registered before the screen: E019 (E014 at 120 epochs), with E020 (decay 4e-2) and
+  E021 (decay 2e-2 with symmetry copies) in q010; E019 holds the rule that picks the final configuration.
+- I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): unnormalized SiLU MLPs under
+  AdamW die to a constant output after a training-loss spike in the high-learning-rate phase, with a dead hidden
+  layer: 8 of 8 runs with a trigger (8x512 at lr 2e-3, both seeds; 5x512 with dropout 0.1 or 0.2 at lr 4e-3, all 6
+  seeds of E015-E016). Candidates: normalization and residual blocks, and weight decay of 1e-2 or more, which leaves
+  no dead unit in the 5x512 (E013, E014). After I002.
+- I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
+  `leaderboard`, `status` and `writeup` read every metric at the best-val-AUC epoch, ignoring `train.select: final`;
+  for I002's runs the two readings differ by up to 0.35 AUC. Workaround: report text takes registered metrics from
+  the pre-registered readouts. The fix belongs in labmind and waits for the user's decision.
 - I001-dn-complete-below-table-1 was resolved on 2026-12-12 (E003, pre-registered test evaluation; report
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I002 step 4 when q008 and q009 have finished: run `analysis/i002_screen_readout.py`, apply E011's rule to each
-   arm, get the rigor review, choose the best fix (or two that pass and address different mechanisms), then the
-   final model (step 5). Width, depth and length return once the val-train gap is under control.
+1. I002: q010 (E019-E021), then the final model (step 5): the configuration E019's rule picks, fresh seeds (5, for a
+   comparison with E003 or the paper), a pre-registered test evaluation. Then I003, whose candidates include the
+   decay that ended I002's dead units. Width, depth and length return once the val-train gap is under control.
 2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
    full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
    subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
@@ -299,3 +310,11 @@ Reference points below the reproduction (E001, E003, I001):
   8.9 h; seeds 2-5 then resume with the leak fix, which leaves training bit-identical. Measured on the GPU before
   q009: cut-out adds 1.1-1.2 ms per step of 1,024 rows (q009 2.4 h instead of 2.1 h); symmetry copies cost nothing
   measurable.
+- 2026-12-14: I002 step 4. The screen's pre-registered readout decided E011-E018: decay 2e-2 (E014) passes with the
+  largest gain (val BCE -0.0339, val AUC +0.0124, all 3 seed pairs), decay 1e-2, symmetry copies and cut-out pass,
+  decay 1e-3 is inconclusive, and both dropout arms collapsed to a constant output (moved to I003 as evidence, not
+  read as a test of dropout). Rigor review: accept with caveats (one shared 3-seed control for 7 arms; only E014
+  near p = 0.05 on the issue metric after Holm; "removes the decline" not supported; no unmeasured combination as a
+  final model). Following E011 and E014 as registered, the final model waits for E019 (E014 at 120 epochs); E020
+  and E021 were opened before their runs to bracket the decay and test the combination with symmetry copies.
+  Cut-out is not carried on (72% of its BCE gain is calibration). Opened I004 for labmind's best-epoch reading.

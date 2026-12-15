@@ -102,6 +102,9 @@ tabular or HIGGS numbers. Nothing to add to benchmarks.
   on ResNets with batch normalization over 1-2 orders of magnitude in epochs (l.988-992); a plain MLP at 10M rows is
   outside that range, so the arms bracket it: wd 1e-3 and 1e-2 at lr 4e-3. The rule also says the decay should fall as
   sqrt(1/T) with training length (l.985): a 120-epoch arm needs about 0.58 times the 40-epoch decay, not the same value.
+- **Our results (I002 screen, 2026-12-14):** torch weight decay 1e-2 and 2e-2, the normalized rule's 0.01-0.02, pass
+  the screen at 40 epochs (E013, E014); 1e-3 is inconclusive (E012). E019 keeps 2e-2 at 120 epochs as registered,
+  about 1.7 times the value the sqrt(1/T) rule gives there (1.15e-2).
 
 ## Citation
 
