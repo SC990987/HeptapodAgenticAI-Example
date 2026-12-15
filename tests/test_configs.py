@@ -1,7 +1,7 @@
 """Configs of E004 (dn6_all_published), of the modern screen (E006-E010), of the I002 screen (E011-E016, queue q008;
-the run ids of E017-E018, queue q009) and of the I002 confirmation (E019-E021, queue q010): resolved values, the keys
-each differs in from its parent, run-id hashes, and the cosine schedule over a whole run (CPU, no data, no
-training)."""
+the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queue q010) and of I002's final model
+(E022, queue q011): resolved values, the keys each differs in from its parent, run-id hashes, and the cosine schedule
+over a whole run (CPU, no data, no training)."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -61,11 +61,12 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i002_wd2e-2_120ep.yaml", "e436bf34ef"),  # E019, queue q010
     ("modern/i002_wd4e-2.yaml", "c7116377e7"),  # E020
     ("modern/i002_wd2e-2_symmetry.yaml", "5d777b19e9"),  # E021
+    ("modern/i002_final.yaml", "e436bf34ef"),  # E022, queue q011: E019's training hash
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006 to q010 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py and
-    # i002_confirm_readout.py name their runs by them): an edit that changes a run id must come with new queue
-    # entries and a new readout
+    # q006 to q011 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
+    # i002_confirm_readout.py and i002_final_readout.py name their runs by them): an edit that changes a run id must
+    # come with new queue entries and a new readout
     assert config_hash(cfg(rel)) == expected
 
 
@@ -352,3 +353,68 @@ def test_i002_confirm_readout_names_the_queued_runs():
         for key, value in mod.expected_config(arm).items():  # what the readout checks in each run's config.yaml
             assert get_path(c, key) == value, (name, key)
     assert mod.EMAS == tuple(ema_name(k) for k in cfg("modern/i002_wd2e-2.yaml")["train"]["ema_windows_epochs"])
+
+
+# ---------------------------------------------------------------- I002's final model, E022 (queue q011)
+E022_RECORD = "E022-final-model-of-i002-weight-decay-2e-2-at"
+
+
+def test_i002_final_is_e019_with_two_runtime_keys():
+    # E022, Setup: it sets only experiment.name and the runtime keys ema_eval_every_epochs 1 and ema_keep_best true,
+    # none of which enters the config hash, so the runs keep E019's training hash in runs/i002-final/
+    e019, final = cfg("modern/i002_wd2e-2_120ep.yaml"), cfg("modern/i002_final.yaml")
+    assert changed(e019, final) == {"experiment.name", "runtime.ema_eval_every_epochs", "runtime.ema_keep_best"}
+    assert diff_configs([e019, final]) == {}  # nothing that enters the run id
+    assert config_hash(final) == config_hash(e019) == "e436bf34ef"
+    assert final["experiment"]["name"] == "i002-final"
+    rt = final["runtime"]
+    assert (rt["ema_eval_every_epochs"], rt["ema_keep_best"]) == (1, True)
+    assert type(rt["ema_eval_every_epochs"]) is int and rt["ema_keep_best"] is True  # not the strings "1", "true"
+    assert "ema_eval_every_epochs" not in e019["runtime"] and "ema_keep_best" not in e019["runtime"]  # E019: every 5
+    # the EMAs that are read and kept: ema1 (rules 3 and 4) and ema5 (reported); no test evaluation by training
+    assert [ema_name(k) for k in final["train"]["ema_windows_epochs"]] == ["ema1", "ema5"]
+    assert final["train"]["final_test"] is False and final["train"]["select"] == "final"
+
+
+def test_q011_runs_e022_seeds_4_to_8_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q011-i002-final.yaml")
+    assert q["name"] == "q011-i002-final" and q["estimated_hours"] == pytest.approx(6.3)
+    assert "q007" in q["description"] and "i002_final_readout.py" in q["description"]
+    assert "test_ema_keep_best_mps.py" in q["description"]  # the MPS check runs right before the queue
+    runs = q["runs"]
+    assert [(e["config"], e["seeds"]) for e in runs] == [("configs/modern/i002_final.yaml", [s]) for s in range(4, 9)]
+    h = config_hash(cfg("modern/i002_final.yaml"))
+    for e in runs:
+        assert e["record"] == E022_RECORD and (REPO / "memory" / "experiments" / f"{E022_RECORD}.md").is_file()
+        assert f"i002-final/{h}-s{e['seeds'][0]}" in e["note"] and not e.get("overrides")
+
+
+def test_i002_final_readout_names_the_queued_runs_and_its_comparators():
+    path = REPO / "analysis" / "i002_final_readout.py"
+    spec = importlib.util.spec_from_file_location("i002_final_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    c = cfg("modern/i002_final.yaml")
+    h = config_hash(c)
+    assert (mod.CONFIG, mod.EXPERIMENT, mod.HASH, mod.RECORD_ID) == (
+        "configs/modern/i002_final.yaml", c["experiment"]["name"], h, E022_RECORD)
+    assert mod.RUNS == {s: f"i002-final/{h}-s{s}" for s in range(4, 9)}
+    q = load_yaml(REPO / mod.QUEUE)
+    assert [mod.RUNS[e["seeds"][0]] in e["note"] for e in q["runs"]] == [True] * 5
+    for key, value in mod.expected_config().items():  # what the readout checks in each run's config.yaml
+        assert get_path(c, key) == value and type(get_path(c, key)) is type(value), key
+    assert mod.EPOCHS == c["train"]["max_epochs"] and (mod.FINAL, mod.KEPT) == ("final", f"{ema_name(1)}_best")
+
+    def run_ids(rel: str, seeds, overrides=()) -> dict:
+        cc = cfg(rel, overrides)
+        return {s: f"{cc['experiment']['name']}/{config_hash(cc)}-s{s}" for s in seeds}
+
+    # the comparators: E011 (rule 1), E014 (rule 2), E019 (selection seeds), E003 (test rule), and the ledger's runs
+    assert mod.E011_RUNS == run_ids("modern/i002_control.yaml", (1, 2, 3))
+    assert mod.E014_RUNS == run_ids("modern/i002_wd2e-2.yaml", (1, 2, 3))
+    assert mod.E019_RUNS == run_ids("modern/i002_wd2e-2_120ep.yaml", (1, 2, 3))
+    assert mod.E003_RUNS == run_ids("baldi2014/dn_all_published.yaml", range(1, 6),
+                                    ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"])
+    assert mod.E004_RUNS == run_ids("baldi2014/dn6_all_published.yaml", range(1, 6))
+    assert mod.E001_RUNS == run_ids("baldi2014/dn_all_200.yaml", (1, 2))

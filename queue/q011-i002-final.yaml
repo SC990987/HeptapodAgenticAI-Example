@@ -1,0 +1,31 @@
+name: q011-i002-final
+description: "E022, the final model of I002 (I002 step 6): E019's configuration (AdamW weight decay 2e-2, 120 epochs; configs/modern/i002_final.yaml, which changes only experiment.name and two runtime keys, so the run ids keep E019's training hash e436bf34ef) retrained with five fresh seeds, 4-8, one entry per seed: i002-final/e436bf34ef-s4 to -s8. Both weight EMAs are read on validation at every epoch (runtime.ema_eval_every_epochs 1) and each is kept at its best val AUC (runtime.ema_keep_best: checkpoints/ema1_best.pt, summary.json ema.best.ema1). Registered metrics: the final weights' val BCE and val AUC (eval/val.json, epoch 120) and the 1-epoch EMA at every epoch (auc_ema1, loss_ema1 in metrics.jsonl); rules 1-4 of the E022 record decide I002 and the checkpoint kept, from validation files only, and analysis/i002_final_readout.py applies them (written and checked on fake run directories before these runs: tests/test_i002_final_readout.py and --selftest). Alone on the GPU about 6.3 h, 1.26 h per run: E019's three runs took 73.7-74.7 active minutes each (labmind runs), and the readouts at every epoch add 92-114 EMA readouts per run, about 1.0-1.3 min (1.3-1.8%), estimated from E019's epochs with and without a readout. Run it alone: two runs sharing this GPU do only one solo run's worth of work between them, so stop q007 first (Ctrl-C once in its terminal; the same command resumes it later). Before the queue, the MPS check (tests/test_ema_keep_best_mps.py: three short MPS runs, switch off, off and on, must be bit-identical; q011 does not start otherwise); after it, the validation evaluation of the kept EMA (about a minute for the five runs), which the readout needs: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_ema_keep_best_mps.py && .venv.nosync/bin/labmind queue run queue/q011-i002-final.yaml --notify && .venv.nosync/bin/python -m higgs.evaluate i002-final/e436bf34ef-s4 i002-final/e436bf34ef-s5 i002-final/e436bf34ef-s6 i002-final/e436bf34ef-s7 i002-final/e436bf34ef-s8 --split val --checkpoint ema1_best; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify (the part after ';' resumes q007 whatever happened before it, so a Ctrl-C during q011 starts q007 at once; with HIGGS_MPS_CHECK=1 on a machine without MPS the check fails rather than skipping). Then the validation readout on the CPU (3 threads, so q007 can train on the GPU meanwhile): .venv.nosync/bin/python analysis/i002_final_readout.py --validation --threads 3. No test evaluation before that readout is in the record and committed; the one registered test evaluation is E022's command, at the checkpoint rule 4 chooses. Memory as E019's runs (the same network and data); disk about 0.3 GB (about 56 MB per run: E019's 46 MB plus the two kept EMAs and the kept EMA's validation scores)."
+created: '2026-12-15'
+created_by: agent
+estimated_hours: 6.3
+runs:
+  # One entry per seed, so a queue stopped early leaves whole runs, and an interrupted run resumes where it stopped
+  # (bit-identical, the kept EMAs included). analysis/i002_final_readout.py finds the runs as runs/i002-final/*-s<seed>
+  # and needs exactly one per seed with the run ids below: do not train this config with overrides inside this
+  # project. A stop_reason "early_stopping" at epoch 120 is not an early stop: MonitorBased is deferred to min_epochs.
+  # Never evaluate these runs on the test split except by E022's registered command, after the validation readout.
+  - config: configs/modern/i002_final.yaml
+    seeds: [4]
+    note: "E022 seed 4 (run id i002-final/e436bf34ef-s4): weight decay 2e-2, 120 epochs, EMAs read every epoch and kept at their best; about 76 min (75-76)"
+    record: E022-final-model-of-i002-weight-decay-2e-2-at
+  - config: configs/modern/i002_final.yaml
+    seeds: [5]
+    note: "E022 seed 5 (run id i002-final/e436bf34ef-s5): weight decay 2e-2, 120 epochs, EMAs read every epoch and kept at their best; about 76 min (75-76)"
+    record: E022-final-model-of-i002-weight-decay-2e-2-at
+  - config: configs/modern/i002_final.yaml
+    seeds: [6]
+    note: "E022 seed 6 (run id i002-final/e436bf34ef-s6): weight decay 2e-2, 120 epochs, EMAs read every epoch and kept at their best; about 76 min (75-76)"
+    record: E022-final-model-of-i002-weight-decay-2e-2-at
+  - config: configs/modern/i002_final.yaml
+    seeds: [7]
+    note: "E022 seed 7 (run id i002-final/e436bf34ef-s7): weight decay 2e-2, 120 epochs, EMAs read every epoch and kept at their best; about 76 min (75-76)"
+    record: E022-final-model-of-i002-weight-decay-2e-2-at
+  - config: configs/modern/i002_final.yaml
+    seeds: [8]
+    note: "E022 seed 8 (run id i002-final/e436bf34ef-s8): weight decay 2e-2, 120 epochs, EMAs read every epoch and kept at their best; about 76 min (75-76)"
+    record: E022-final-model-of-i002-weight-decay-2e-2-at

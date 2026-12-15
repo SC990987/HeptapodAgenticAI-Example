@@ -1,0 +1,13 @@
+# E022 (I002 final model, queue q011): E019's configuration (i002_wd2e-2_120ep.yaml: the I002 screen's control with
+# AdamW weight decay 2e-2, trained for 120 epochs), retrained with fresh seeds 4-8. Only the experiment name and two
+# runtime keys change, and none of them enters the run id: the runs keep E019's training hash e436bf34ef in their own
+# folder (runs/i002-final/). The weight EMAs (1 and 5 epochs) are read on validation at every epoch instead of every
+# 5 (auc_ema1 and loss_ema1 in metrics.jsonl), and each EMA is kept at its best val AUC (checkpoints/ema1_best.pt and
+# ema5_best.pt, summary.json ema.best); training stays bit-identical to E019's code path
+# (tests/test_ema_keep_best.py). Nothing else changed.
+extends: i002_wd2e-2_120ep.yaml
+experiment:
+  name: i002-final
+runtime:
+  ema_eval_every_epochs: 1       # an EMA readout at every epoch (default 5)
+  ema_keep_best: true            # keep each EMA at its best readout (the first epoch with the highest val AUC)
