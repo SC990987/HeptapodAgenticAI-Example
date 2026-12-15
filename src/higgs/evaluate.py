@@ -13,7 +13,9 @@ the weights at the end of training; ``best`` the epoch with the best val AUC;
 ``es_trigger`` the first MonitorBased stop signal where training continued past it
 (deferred by ``train.early_stopping.min_epochs``, or by the ``pylearn2_2014`` rule);
 ``post2015`` (rule ``pylearn2_2014``) the epoch where pylearn2 from April 2015 on would
-have stopped; ``ema<k>`` (e.g. ``ema5``) the weight EMA with a k-epoch window at the stop.
+have stopped; ``ema<k>`` (e.g. ``ema5``) the weight EMA with a k-epoch window at the stop;
+``ema<k>_best`` (``runtime.ema_keep_best``) that EMA at its best val AUC among the run's
+EMA readouts (the epoch is in the checkpoint and in the output's ``epoch``).
 Non-final checkpoints write ``eval/<split>@<checkpoint>.json`` and
 ``..._scores.npz`` (address them as ``--split test@best`` in ``labmind delong``
 and ``labmind ensemble``), so they never overwrite the final model's results.
@@ -37,7 +39,8 @@ from labmind.util import read_json, utcnow_iso, write_json
 
 
 CHECKPOINT_FILES = {"final": "last", "best": "best", "es_trigger": "es_trigger", "post2015": "post2015"}
-_EMA_CHECKPOINT = re.compile(r"^ema\d+(p\d+)?$")  # ema1, ema5, ema20, ema0p5 (train.ema_windows_epochs)
+# ema1, ema5, ema20, ema0p5 (train.ema_windows_epochs) and ema1_best, ... (runtime.ema_keep_best)
+_EMA_CHECKPOINT = re.compile(r"^ema\d+(p\d+)?(_best)?$")
 
 
 def checkpoint_file(checkpoint: str) -> str:
@@ -46,7 +49,8 @@ def checkpoint_file(checkpoint: str) -> str:
         return CHECKPOINT_FILES[checkpoint]
     if _EMA_CHECKPOINT.match(checkpoint):
         return checkpoint
-    raise ValueError(f"unknown checkpoint {checkpoint!r}; use one of {sorted(CHECKPOINT_FILES)} or ema<k>")
+    raise ValueError(f"unknown checkpoint {checkpoint!r}; use one of {sorted(CHECKPOINT_FILES)}, ema<k> or "
+                     "ema<k>_best")
 
 
 def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "final", reason: str | None = None,
@@ -67,7 +71,10 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
     if not ckpt_path.is_file():
         hint = {"es_trigger": " (early stopping never triggered before min_epochs)",
                 "post2015": " (rule pylearn2_2014 only, and only if that epoch came before the stop)"}.get(
-                    checkpoint, " (train.ema_windows_epochs not set?)" if checkpoint.startswith("ema") else "")
+                    checkpoint, "")
+        if checkpoint.startswith("ema"):
+            hint = (" (runtime.ema_keep_best not set?)" if checkpoint.endswith("_best")
+                    else " (train.ema_windows_epochs not set?)")
         raise ValueError(f"{rec.run_id} has no {checkpoint} checkpoint{hint}")
     cfg = load_yaml(run_dir / "config.yaml")
     dev = pick_device(device)
@@ -99,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("runs", nargs="+", help="run ids, experiment names, hash prefixes or latest[:N]")
     ap.add_argument("--split", default="test", choices=["train", "val", "test"])
     ap.add_argument("--checkpoint", default="final",
-                    help="final (default) | best | es_trigger | post2015 | ema<k>, e.g. ema5")
+                    help="final (default) | best | es_trigger | post2015 | ema<k>, e.g. ema5 | ema<k>_best "
+                         "(runtime.ema_keep_best), e.g. ema5_best")
     ap.add_argument("--reason", help="required for --split test")
     ap.add_argument("--device", default="auto")
     args = ap.parse_args(argv)

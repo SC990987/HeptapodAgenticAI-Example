@@ -27,6 +27,15 @@ Optional, all off by default:
 * ``train.ema_windows_epochs: [k, ...]``: EMAs of the weights, evaluated on
   validation every ``runtime.ema_eval_every_epochs`` (5) epochs, whenever the live
   weights reach a new best val AUC in this run, and at the stop (``higgs.ema``).
+* ``runtime.ema_keep_best: true`` (needs ``train.ema_windows_epochs``; a runtime key, so
+  the run id does not change): whenever one of those readouts beats that EMA's best val
+  AUC so far in this run (strictly; ties keep the earlier epoch), its weights go to
+  ``checkpoints/ema<k>_best.pt`` with the epoch, val AUC and val BCE. With
+  ``runtime.ema_eval_every_epochs: 1`` the EMAs are read at every epoch. The bests are in
+  ``last.pt`` and in ``summary.json`` (``ema.best.ema<k>``);
+  ``python -m higgs.evaluate --checkpoint ema<k>_best`` evaluates the weights. Training is
+  unchanged: readouts and checkpoint saves draw no random numbers. A resume that changes
+  the switch after the first readout is refused.
 * ``runtime.snapshot_every_epochs: k``: keep ``checkpoints/epoch_XXXX.pt`` only at
   multiples of k (up to ``runtime.keep_snapshots`` of them).
 * ``train.augment``: symmetry copies and cut-out on the training batches only
@@ -195,6 +204,27 @@ def evaluate_emas(ema: WeightEMA, ema_model, model, XV: torch.Tensor, YV: torch.
     return out
 
 
+def keep_ema_bests(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[float, np.ndarray, float]],
+                   bests: dict[str, dict[str, Any]], epoch: int, ckpt: CheckpointManager) -> list[str]:
+    """``runtime.ema_keep_best``: save every EMA whose val AUC in ``evaluated`` (a readout, :func:`evaluate_emas`)
+    is finite and strictly higher than its own best so far (ties keep the earlier epoch) to
+    ``checkpoints/<name>_best.pt``, and record ``{"epoch", "auc", "loss"}`` in ``bests``. Returns the names that
+    improved."""
+    improved = []
+    for i, name in enumerate(ema.names):
+        loss, _, auc = evaluated[name]
+        prev = bests.get(name)
+        if not math.isfinite(auc) or (prev is not None and not auc > prev["auc"]):
+            continue
+        ema.copy_to(ema_model, i, buffers_from=model)
+        ckpt.save({"model": ema_model.state_dict(), "epoch": epoch, "val_auc": auc, "val_loss": loss,
+                   "window_epochs": ema.windows[i], "start_epoch": ema.start_epoch, "updates": ema.updates},
+                  name=f"{name}_best")
+        bests[name] = {"epoch": epoch, "auc": auc, "loss": loss}
+        improved.append(name)
+    return improved
+
+
 def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = None) -> int:
     rt = cfg.get("runtime") or {}
     tr = cfg["train"]
@@ -205,6 +235,12 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     max_signals = int(es_cfg.get("max_stop_signals") or 0) if rule == "pylearn2_2014" else None
     if rule == "pylearn2_2014" and max_signals < 1:
         raise ValueError("train.early_stopping.rule pylearn2_2014 needs max_stop_signals >= 1")
+    keep_best = rt.get("ema_keep_best")  # absent or null: off
+    if keep_best is not None and not isinstance(keep_best, bool):
+        raise ValueError(f"runtime.ema_keep_best must be true or false, not {keep_best!r}")
+    keep_best = bool(keep_best)
+    if keep_best and not tr.get("ema_windows_epochs"):
+        raise ValueError("runtime.ema_keep_best needs train.ema_windows_epochs")
     patience = int(es_cfg.get("patience", 10))
     min_rel = float(es_cfg.get("min_rel_improvement", 1e-5))
     min_epochs = int(es_cfg.get("min_epochs", 0))
@@ -287,6 +323,20 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
         elif from_checkpoint and (state["step"] > 0 or state["batch"] > 0):
             raise RuntimeError("train.ema_windows_epochs is set but checkpoints/last.pt has no EMA state")
         ema_model = copy.deepcopy(model)  # evaluation copy; deepcopy draws no random numbers
+        # runtime.ema_keep_best: {ema name: {"epoch", "auc", "loss"}} of each EMA's best readout in this run so far,
+        # in state so that last.pt carries it (only with the switch on: last.pt is unchanged without it). A runtime
+        # key is not in the run id, so it could change between sessions. The EMAs are always read at the first epoch
+        # after their start (the live weights' first AUC is a new best); from then on a change would leave a best
+        # that missed readouts, or ema<k>_best.pt files that silently stop, so a resume that changes it is refused.
+        if from_checkpoint and ("ema_best" in state) != keep_best and state["epoch"] > ema.start_epoch:
+            was, now = ("off", "on") if keep_best else ("on", "off")
+            raise RuntimeError(f"runtime.ema_keep_best is {now}, but this run's EMAs were read with it {was} up to "
+                               f"epoch {state['epoch']} (checkpoints/last.pt); resume with it {was}, or start a new "
+                               "run (a new experiment.name keeps the config hash)")
+        if keep_best:
+            state.setdefault("ema_best", {})
+        else:
+            state.pop("ema_best", None)
     last_ema: dict[str, tuple[float, np.ndarray, float]] | None = None
     last_ema_epoch = None
 
@@ -405,6 +455,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             extra: dict[str, Any] = {}
             if rule == "pylearn2_2014":
                 extra.update(es_countdown=es["countdown"], es_signals=es["signals"])
+            improved: list[str] = []  # EMAs whose readout beat their own best (runtime.ema_keep_best)
             if ema is not None:
                 new_run_best = ema.best_raw_auc is None or vauc > ema.best_raw_auc
                 if new_run_best:
@@ -415,14 +466,17 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                     last_ema, last_ema_epoch = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs), done
                     for name, (eloss, _, eauc) in last_ema.items():
                         extra[f"auc_{name}"], extra[f"loss_{name}"] = eauc, eloss
+                    if keep_best:
+                        improved = keep_ema_bests(ema, ema_model, model, last_ema, state["ema_best"], done, ckpt)
             run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
                          lr=lr, momentum=momentum, **extra)
             line = (f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
                     f"{np.mean(state['samples_per_s'][-20:] or [0]):,.0f} samples/s")
             if rule == "pylearn2_2014":
                 line += f" | countdown {es['countdown']}, stop signals {es['signals']}/{max_signals}"
-            if last_ema_epoch == done and ema is not None:
-                line += " | " + " ".join(f"{n} {extra[f'auc_{n}']:.5f}" for n in ema.names)
+            if last_ema_epoch == done and ema is not None:  # * marks an EMA's new best (runtime.ema_keep_best)
+                line += " | " + " ".join(f"{n} {extra[f'auc_{n}']:.5f}{'*' if n in improved else ''}"
+                                         for n in ema.names)
             print(line, flush=True)
             defer = done < min_epochs if rule == "monitor_based" else stop_now is None
             if triggered and defer and state.get("es_trigger") is None:
@@ -492,6 +546,11 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                                 score=escores.astype(np.float32))
             rec[f"auc_{name}"], rec[f"loss_{name}"] = eauc, eloss  # read by `labmind compare --also auc_<name>`
             ema_summary["final"][name] = {"auc": eauc, "loss": eloss}
+        if keep_best:
+            # Each EMA's best readout (runtime.ema_keep_best), weights in checkpoints/ema<k>_best.pt; None: no finite
+            # val AUC. Not copied into val.json: a maximum over epochs would flatter `labmind compare --also`.
+            ema_summary["best"] = {name: dict(state["ema_best"][name]) if name in state["ema_best"] else None
+                                   for name in ema.names}
     write_json(run.eval_dir / "val.json", rec)
     np.savez_compressed(run.eval_dir / "val_scores.npz", y=yv_np.astype(np.uint8), score=vscores.astype(np.float32))
     sps = float(np.mean(state["samples_per_s"])) if state["samples_per_s"] else None

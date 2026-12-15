@@ -6,6 +6,11 @@ every ``train.ema_every_steps`` (default 16) steps with ``alpha**16``, i.e. ``em
 (Sec. Training with EMA). The EMAs start when the run's own training starts (at the ``train.init_from`` point
 for a continuation), initialized to the weights at that point; they observe training and never change it.
 
+Readouts (``higgs.train``): validation AUC and BCE (``auc_ema<k>``, ``loss_ema<k>``) every
+``runtime.ema_eval_every_epochs`` epochs (default 5; 1 reads them at every epoch), at the live weights' new bests and
+at the stop, with the weights at the stop in ``checkpoints/ema<k>.pt``. ``runtime.ema_keep_best: true`` also keeps
+each EMA at its best readout in ``checkpoints/ema<k>_best.pt``.
+
 Precision. MPS has no float64. For the paper protocol the k = 20 window has ``beta = 8e-6``: a plain float32
 ``ema.lerp_(w, beta)`` loses every update smaller than half a unit in the last place of ``ema``, which for a
 weight of size a happens when ``|w - ema| < 7.5e-3 * a``. The average would then freeze late in training, when
