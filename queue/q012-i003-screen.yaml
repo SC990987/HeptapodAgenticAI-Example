@@ -1,0 +1,148 @@
+name: q012-i003-screen
+description: "I003's screen (fix study step 3): E023-E027, 34 runs on the full protocol data (train rows [0, 10M), the whole 500k validation split), one entry per run. E023 first checks that the existing runs can serve as the controls: it replays three collapses with step-level diagnostics on (runtime.diagnostics, a runtime key, so each replay has its original's training hash under a new experiment.name): E020 s3 (entry 1), E015 s2 (entry 20) and E022 s7 (entry 34), and adds a third seed of E008's 8x512 configuration (entry 30). E024 (LayerNorm before each SiLU, model.norm layer), E025 (BatchNorm, model.norm batch) and E026 (AdamW beta2 0.95, optim.betas [0.9, 0.95]) each run on three beds with seeds 1-3, seed-major within a bed: bed C (weight decay 4e-2; E020's configuration; entries 2-10), bed D (weight decay 2e-2; E014's; entries 11-19) and bed A (dropout 0.1; E015's; entries 21-29). E027 (LayerNorm with shortcuts around hidden layers 2-8, at depth 8) runs on bed B (E008's configuration; entries 31-33). Each config differs from its bed only in its fix's keys and experiment.name (tests/test_configs.py). Every run logs I003's issue metric at every validation evaluation (auc_fall, auc_fall_max, auc_fall_max_epoch in metrics.jsonl; auc_fall_max in summary.json). The decision rules are in the records; analysis/i003_screen_readout.py applies them from each run's whole history and was written and checked on fake run directories (--selftest, tests/test_i003_screen_readout.py) and on the existing controls (--controls) before these runs. No test evaluation. Alone on the GPU about 19.3 h (17-22 h): per bed, the mean active time of the control's three 40-epoch runs alone (labmind runs): E020 24.8 min (bed C), E014 26.8 min (bed D), E015 27.5 min (bed A); E008's 8x512 at about 208k samples/s, 0.55 h; E022's 120-epoch runs 1.27-1.32 h (s7 1.31 h). Beta2 costs nothing. LayerNorm, BatchNorm and the diagnostics are budgeted at +25% on the GPU, where they are not measured (q007 has the GPU): on the CPU (3 threads) a 5x512 step took 1.18x (LayerNorm) and 1.22x (BatchNorm) as long as without a norm, 8x512 with LayerNorm and shortcuts 1.15x, and the diagnostics, each step's batch loss and update RMS included, added 22-29% (5x512) and 18-23% (8x512), most of it the probe every 250 steps; the 8x512 control is budgeted at +30%. Run it alone: two runs sharing this GPU do only one solo run's worth of work between them, so stop q007 first (Ctrl-C once in its terminal; the same command resumes it later). Before the queue, the MPS check (tests/test_diagnostics_mps.py: three short MPS runs with the diagnostics off, off and on must be bit-identical; q012 does not start otherwise); after it, q007 resumes whatever happened: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_diagnostics_mps.py && .venv.nosync/bin/labmind queue run queue/q012-i003-screen.yaml --notify; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify (the part after ';' resumes q007 whatever happened before it, so a Ctrl-C during q012 starts q007 at once; with HIGGS_MPS_CHECK=1 on a machine without MPS the check fails rather than skipping). Avoid stopping the queue during the four E023 runs (entries 1, 20, 30, 34): a run resumed mid-epoch restarts its 2,000-step training-loss intervals, so its records of that epoch cannot be compared with the original's (E023 rule 1). Then the readout on the CPU, JSON files only (q007 can train meanwhile): .venv.nosync/bin/python analysis/i003_screen_readout.py --json <file> (rules 2 and 3 took 2.7 s and 0.78 GB on a synthetic diagnostics.jsonl of the 120-epoch replay's size). Memory as the controls' runs (the same data; the probe adds about 0.1 GB at most); disk about 2.1 GB (about 45 MB per run, plus diagnostics.jsonl: about 81 MB per 40-epoch replay, 119 MB for the 8x512 control, 244 MB for the 120-epoch replay)."
+created: '2026-12-15'
+created_by: agent
+estimated_hours: 19.3
+runs:
+  # One entry per run, so a queue stopped early leaves whole runs, and an interrupted run resumes where it stopped.
+  # analysis/i003_screen_readout.py finds the runs as runs/<experiment.name>/<hash>-s<seed> and needs exactly one per
+  # seed with the run ids below: do not train these configs with overrides inside this project. The E023 replays keep
+  # their originals' training hashes (8ee4930a6d, c7116377e7, e436bf34ef; E008's 313046bbf4) under new names. A
+  # stop_reason "early_stopping" at the last epoch (40, or 120 for the E022 replay) is not an early stop: MonitorBased
+  # is deferred to min_epochs. Never evaluate these runs on the test split.
+  - config: configs/modern/i003_replay_wd4e-2.yaml
+    seeds: [3]
+    note: "E023 replay of E020 s3 (weight decay 4e-2, bed C's control), with step-level diagnostics (run id i003-replay-wd4e-2/c7116377e7-s3); about 31 min"
+    record: E023-i003-screen-controls-three-collapses-rep
+  - config: configs/modern/i003_wd4e-2_ln.yaml
+    seeds: [1]
+    note: "E024 bed C (weight decay 4e-2; control E020) seed 1: LayerNorm before each SiLU (run id i003-wd4e-2-ln/e70557712c-s1); about 31 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_bn.yaml
+    seeds: [1]
+    note: "E025 bed C (weight decay 4e-2; control E020) seed 1: BatchNorm before each SiLU (run id i003-wd4e-2-bn/66abf80829-s1); about 31 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_b2.yaml
+    seeds: [1]
+    note: "E026 bed C (weight decay 4e-2; control E020) seed 1: AdamW beta2 0.95 (run id i003-wd4e-2-b2/d496aa2a64-s1); about 25 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_wd4e-2_ln.yaml
+    seeds: [2]
+    note: "E024 bed C (weight decay 4e-2; control E020) seed 2: LayerNorm before each SiLU (run id i003-wd4e-2-ln/e70557712c-s2); about 31 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_bn.yaml
+    seeds: [2]
+    note: "E025 bed C (weight decay 4e-2; control E020) seed 2: BatchNorm before each SiLU (run id i003-wd4e-2-bn/66abf80829-s2); about 31 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_b2.yaml
+    seeds: [2]
+    note: "E026 bed C (weight decay 4e-2; control E020) seed 2: AdamW beta2 0.95 (run id i003-wd4e-2-b2/d496aa2a64-s2); about 25 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_wd4e-2_ln.yaml
+    seeds: [3]
+    note: "E024 bed C (weight decay 4e-2; control E020) seed 3: LayerNorm before each SiLU (run id i003-wd4e-2-ln/e70557712c-s3); about 31 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_bn.yaml
+    seeds: [3]
+    note: "E025 bed C (weight decay 4e-2; control E020) seed 3: BatchNorm before each SiLU (run id i003-wd4e-2-bn/66abf80829-s3); about 31 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd4e-2_b2.yaml
+    seeds: [3]
+    note: "E026 bed C (weight decay 4e-2; control E020) seed 3: AdamW beta2 0.95 (run id i003-wd4e-2-b2/d496aa2a64-s3); about 25 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_wd2e-2_ln.yaml
+    seeds: [1]
+    note: "E024 bed D (weight decay 2e-2; control E014) seed 1: LayerNorm before each SiLU (run id i003-wd2e-2-ln/489c1e4dce-s1); about 33 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_bn.yaml
+    seeds: [1]
+    note: "E025 bed D (weight decay 2e-2; control E014) seed 1: BatchNorm before each SiLU (run id i003-wd2e-2-bn/92e932d6a4-s1); about 33 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_b2.yaml
+    seeds: [1]
+    note: "E026 bed D (weight decay 2e-2; control E014) seed 1: AdamW beta2 0.95 (run id i003-wd2e-2-b2/5cbf7157a0-s1); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_wd2e-2_ln.yaml
+    seeds: [2]
+    note: "E024 bed D (weight decay 2e-2; control E014) seed 2: LayerNorm before each SiLU (run id i003-wd2e-2-ln/489c1e4dce-s2); about 33 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_bn.yaml
+    seeds: [2]
+    note: "E025 bed D (weight decay 2e-2; control E014) seed 2: BatchNorm before each SiLU (run id i003-wd2e-2-bn/92e932d6a4-s2); about 33 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_b2.yaml
+    seeds: [2]
+    note: "E026 bed D (weight decay 2e-2; control E014) seed 2: AdamW beta2 0.95 (run id i003-wd2e-2-b2/5cbf7157a0-s2); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_wd2e-2_ln.yaml
+    seeds: [3]
+    note: "E024 bed D (weight decay 2e-2; control E014) seed 3: LayerNorm before each SiLU (run id i003-wd2e-2-ln/489c1e4dce-s3); about 33 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_bn.yaml
+    seeds: [3]
+    note: "E025 bed D (weight decay 2e-2; control E014) seed 3: BatchNorm before each SiLU (run id i003-wd2e-2-bn/92e932d6a4-s3); about 33 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_wd2e-2_b2.yaml
+    seeds: [3]
+    note: "E026 bed D (weight decay 2e-2; control E014) seed 3: AdamW beta2 0.95 (run id i003-wd2e-2-b2/5cbf7157a0-s3); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_replay_dropout01.yaml
+    seeds: [2]
+    note: "E023 replay of E015 s2 (dropout 0.1, bed A's control), with step-level diagnostics (run id i003-replay-dropout01/8ee4930a6d-s2); about 34 min"
+    record: E023-i003-screen-controls-three-collapses-rep
+  - config: configs/modern/i003_dropout01_ln.yaml
+    seeds: [1]
+    note: "E024 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 1: LayerNorm before each SiLU (run id i003-dropout01-ln/e195d658fc-s1); about 34 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_bn.yaml
+    seeds: [1]
+    note: "E025 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 1: BatchNorm before each SiLU (run id i003-dropout01-bn/a19bd4bd39-s1); about 34 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_b2.yaml
+    seeds: [1]
+    note: "E026 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 1: AdamW beta2 0.95 (run id i003-dropout01-b2/4bebfc40a5-s1); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_dropout01_ln.yaml
+    seeds: [2]
+    note: "E024 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 2: LayerNorm before each SiLU (run id i003-dropout01-ln/e195d658fc-s2); about 34 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_bn.yaml
+    seeds: [2]
+    note: "E025 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 2: BatchNorm before each SiLU (run id i003-dropout01-bn/a19bd4bd39-s2); about 34 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_b2.yaml
+    seeds: [2]
+    note: "E026 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 2: AdamW beta2 0.95 (run id i003-dropout01-b2/4bebfc40a5-s2); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_dropout01_ln.yaml
+    seeds: [3]
+    note: "E024 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 3: LayerNorm before each SiLU (run id i003-dropout01-ln/e195d658fc-s3); about 34 min"
+    record: E024-layernorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_bn.yaml
+    seeds: [3]
+    note: "E025 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 3: BatchNorm before each SiLU (run id i003-dropout01-bn/a19bd4bd39-s3); about 34 min"
+    record: E025-batchnorm-before-the-activation-against
+  - config: configs/modern/i003_dropout01_b2.yaml
+    seeds: [3]
+    note: "E026 bed A (dropout 0.1, weight decay 1e-4; control E015) seed 3: AdamW beta2 0.95 (run id i003-dropout01-b2/4bebfc40a5-s3); about 27 min"
+    record: E026-adam-beta2-0-95-instead-of-0-999-against
+  - config: configs/modern/i003_control_8x512.yaml
+    seeds: [3]
+    note: "E023 third seed of E008's configuration (8x512, lr 2e-3, weight decay 1e-4; bed B's control), with step-level diagnostics (run id i003-control-8x512/313046bbf4-s3); about 43 min"
+    record: E023-i003-screen-controls-three-collapses-rep
+  - config: configs/modern/i003_8x512_ln_res.yaml
+    seeds: [1]
+    note: "E027 bed B (8x512, lr 2e-3, weight decay 1e-4) seed 1: LayerNorm before each SiLU with shortcuts around hidden layers 2-8 (run id i003-8x512-ln-res/a21b1de519-s1); about 41 min"
+    record: E027-layernorm-with-residual-connections-at-d
+  - config: configs/modern/i003_8x512_ln_res.yaml
+    seeds: [2]
+    note: "E027 bed B (8x512, lr 2e-3, weight decay 1e-4) seed 2: LayerNorm before each SiLU with shortcuts around hidden layers 2-8 (run id i003-8x512-ln-res/a21b1de519-s2); about 41 min"
+    record: E027-layernorm-with-residual-connections-at-d
+  - config: configs/modern/i003_8x512_ln_res.yaml
+    seeds: [3]
+    note: "E027 bed B (8x512, lr 2e-3, weight decay 1e-4) seed 3: LayerNorm before each SiLU with shortcuts around hidden layers 2-8 (run id i003-8x512-ln-res/a21b1de519-s3); about 41 min"
+    record: E027-layernorm-with-residual-connections-at-d
+  - config: configs/modern/i003_replay_final.yaml
+    seeds: [7]
+    note: "E023 replay of E022 s7 (I002's final configuration, weight decay 2e-2, 120 epochs), with step-level diagnostics (run id i003-replay-final/e436bf34ef-s7); about 98 min"
+    record: E023-i003-screen-controls-three-collapses-rep

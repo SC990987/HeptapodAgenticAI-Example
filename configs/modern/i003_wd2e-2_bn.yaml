@@ -1,0 +1,12 @@
+# E025 (I003 screen, queue q012), bed D: E014's configuration (i002_wd2e-2.yaml: the I002 screen's control, a 5x512
+# SiLU MLP with AdamW lr 4e-3, weight decay 2e-2 on the weight matrices, batch 1024 and a cosine schedule over 40
+# epochs; control E014, no collapse, final-weights val AUC 0.88374 +- 0.00038), with BatchNorm between each hidden
+# layer's linear map and its SiLU (model.norm: batch; higgs.model.Block: Linear -> norm -> activation [-> dropout]);
+# every evaluation runs in eval mode, with the running statistics, and the weight EMAs are read with the live model's
+# running statistics (higgs.ema), so this arm's EMA readouts are descriptive only (E025). Nothing else changed
+# (tests/test_configs.py).
+extends: i002_wd2e-2.yaml
+experiment:
+  name: i003-wd2e-2-bn
+model:
+  norm: batch

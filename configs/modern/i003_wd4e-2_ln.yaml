@@ -1,0 +1,11 @@
+# E024 (I003 screen, queue q012), bed C: E020's configuration (i002_wd4e-2.yaml: the I002 screen's control, a 5x512
+# SiLU MLP with AdamW lr 4e-3, weight decay 4e-2 on the weight matrices, batch 1024 and a cosine schedule over 40
+# epochs; control E020, 3 of 3 seeds collapsed and recovered), with LayerNorm between each hidden layer's linear map
+# and its SiLU (model.norm: layer; higgs.model.Block: Linear -> norm -> activation [-> dropout]); LayerNorm's gain and
+# shift start at 1 and 0 and draw no random numbers, so the linear layers start from the control's weights of the same
+# seed. Nothing else changed (tests/test_configs.py).
+extends: i002_wd4e-2.yaml
+experiment:
+  name: i003-wd4e-2-ln
+model:
+  norm: layer

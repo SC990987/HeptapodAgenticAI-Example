@@ -12,14 +12,14 @@ and memory and keeps the rest of the text.
 | [E006-modern-mlp-baseline-5x512-silu-adamw-cos](E006-modern-mlp-baseline-5x512-silu-adamw-cos/README.md) | experiment | Modern MLP baseline: 5x512 SiLU, AdamW, cosine schedule, batch 1024,… | completed, result refuted | A screen of six modern MLP configurations (AdamW, batch 1024, a cosine schedule, SiLU networks of 5 or 8 hidden layers of 512 or 1024 units; two seeds each) te… |
 | [I001-dn-complete-below-table-1](I001-dn-complete-below-table-1/README.md) | issue | Paper-protocol DN/complete is 0.020 test AUC below Table 1 (0.865 vs… | resolved, step 6 of 6 (final report) | The deep network of Baldi et al. with complete features reaches a test AUC of 0.885 ± 0.002 (mean ± SD over five initializations) in their Table 1 [@Baldi2014S… |
 | [I002-modern-mlp-peaks-early-then-memorizes](I002-modern-mlp-peaks-early-then-memorizes/README.md) | issue | Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC… | mitigated, step 6 of 6 (final report) | Modern MLPs trained by AdamW on the full HIGGS data peaked at epochs 11-29 and then lost up to 0.031 val AUC by their final weights; the 5x512 recipe at learni… |
-| [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | open, step 1 of 6 (problem and evidence) | – |
+| [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | investigating, step 3 of 6 (fix experiments) | – |
 | [I004-labmind-tables-read-best-epoch-not-final](I004-labmind-tables-read-best-epoch-not-final/README.md) | issue | labmind compare, leaderboard and writeup read metrics at the best-val… | open, step 1 of 6 (problem and evidence) | – |
 
 The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 14 test-set evaluations in the project so far):
 
 | Rank | Run folder | Config | Seeds | val_auc | test |
 | --: | :-- | :-- | --: | --: | --: |
-| 1 | baldi2014-dn6-all-published | `0e71ceec0f` | 2 | 0.8889 ± 0.0011 | – |
+| 1 | baldi2014-dn6-all-published | `0e71ceec0f` | 2 | 0.8891 ± 0.0007 | – |
 | 2 | i002-final, i002-wd2e-2-120ep | `e436bf34ef` | 8 | 0.8886 ± 0.0013 | – |
 | 3 | i002-wd2e-2 | `87a97516e5` | 3 | 0.8838 ± 0.0004 | – |
 | 4 | baldi2014-dn-all-published | `21642f2c1e` | 5 | 0.8831 ± 0.0018 | 0.8836 ± 0.0019 |

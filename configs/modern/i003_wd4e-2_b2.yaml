@@ -1,0 +1,10 @@
+# E026 (I003 screen, queue q012), bed C: E020's configuration (i002_wd4e-2.yaml: the I002 screen's control, a 5x512
+# SiLU MLP with AdamW lr 4e-3, weight decay 4e-2 on the weight matrices, batch 1024 and a cosine schedule over 40
+# epochs; control E020, 3 of 3 seeds collapsed and recovered), with AdamW beta2 0.95 instead of 0.999 (optim.betas:
+# [0.9, 0.95]): the second-moment estimate averages over about 20 steps instead of 1,000. Nothing else changed
+# (tests/test_configs.py).
+extends: i002_wd4e-2.yaml
+experiment:
+  name: i003-wd4e-2-b2
+optim:
+  betas: [0.9, 0.95]

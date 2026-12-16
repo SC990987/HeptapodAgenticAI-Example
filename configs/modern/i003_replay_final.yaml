@@ -1,0 +1,16 @@
+# E023 (I003 screen controls, queue q012): a replay of E022 seed 7 (i002-final/e436bf34ef-s7: I002's final
+# configuration, weight decay 2e-2 over 120 epochs, val AUC 0.5046 after epoch 41, recovered); it keeps
+# i002_final.yaml's runtime keys (EMA readouts at every epoch, each EMA kept at its best), as the original ran, with
+# step-level diagnostics on (runtime.diagnostics; higgs.diagnostics: every 25 steps the window's batch losses and
+# per-tensor gradient norms and AdamW update RMS, every 250 steps dead units, pre-activations, biases and second
+# moments per hidden layer on the first 20,000 validation rows, in diagnostics.jsonl). Only experiment.name and
+# runtime keys change, and none of them enters the run id: the run keeps the original's training hash e436bf34ef in
+# its own folder (runs/i003-replay-final/). Training is bit-identical with the diagnostics on or off
+# (tests/test_diagnostics.py; on MPS tests/test_diagnostics_mps.py, run before the queue). Nothing else changed.
+extends: i002_final.yaml
+experiment:
+  name: i003-replay-final
+runtime:
+  diagnostics: true               # step-level diagnostics in diagnostics.jsonl (higgs.diagnostics)
+  diag_window_steps: 25           # a window record every 25 optimizer steps
+  diag_probe_every_steps: 250     # a probe on the first 20,000 validation rows every 250 steps

@@ -57,6 +57,24 @@ Reference points below the reproduction (E001, E003, I001):
   with fresh seeds is E022.
 
 ## In flight
+- q012-i003-screen (E023-E027, I003 step 3) is queued and not started: 34 runs, about 19.3 h alone on the GPU (17-22
+  h). LayerNorm, BatchNorm and the step-level diagnostics are budgeted at +25% there, where they are not measured.
+  Order: the E020 s3 replay, bed C, bed D, the E015 s2 replay, bed A, depth-8 seed 3, E027, the E022 s7 replay. Run it
+  alone: stop q007 with Ctrl-C first. The queue command (in the queue's description) runs the MPS check
+  `tests/test_diagnostics_mps.py`, then q012, then resumes q007 whatever happened. Avoid stopping it during the four
+  E023 runs (entries 1, 20, 30, 34): a replay resumed mid-epoch cannot be compared record for record (E023 rule 1).
+  Then `analysis/i003_screen_readout.py --json <file>` on the CPU: E023 first, E024-E027 only once E023's rule 1 holds.
+  The training code changed for it (the issue metric in every val record, the diagnostics behind `runtime.diagnostics`;
+  committed with the user's approval on 2026-12-15 on branch i003-fix-study, before q012 started). q007's remaining
+  seeds run it with the switch off; on the CPU it gives the same checkpoints,
+  metrics and eval files as commit 3da9ff7. E023's rule 2 was revised on 2026-12-15 before any run (single steps:
+  an update RMS of at least 2.3 1-8 steps before the onset; E023, revision note), so the diagnostics windows also log
+  every step's loss and update RMS: diagnostics.jsonl about 81 MB per 40-epoch replay, 119 MB at depth 8, 244 MB
+  for E022 s7, disk 1.7-2.1 GB for the queue. Verified 2026-12-15 19:35 CST: 350 tests passed (4 MPS checks
+  skipped), readout `--selftest` and `--controls` pass, dry run 34 jobs; section 3 of the report passed the
+  reference check. By the user's decision of 2026-12-15 (about 20:00 CST), q007 is paused (seed 2 past epoch 660)
+  and q012 runs now, alone; its command resumes q007 afterwards, so q007 ends about 19 h later than planned, on
+  2026-12-18.
 - q011-i002-final (E022, I002's final model) finished on 2026-12-15: the MPS check passed at 08:19 CST, the five
   runs `i002-final/e436bf34ef-s4` to `-s8` trained one at a time from 08:19 to 14:49 CST (1.27-1.32 active h each),
   and `eval/val@ema1_best.json` was written for each before q007 resumed. Registered validation readout at 14:54 CST
@@ -128,11 +146,10 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I003 (fix-issue step 1): the collapse to a constant output now has four settings (depth 8, dropout, decay 4e-2,
-   and 1 of 14 runs at decay 2e-2, the final configuration) and a mechanism lead: the dead units sit behind biases
-   below −10 that the decay does not reach. Screen its fixes (decay on the biases, normalization before the
-   activation, update clipping) on a recipe that collapses reliably (dropout 0.1, 6 of 6 seeds; or decay 4e-2).
-   Then a schedule that keeps the EMA's advantage without selecting on validation (a learning-rate floor or a shorter
+1. I003 (fix-issue step 3, experiments, since 2026-12-15): the screen q012 (E023-E027, In flight) waits for the GPU.
+   When it finishes, step 4: `analysis/i003_screen_readout.py`, E023's rule 1 first (are the existing runs the
+   controls?), then E024-E027 by their rules, the rigor review, memory and report sections 4 and 7. If no fix passes,
+   back to step 2 with the next candidates (I003, Candidate fixes). Then a schedule that keeps the EMA's advantage without selecting on validation (a learning-rate floor or a shorter
    anneal read on the EMA; card arxiv:2411.18704, constant lr after the best epoch, l.1814-1830). Objective 2 needs
    a five-seed test mean above about 0.8953 (0.893 with p < 0.05) and E004's registered evaluation (q007); width,
    depth and ensembles (Next up 2) return after I003.
@@ -392,3 +409,8 @@ Reference points below the reproduction (E001, E003, I001):
   measurable optimism" rejected for a bound of about 0.0006); objective 2 is not claimed.
   New lesson `modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported);
   `read-annealed-adamw-decline-on-a-weight-ema` moved to supported. Next: I003.
+- 2026-12-15: I003's fix screen (step 3) set up and committed on branch i003-fix-study: E023-E027, queue q012 (34
+  runs, about 19.3 h alone on the GPU). E023's rule 2 (whether update clipping, a larger ε and gradient clipping are
+  screened next) was revised before any run to the resolution of single steps, after a smoke run showed the first
+  version could not be met. The user paused q007 (E004) for q012, which resumes q007 when it finishes: I003's results
+  come first, E004's about 19 h later than planned.

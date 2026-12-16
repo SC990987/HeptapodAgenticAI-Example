@@ -40,6 +40,15 @@ Optional, all off by default:
   multiples of k (up to ``runtime.keep_snapshots`` of them).
 * ``train.augment``: symmetry copies and cut-out on the training batches only
   (``higgs.augment``); validation and test evaluations never see them.
+* ``runtime.diagnostics: true`` (a runtime key, so the run id does not change): step-level
+  diagnostics in ``diagnostics.jsonl`` (``higgs.diagnostics``): every
+  ``runtime.diag_window_steps`` (25) steps the window's batch losses, per-tensor gradient norms and
+  AdamW update RMS; every ``runtime.diag_probe_every_steps`` (250) steps dead units, pre-activations,
+  biases and second moments per layer on the first 20,000 validation rows. Training is unchanged.
+
+Always on, reading only the val AUC: I003's issue metric in every val record after the first
+(``auc_fall``, and its running maximum ``auc_fall_max`` with ``auc_fall_max_epoch``), and
+``auc_fall_max`` in ``summary.json`` (``higgs.diagnostics``).
 """
 
 from __future__ import annotations
@@ -50,6 +59,7 @@ import ctypes
 import math
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -66,6 +76,7 @@ from labmind.util import utcnow_iso, write_json
 from higgs import continuation, stopping
 from higgs.augment import build_augmenter
 from higgs.data import load_split
+from higgs.diagnostics import StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update
 from higgs.ema import WeightEMA
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at, momentum_at
@@ -225,6 +236,20 @@ def keep_ema_bests(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[
     return improved
 
 
+def auc_fall_from_logs(run: Run, epoch: int) -> dict[str, Any]:
+    """The issue metric's bookkeeping rebuilt from the val AUCs this run (and its ``train.init_from`` sources) logged
+    for epochs 1 to ``epoch``, for a checkpoint written before the bookkeeping existed. Call it after the ``resume``
+    event, so that records past the checkpoint are dropped. It must not stop training: on any error it starts afresh
+    at this resume (the first evaluation then logs no fall) and records why."""
+    try:
+        values = continuation.logged_values(Path(run.path), "auc", continuation.project_root())
+        return auc_fall_state([(e, values[e]) for e in sorted(values) if e <= epoch])
+    except Exception as exc:  # noqa: BLE001 - bookkeeping only
+        run.event("auc_fall_restart", epoch=epoch, reason=f"{type(exc).__name__}: {exc}")
+        print(f"[higgs] auc_fall: could not rebuild from the logged val records ({exc}); starting afresh", flush=True)
+        return auc_fall_new()
+
+
 def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = None) -> int:
     rt = cfg.get("runtime") or {}
     tr = cfg["train"]
@@ -241,6 +266,14 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     keep_best = bool(keep_best)
     if keep_best and not tr.get("ema_windows_epochs"):
         raise ValueError("runtime.ema_keep_best needs train.ema_windows_epochs")
+    diagnostics = rt.get("diagnostics")  # absent or null: off
+    if diagnostics is not None and not isinstance(diagnostics, bool):
+        raise ValueError(f"runtime.diagnostics must be true or false, not {diagnostics!r}")
+    diagnostics = bool(diagnostics)
+    if diagnostics:  # checked before any data is loaded
+        diag_window, diag_probe = int(rt.get("diag_window_steps", 25)), int(rt.get("diag_probe_every_steps", 250))
+        if min(diag_window, diag_probe) < 1:
+            raise ValueError("runtime.diag_window_steps and runtime.diag_probe_every_steps must be >= 1")
     patience = int(es_cfg.get("patience", 10))
     min_rel = float(es_cfg.get("min_rel_improvement", 1e-5))
     min_epochs = int(es_cfg.get("min_epochs", 0))
@@ -277,8 +310,9 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     eval_bs = int(rt.get("eval_batch_size", 65536))
     state: dict[str, Any] = {"epoch": 0, "batch": 0, "step": 0, "best_auc": None, "best_epoch": None,
                              "es": stopping.new_state(patience, rule),
-                             "samples_per_s": [], "stop_reason": None, "es_trigger": None}
-    saved_ema = None
+                             "samples_per_s": [], "stop_reason": None, "es_trigger": None,
+                             "auc_fall": auc_fall_new()}
+    saved_ema = saved_diag = None
     from_checkpoint = run.resumed and ckpt.exists("last")
     if from_checkpoint:
         saved = ckpt.load("last", map_location="cpu")
@@ -287,14 +321,20 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
         restore_rng_state(saved["rng"])
         state = saved["state"]
         saved_ema = saved.get("ema")
+        saved_diag = saved.get("diagnostics")
         run.event("resume", from_step=state["step"], epoch=state["epoch"], batch=state["batch"])
         print(f"[higgs] resumed at epoch {state['epoch']} batch {state['batch']} (step {state['step']:,})", flush=True)
+        if "auc_fall" not in state:  # a checkpoint written before the issue metric was logged
+            state["auc_fall"] = auc_fall_from_logs(run, state["epoch"])
     elif source is not None:
         # train.init_from: a new run continuing a completed one (validated by continuation.prepare in main)
         model.load_state_dict(source.saved["model"])
         opt.load_state_dict(source.saved["optimizer"])
         restore_rng_state(source.saved["rng"])
         state = continuation.initial_state(source, cfg)
+        # the issue metric continues over the source chain's val AUCs, as best_auc does
+        state.setdefault("auc_fall", auc_fall_state([(e, a) for e, a in sorted(source.logged["auc"].items())
+                                                     if e <= state["epoch"]]))
         prov = continuation.adopt(run, source, state)
         vloss0, vscores0 = predict(model, XV, YV, eval_bs)
         with torch.no_grad():
@@ -339,12 +379,19 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             state.pop("ema_best", None)
     last_ema: dict[str, tuple[float, np.ndarray, float]] | None = None
     last_ema_epoch = None
+    diag = None
+    if diagnostics:  # runtime.diagnostics: reads gradients, AdamW's state and the model; never changes them
+        diag = StepDiagnostics(model, opt, run.path / "diagnostics.jsonl", XV, window_steps=diag_window,
+                               probe_every_steps=diag_probe)
+        diag.start(state["step"], resumed=run.resumed, saved=saved_diag)
 
     def save_last() -> None:
         payload = {"model": model.state_dict(), "optimizer": opt.state_dict(), "rng": capture_rng_state(),
                    "state": state}
         if ema is not None:
             payload["ema"] = ema.state_dict()
+        if diag is not None:  # the partial window (absent without the switch: last.pt unchanged)
+            payload["diagnostics"] = diag.state_dict()
         snap = None
         if state["batch"] == 0 and (not snapshot_every or state["epoch"] % snapshot_every == 0):
             snap = state["epoch"]
@@ -395,6 +442,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 state["batch"] = b + 1
                 if ema is not None and ema.due(state["step"]):
                     ema.update()
+                if diag is not None:
+                    diag.after_step(loss, state["step"], epoch, lr)
                 if n_acc >= log_every or stop.requested:
                     pool.drain()  # the MPS reductions' autoreleased objects of this interval (AutoreleasePool)
                     mean_loss = float(loss_acc.item()) / n_acc  # one sync per interval
@@ -452,7 +501,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 stop_now = "max_epochs"
             else:
                 stop_now = None
-            extra: dict[str, Any] = {}
+            extra: dict[str, Any] = auc_fall_update(state["auc_fall"], done, vauc)  # I003's issue metric
             if rule == "pylearn2_2014":
                 extra.update(es_countdown=es["countdown"], es_signals=es["signals"])
             improved: list[str] = []  # EMAs whose readout beat their own best (runtime.ema_keep_best)
@@ -500,6 +549,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 run.event("pylearn2_post2015_stop", epoch=done, step=state["step"], val_auc=vauc)
             if stop_now:
                 state["stop_reason"] = stop_now
+                if diag is not None:  # the last window, if training ends inside one
+                    diag.flush(state["step"], epoch, lr)
             last_ckpt = time.time()
             save_last()
             pool.drain()  # also when log_every_steps exceeds the steps per epoch
@@ -559,7 +610,12 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                "best": {"metric": "val_auc", "value": state["best_auc"], "epoch": state["best_epoch"]},
                "es_trigger": state.get("es_trigger"),
                "final_val_auc": rec["auc"], "final_val_discovery_z": rec["discovery_z"], "selected": select,
-               "session_seconds": round(time.time() - session_start, 1)}
+               "session_seconds": round(time.time() - session_start, 1),
+               # I003's issue metric over the whole run (null with fewer than two evaluations)
+               "auc_fall_max": state["auc_fall"]["max"], "auc_fall_max_epoch": state["auc_fall"]["max_epoch"]}
+    if diag is not None:
+        summary["diagnostics"] = {"file": "diagnostics.jsonl", "window_steps": diag.window,
+                                  "probe_every_steps": diag.probe_every, "probe_rows": int(diag.X_probe.shape[0])}
     if rule == "pylearn2_2014":
         es = state["es"]
         summary["stopping"] = {

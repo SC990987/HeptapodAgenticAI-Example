@@ -1,0 +1,11 @@
+# E024 (I003 screen, queue q012), bed A: E015's configuration (i002_dropout0.1.yaml: the I002 screen's control, a
+# 5x512 SiLU MLP with AdamW lr 4e-3, weight decay 1e-4 on the weight matrices, batch 1024 and a cosine schedule over
+# 40 epochs, with dropout 0.1 after every hidden activation; control E015, 3 of 3 seeds collapsed), with LayerNorm
+# between each hidden layer's linear map and its SiLU (model.norm: layer; higgs.model.Block: Linear -> norm ->
+# activation [-> dropout]); LayerNorm's gain and shift start at 1 and 0 and draw no random numbers, so the linear
+# layers start from the control's weights of the same seed. Nothing else changed (tests/test_configs.py).
+extends: i002_dropout0.1.yaml
+experiment:
+  name: i003-dropout01-ln
+model:
+  norm: layer

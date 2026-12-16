@@ -77,6 +77,7 @@ iterations each. Tuned values for HI are not given in the text read (they are in
 | Higgs data | OpenML "Higgs Small", 98,050 rows, 28 numerical features (tab:datasets l.306-307) | stated |
 | Split | one fixed split: 62,752 train / 15,688 validation / 19,610 test (tab:S-datasets l.1501) | stated |
 | Metric | accuracy (tab:datasets) | stated |
+| Data-set sizes | 20,640 to 1,200,192 objects; the largest are Covertype 581,012, Yahoo 709,877 and Microsoft 1,200,192 (tab:datasets l.306) | stated |
 | Preprocessing | quantile transformation (scikit-learn) for all deep models (l.321) | stated |
 | Optimizer | AdamW (Adam for TabNet, GrowNet) (l.339) | stated |
 | LR schedule | "We do not apply learning rate schedules." (l.339) | stated |

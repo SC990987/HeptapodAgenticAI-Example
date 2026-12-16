@@ -4,21 +4,43 @@ id: I003-deep-modern-mlp-collapses-to-constant
 title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss
   spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout, with weight decay 4e-2,
   or in 1 of 14 runs at 2e-2; 12 runs, the 4 with decay 2e-2 or 4e-2 recovered)
-status: open
+status: investigating
 severity: medium
-phase: evidence
-metric: auc
+phase: testing
+metric: auc_fall_max
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E015-dropout-0-1-on-every-hidden-layer-of-the,
   E016-dropout-0-2-on-every-hidden-layer-of-the, 'script:analysis/i002_screen_diagnosis.py',
   E020-weight-decay-4e-2-against-2e-2-for-the-l, 'script:analysis/i002_confirm_diagnosis.py',
-  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py']
-sources: []
-experiments: []
+  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py',
+  'script:analysis/i003_evidence.py']
+sources:
+- arxiv:1607.06450
+- arxiv:1502.03167
+- arxiv:2402.18762
+- arxiv:2304.13013
+- arxiv:2506.04805
+- arxiv:2407.04491
+- arxiv:1603.05027
+- arxiv:2106.11959
+- arxiv:2106.11189
+- arxiv:2612.17786
+- arxiv:1804.04235
+- arxiv:2609.18314
+- arxiv:2302.12902
+- arxiv:2306.13812
+- arxiv:1706.02515
+- arxiv:2102.06171
+- arxiv:1910.07467
+- arxiv:2410.24210
+- arxiv:2405.13698
+experiments: [E023-i003-screen-controls-three-collapses-rep, E024-layernorm-before-the-activation-against,
+  E025-batchnorm-before-the-activation-against, E026-adam-beta2-0-95-instead-of-0-999-against,
+  E027-layernorm-with-residual-connections-at-d]
 tags: [modern-mlp, adamw, depth, dead-units, training-instability]
 created: '2026-12-13'
 updated: '2026-12-15'
-metric_mode: max
+metric_mode: min
 ---
 
 ## Symptom
@@ -86,6 +108,25 @@ above 0.68 or loses more than 0.01 val AUC in an epoch. Twelve runs have now col
 with dropout, 3 at weight decay 4e-2, 1 of 14 at weight decay 2e-2); the 4 at weight decay 2e-2 or 4e-2 recovered, the
 one at 2e-2 with 53% of hidden layer 4 and 66% of layer 5 dead.
 
+Issue metric (2026-12-15, fix study step 1; `analysis/i003_evidence.py` sections 1 and 3, figures `i003-auc-fall` and
+`i003-collapse-curves` of the I003 report): `auc_fall_max`, the largest fall of the live val AUC between two consecutive
+validation evaluations (one per epoch) over the whole run; lower is better. A run collapses when a validation
+evaluation after epoch 1 is below 0.6 or a running-training-BCE record after epoch 1 is at or above 0.68. All 50
+modern-recipe runs (q006 and the I002 study) went through one code path; they are 48 distinct trainings, since E011
+s1-2 repeat E007's lr-4e-3 runs bit for bit (160 training records and 40 evaluations each; the configs differ in name
+and EMA logging only). The 12 collapses give auc_fall_max 0.2268-0.3709 in the 11 seen at validation and 0.0215 in
+E020 s1, whose three records at the base-rate entropy fell between evaluations. The 36 other distinct runs give
+0.0004-0.0760: at most 0.0085 except one-epoch dips in E017 s2 (0.0171, into epoch 12), E019 s3 (0.0128, epoch 35),
+E022 s6 (0.0476, epoch 38) and s8 (0.0760, epoch 33). I002's decline spreads over many epochs and adds little: E009's
+largest fall is 0.0018-0.0025 while its fall below the running maximum is 0.0233-0.0252. The lowest val AUC after
+epoch 1 was set aside as the metric: in 29 of the 36 runs without a collapse it is the readout after epoch 2 or 3
+(0.83825-0.85112), so it measures early training. By setting, runs that collapse at least once: E008 2/2, E015 3/3,
+E016 3/3 (all 8 end collapsed), E020 3/3, E022 1/5 (all 4 recover), none in the other 13 settings; I002's final
+configuration (E019 and E022) 1 of 8, Clopper-Pearson 95% interval 0.003-0.527. The training code does not log
+`auc_fall_max` yet (step 3 adds it as a running maximum at every validation evaluation). labmind reads an issue metric
+at the best-val-AUC epoch (I004), which precedes every collapse that ends a run, so the registered reading of this
+study is the whole history of each run, by a readout script.
+
 ## Diagnosis
 At the final weights one hidden layer is entirely dead (`analysis/q006_checkpoints.py` section 5): layer 8 in seed
 1 (largest pre-activation -94.7) and layer 7 in seed 2 (-1,833). AdamW's second-moment estimate is 0 for every
@@ -136,14 +177,164 @@ clipping the update during a spike. The jump of seed 7 also shows a limit of the
 rise of +0.2319 across an epoch boundary (the 1,765 steps after an epoch's last training record are not logged), so
 a measure of rises within an epoch does not see it.
 
+What holds a dead unit dead depends on the decay (2026-12-15, fix study step 1; `analysis/i003_evidence.py` section
+2, last.pt of all 50 runs, first 20,000 validation rows; figures `i003-dead-units` and `i003-dead-bias`). At weight
+decay 1e-4 to 1e-2 (E006-E013, E015-E018) no dead unit has a bias below −10, except in the last hidden layer of the
+dropout runs (E015 4-27%; E016 100%, where layer 4 is wholly dead and layer 5 receives no input). The dead units of
+layers 3-5 have median biases −0.33 in E011 (3,247 units; 90% between −1.57 and +0.05) and −0.15 in E008 (4,351;
+smallest −1.83). Their incoming weights hold them dead, and the eight collapses that never recovered all ran at 1e-4. At 2e-2 and 4e-2 (E019, E020, E022) 99-100% of the dead units have a bias below −10, but so
+do 21% of the 10,728 live units of layers 3-5 in E019 and E022 (median bias −6.33 live, −13.36 dead): a bias below −10
+holds a unit dead once decay has shrunk its incoming weights. The bias lead above therefore applies to strong decay
+only. Hidden layer 1 has no dead unit in any of the 50 runs.
+
+Checked and ruled out (2026-12-15). A particular batch: arms of one seed share the initialization of an architecture
+(`torch.manual_seed(seed)` before the model is built, `src/higgs/train.py` l.248) and the order of the training rows
+(a permutation per epoch from a generator seeded with seed × 1,000,003 + epoch, l.370), so E015 and E016 see the
+batches of E011, which never spikes. Numerical overflow: every parameter of the 50 final checkpoints is finite, and a
+collapsed network outputs the base rate. Input scale: the features are used as released, already scaled
+(`src/higgs/data.py`), and units die in layers 2-8, never in layer 1. Training on this machine is deterministic for
+a configuration and a seed (E011 s1-2 against E007), so a collapse can be replayed with finer logging (per-step loss,
+gradient and update norms, dead shares per layer) to time each layer's death; no replay has been run.
+
 ## Literature
-<!-- The problem named as papers name it: several phrasings, including the terms of other fields that
-meet the same mechanism. Searches made, and papers that address it (card ids, with the section or
-table where the method and its measured effect are reported). -->
+Phrasings (2026-12-15, fix study step 2), for the search:
+- The symptom: a deep MLP trained by Adam collapses to a constant output (the class prior) after a spike of the
+  training loss; a whole hidden layer stops responding and never recovers at weak weight decay.
+- The mechanism: dead (dying) units of a gated activation (SiLU, Swish, GELU) pushed into the flat negative region
+  receive no gradient and Adam's second-moment estimate decays to zero; a large Adam step during a loss spike moves a
+  layer's pre-activations far below zero; nothing re-centres pre-activations in an unnormalized network; decoupled
+  weight decay that skips the biases shrinks a dead unit's weights and leaves it behind a negative bias.
+- Other fields' names for it: dying ReLU; dormant neurons, loss of plasticity and unit recycling or resetting (deep
+  reinforcement learning, continual learning); loss spikes and training instability in large-model training (update
+  clipping, Adam's epsilon and beta2, normalization placement); saturation of units (early neural-network literature);
+  signal propagation and activation growth through deep unnormalized networks.
+- The setting: tabular binary classification (UCI HIGGS, 28 features, 10M training rows), MLPs of 5-8 hidden layers of
+  512 SiLU units without normalization or residual connections, AdamW at lr 2e-3 to 4e-3 with betas (0.9, 0.999),
+  batch 1024, cosine schedule with one warm-up epoch, weight decay 1e-4 to 4e-2 on the weight matrices only.
+
+Search (2026-12-15, literature scout): arXiv by title and abstract for each phrasing (dormant neurons, loss of
+plasticity, dying ReLU, loss spikes with Adam, update clipping, Adam instability, self-normalizing networks, layer
+normalization, weight standardization, training without normalization) and Semantic Scholar forward citations of
+ReDo (arxiv:2302.12902) and StableAdamW (arxiv:2304.13013). Cards made: arxiv:2304.13013, 1804.04235, 2506.04805,
+2609.18314, 2302.12902, 2306.13812, 2402.18762, 1502.03167, 1607.06450, 1706.02515, 2102.06171, 1603.05027,
+1910.07467, 2612.17786; updated with I003 notes: 2407.04491, 2410.24210, 2106.11189; used: 2106.11959, and
+2405.13698 (I002's card) for AdamW's averaging timescale. All 18 cards of the search pass `labmind lit verify`
+(2026-12-15). Found but not carded, so not cited: 1903.06733, 2005.06195, 2501.06842, 2304.09871, 2002.04745,
+1903.10520, 1502.01852, 1812.01187, 2410.09754, 2502.11034, 2502.17055, 2412.17113. No paper studies a tabular task at
+10M rows with AUC, and none studies the collapse of a tabular network: the tabular papers report accuracy or error on
+data sets of up to 1.2M rows (arxiv:2106.11959, l.306) and RMSE on up to 13M rows in TabM's check on large data
+(arxiv:2410.24210, `tab:large`, l.511-575, l.1060); their only AUCs come from data sets of under 20,000 rows (arxiv:1706.02515,
+HTRU2, l.1210-1222). The mechanism papers come from continual learning, deep RL, large vision-language and language
+models, translation, small models trained full-batch or with small batches, and CNNs, often with figures only or
+single runs.
+
+Reference check of the I003 report, section 2 (2026-12-15): FIX REQUIRED with 13 findings, all confirmed in the
+sources and corrected here and in the report; the wording below is the corrected one. Three re-checks of sections 2
+and 3 followed: the sentence on which tabular papers report AUC needed two more rewrites (TabM scores three TabReD
+classification sets of 109,341-267,645 training rows by ROC-AUC and repeats its comparison with ROC-AUC on its
+two-class sets; RealMLP averages 1 − AUC over data sets of at most 500,000 rows), the bound on the centred input
+features was rounded (0.000136, now printed unrounded), and seven cards were corrected (arxiv:1804.04235, 2410.24210,
+2407.04491, 2106.11959, 1706.02515, 2402.18762, 2609.18314). PASS on the fourth check, 2026-12-15.
+
+Reference check of section 3 after the revision of E023's rule 2 (2026-12-15): FIX REQUIRED with one finding, the
+paraphrase "the second deviation within 10 steps" for the paper's "multiple deviations in an interval of 10"
+(arxiv:2304.13013, l.1163); the report and E023 now quote the paper and state the reading (a second deviation within
+the 9 steps after the first), and the card's spike heuristics now include l.1162-1163. PASS on the second check. Left
+for the final check at step 6: the card's Semantic Scholar BibTeX is an `@Article` with journal ArXiv and booktitle
+NeurIPS, so a rendered reference list would print ArXiv rather than the venue.
 
 ## Candidate fixes
-<!-- Ranked: method, source, why it fits the diagnosed cause, expected effect, cost, experiment id
-once one tests it. -->
+Ranked by expected benefit per unit of cost for the collapse (2026-12-15). Ranks 1-3 are config switches that exist.
+1. Normalization before the activation, `model.norm: layer` (LayerNorm) or `batch` (BatchNorm); the Block already
+   puts it between the linear map and SiLU, where arxiv:1502.03167 (l.450) and arxiv:1607.06450 (l.167) place it.
+   Fits: it re-centres the pre-activations at every step, and LayerNorm is invariant to a shift of all incoming
+   weights (arxiv:1607.06450, l.273), the step that lowers a whole layer at once. Evidence: layer norm with weight
+   decay "highly effective" against plasticity loss (arxiv:2402.18762, l.750; Adam, continual benchmarks, figures);
+   an MLP struggled without the mean subtraction of batch norm in the random-label variant (l.1088), but "most of the
+   benefits of the mean subtraction from batch normalization seen here were replicated by input centering" (l.1090),
+   at an MLP learning rate of 1e-5 (l.808), 400 times below our 4e-3; our inputs are not centred (17 of 28 features
+   have training means 0.960-1.051, `analysis/i003_evidence.py` section 0b) but feed layer 1, where no unit has died.
+   A ResNet-20 without normalization fell to chance in 10 of 10 runs, while with batch norm its accuracy eroded from
+   0.78 to 0.75 without a fall (arxiv:2612.17786, App. D, l.1013-1014, l.1040-1046; SGD with momentum, l.438, at step
+   size 0.01 without and 0.03 with batch norm). Tabular, accuracy: BN on a 9x512 AdamW network, 67.75 to 68.90
+   balanced accuracy on a 98K-row Higgs subset (arxiv:2106.11189, `Tables/result_table.tex` l.27; one split),
+   MiniBooNE LN 0.9313, BN 0.9262, plain ReLU 0.9250 (arxiv:1706.02515, l.7636; one split). Against: over 121 UCI data
+   sets the unnormalized ReLU network with MSRA initialization ranked above both (average rank differences −0.240,
+   LayerNorm −0.198, BatchNorm +0.504; arxiv:1706.02515, `tab:uci` l.1039-1045, definitions l.940-941); dead units
+   still accumulated under online normalization in continual MNIST (arxiv:2306.13812, l.581, l.635). Cost: config
+   only; overhead on MPS unmeasured. BatchNorm's running statistics do not follow a weight EMA (the readout I002
+   chose), LayerNorm computes the same at training and test. To screen.
+2. Lower Adam beta2, `optim.betas: [0.9, 0.95]`. Fits: v follows g² within about 20 steps instead of 1,000 (our
+   arithmetic, 1/(1 − β2)), so a weight whose gradient returns after a quiet period does not take an outsized step
+   ("stuck-in-the-past" updates, arxiv:2304.13013, l.673-680; arxiv:2506.04805, l.457-469). Evidence: loss spikes "can
+   be avoided by reducing the β2" (arxiv:2304.13013, l.616; CLIP, figures); fewer spikes at lower beta2 in a 187M
+   language model (arxiv:2506.04805, l.751-773); RealMLP uses 0.95, and 0.999 instead raises the shifted geometric
+   mean of its meta-train classification error by 2.0% relative, approximate 95% CI 1.6-2.4%, with the learning rate
+   re-tuned per ablation (arxiv:2407.04491, l.811-812, l.1131, caption l.1117). Limits: without warm-up and with β1 = 0
+   (no factored second moment), β2 0.99 stayed unstable at 0.4 BLEU (0.1 at 0.999), while β1 0.9 alone gave 23.1
+   (arxiv:1804.04235, `tab:results` rows A, B, F; one BLEU per setting); in six small models (four trained full-batch,
+   l.1157-1193; modular arithmetic at batch 512, l.1133, l.1145) the spiking phase lies where 1 - beta2 <= C_L(1 -
+   beta1), with C_L 3.49-3.72 estimated from the walls' exponents (arxiv:2609.18314, l.632, l.666-668,
+   `tab:wall-exponents` l.797-812; the direct boundary fits are gamma = 2.21 delta^0.92 to 3.84 delta^1.05), and
+   periodic spikes were detected at beta1 0.9 with beta2 0.95 in all six panels (Fig. `fig:six-boundaries`, l.626,
+   read from the figure). Cost: none. Whether our spikes come from a stale v is not measured. To screen.
+3. Residual connections with normalization, `model.residual: true` with `model.norm`. Fits: a dead branch adds about
+   zero, so the output still sees the layers below and their gradients flow (arxiv:1603.05027, l.105-115); it lets the
+   layers above read around a dead layer rather than preventing it. Evidence: with batch norm, a silent inner layer
+   (50-64 of 64 channels) left the head's inputs working through the shortcut and accuracy eroded from 0.78 to 0.75
+   with no fall by task 2,000, "a dead hidden layer does not end plasticity when the head can read around it"; without
+   normalization the network fell to chance in 10 of 10 runs (arxiv:2612.17786, App. D, l.1036-1046; SGD with
+   momentum); tuned tabular ResNet with BN 0.244 against tuned MLP 0.252 error on 500K-row Higgs (arxiv:2407.04491,
+   l.2910; mean over 10 splits ± an approximate 95% CI, l.2882); deeper tabular ResNets easier to train
+   (arxiv:2106.11959, l.1798). Cost: config only (hidden layers 2-8 are 512 to 512). Mainly for depth 8. To screen at
+   depth 8.
+4. Per-tensor update clipping (Adafactor's d = 1, StableAdamW): divide a tensor's step by max(1, RMS of g/sqrt(v)).
+   Evidence: without warm-up and with β1 = 0, d = 1 took the unfactored optimizer from 0.1 to 21.5 BLEU and the
+   factored one (Adafactor) from 0.2 to 22.4 (arxiv:1804.04235, `tab:results` rows A, H, C, J; one BLEU per setting);
+   "28 out of 30" loss spikes followed an RMS spike of the patch-embedding layer (`visual.conv1.weight`, l.693) by 1-8
+   iterations, and "the same predictive relationship does not exist for the RMS in other transformer layers"
+   (arxiv:2304.13013, l.707-708). Cost: a custom optimizer step and tests. Only if a replay shows RMS spikes before our
+   collapses.
+5. Larger Adam eps, `optim.eps`: caps the step of weights whose sqrt(v) fell below eps; raising eps at spike onset
+   removed the instability of a two-layer full-batch network (arxiv:2506.04805, l.694). No value known that spares
+   live weights. Config only. After the replay.
+6. Global gradient-norm clipping, `train.grad_clip`: under Adam a stale v still lets the step exceed the threshold
+   (arxiv:1804.04235, l.301); clipping at 1 was stable but worse than update clipping (arxiv:2304.13013, l.742-745);
+   TabM clips at 1.0 on tabular MLPs (arxiv:2410.24210, l.1023). Config only. After the replay, with logged gradient
+   norms.
+7. Lower peak lr, `optim.lr`: spikes grow with the lr (arxiv:2304.13013, l.615-617); costs AUC at 4e-3 (I002), and
+   lengthens AdamW's averaging timescale 1/(lr × wd) (arxiv:2405.13698), which I002 tuned. Fallback only.
+8. Parametric or leaky activation (RealMLP, arxiv:2407.04491, l.799-803): removing it raises the shifted geometric mean
+   of classification error by 0.5% relative, approximate 95% CI −0.2 to 1.2%, not significant (l.1140); leaky ReLU
+   "slightly decreases the number of dormant neurons but does not mitigate the issue" (arxiv:2302.12902,
+   `source/8.appendix.tex` l.298); a non-saturating activation "does not resolve the underlying problem of
+   preactivation distribution shift" (arxiv:2402.18762, l.728). Small code. Set aside.
+9. Decay on the biases: would release the units that strong decay leaves behind a bias below −10 (Diagnosis); acts on
+   recovery, not on the collapse; no paper tests it; RealMLP (arxiv:2407.04491, l.1001) and FT-Transformer
+   (arxiv:2106.11959, l.1788; the paper says nothing of the ResNet's biases) do not decay biases. Small code. Set aside
+   as a hypothesis for the 120-epoch recipe.
+10. Recycling dormant units (ReDo, arxiv:2302.12902; continual backprop, arxiv:2306.13812): repairs after the fall;
+    fewer switch-offs need not mean no fall: a step-size ramp that halved the switch-offs (3.28 against 7.50 a task)
+    did not delay a continual network's fall (arxiv:2612.17786, l.347-354; SGD with momentum), and 98% of its
+    switched-off units returned within ten tasks (l.246). Moderate code. Set aside.
+11. SELU networks (arxiv:1706.02515): SELU also saturates for large negative inputs. Set aside.
+12. Adaptive gradient clipping (arxiv:2102.06171, l.288): SGD evidence only; same stale-v limit as 6. Set aside.
+Not candidates: RMSNorm rescales without re-centring (arxiv:1910.07467, l.136-139); TabM's ensembling halves the
+dead-unit share (0.29 ± 0.17 to 0.14 ± 0.09 dead, arxiv:2410.24210, l.678) with k = 32 forward passes per input, whose
+runtime "can be (significantly) lower than ×k" on parallel hardware (l.249).
+Diagnostic before ranks 4-6: replay a collapsing run (training is deterministic here) and log each weight matrix's
+update RMS, sqrt(mean(g²/max(v, eps²))) (arxiv:2304.13013, l.739, l.1202-1204), with gradient norms and dead shares
+per layer; report the first layer separately, since in arxiv:2304.13013 only the input layer's RMS predicted spikes.
+
+Screen (2026-12-15, fix study step 3; records written before any run): ranks 1-3 as E024 (LayerNorm), E025
+(BatchNorm) and E026 (β2 0.95) on beds A (dropout 0.1, control E015), C (weight decay 4e-2, control E020) and D
+(weight decay 2e-2 at 40 epochs, control E014, for the val AUC cost), and E027 (LayerNorm with residual connections)
+on bed B (depth 8, control E008 with a third seed); 3 seeds per arm, 40 epochs. E023 replays E015 s2, E020 s3 and
+E022 s7 with step-level diagnostics: it checks that the existing runs can serve as controls and decides whether ranks
+4-6 are screened next. Rules: E024, Hypothesis and prediction; E023's rule 2 (ranks 4-6) was revised on 2026-12-15
+before any run to work at the resolution of single steps (an update RMS of at least 2.3 1-8 steps before the onset of
+the loss rise, the onset tied to the collapse), because a smoke run showed that the first version could not be met
+(E023, revision note). Queue `queue/q012-i003-screen.yaml`, 34 runs, about 19.3 h alone on the GPU.
 
 ## Resolution
 <!-- What fixed it (experiment ids, effect with uncertainty, on the metric that showed the problem and

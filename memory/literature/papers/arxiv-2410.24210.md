@@ -16,6 +16,7 @@ ingested: '2026-12-13'
 version: v3
 categories: [cs.LG]
 source_sha256: cdcea2ddbe710fa6e9c19b0e611e0c82dd513491aa6ac680368ed5bc3127db8c
+bibtex_source: s2
 ---
 
 ## TL;DR
@@ -77,7 +78,10 @@ l.1139-1155); plain MLP layers UniformInt[1, 6], lr LogUniform[3e-5, 1e-3] (A:ta
 | Item | Value | Status |
 |---|---|---|
 | Higgs data | Higgs Small: 62,751 train / 15,688 val / 19,610 test, 28 numerical features, batch 512 (l.961) | stated |
-| Metric | accuracy for classification in the main results; an appendix figure repeats the aggregate with ROC-AUC (l.1072) | stated |
+| Metric | RMSE for regression, ROC-AUC for the TabReD classification data sets, accuracy for the rest (l.1038); an appendix figure repeats the main comparison with ROC-AUC on the classification data sets, the two multiclass sets left out, without significant changes (l.1039, l.1072-1073) | stated |
+| TabReD classification sizes | training rows: Ecom Offers 109,341, Homesite Insurance 224,320, Homecredit Default 267,645 (l.984-988) | stated |
+| Benchmark sizes | 46 data sets, training sizes 1.8K to 723K (median 12K, mean 76K); 28 regression and 18 classification sets (benchmark overview table, l.185-201) | stated |
+| Large data | full TabReD Weather (13M objects) and Maps Routing, RMSE (`tab:large`, l.511-575; l.1060) | stated |
 | Preprocessing | modified quantile normalization by default (l.1014) | stated |
 | Optimizer | AdamW; no lr schedules; no data augmentation; global gradient clipping 1.0 (l.1020-1023) | stated |
 | Stopping | patience 16 epochs on validation (l.1025) | stated |
@@ -146,16 +150,27 @@ No benchmarks file written.
   seeds; corrected 2026-12-14, the Pearson values followed a few extreme logits): averaging the two lr 4e-3 seeds gained +0.0064 val AUC over the better one, still 0.0054 below the
   DN's mean (`analysis/q006_val_slices.py`, section 4). Ensemble-style training may gain more here than the
   first idea above expected; plain seed averaging is the cheap check.
+- **I003: how many units are dead in a healthy tabular MLP (2026-12-15).** The authors count the neurons that never
+  activate on a fixed set of 2048 training objects (l.679), at the best validation checkpoint (l.677), averaged over
+  46 datasets (`\ndatasets`, `source/lib.sty` l.40): 0.29 +- 0.17 for TabM-mini with k = 1, which is essentially one
+  plain MLP, and 0.14 +- 0.09 for k = 32 (l.678; the paper does not say what the +- is). Setup: depth 3, width 512,
+  trained "without early stopping" (l.593), dropout and weight decay off, lr tuned per model on a 25-point grid from
+  1e-5 to 5e-3 (l.1086-1090), ReLU backbone without normalization (l.263-264, l.766), global gradient clipping at 1.0
+  (l.1023). So a large share of dead ReLU units is ordinary in a tabular MLP that trains well; the paper reports no
+  per-layer fractions and no collapse, so it says nothing about a whole layer dying as in I003. Its measure (never
+  active on 2048 rows) is close to I003's (largest pre-activation over the rows below -10), except that SiLU's negative
+  region is small rather than zero. k = 32 halves the fraction because each shared neuron is used k times per forward
+  pass (l.674-676); at about k times the compute (Ambiguity 3) it is no cheap fix for I003.
 
 ## Citation
 
 ```bibtex
-@article{Gorishniy2024Tabm,
-  title = {TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling},
-  author = {Yury Gorishniy and Akim Kotelnikov and Artem Babenko},
-  year = {2024},
-  eprint = {2410.24210},
-  archivePrefix = {arXiv},
-  primaryClass = {cs.LG}
+@Article{Gorishniy2024TabMAT,
+ author = {Yu. V. Gorishniy and A. Kotelnikov and A. Babenko},
+ booktitle = {International Conference on Learning Representations},
+ journal = {ArXiv},
+ title = {TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling},
+ volume = {abs/2410.24210},
+ year = {2024}
 }
 ```

@@ -1,0 +1,15 @@
+# E023 (I003 screen controls, queue q012): a replay of E015 seed 2 (i002-dropout01/8ee4930a6d-s2: dropout 0.1, val AUC
+# 0.5 from epoch 5, never recovered; bed A's control), with step-level diagnostics on (runtime.diagnostics;
+# higgs.diagnostics: every 25 steps the window's batch losses and per-tensor gradient norms and AdamW update RMS,
+# every 250 steps dead units, pre-activations, biases and second moments per hidden layer on the first 20,000
+# validation rows, in diagnostics.jsonl). Only experiment.name and runtime keys change, and none of them enters the
+# run id: the run keeps the original's training hash 8ee4930a6d in its own folder (runs/i003-replay-dropout01/).
+# Training is bit-identical with the diagnostics on or off (tests/test_diagnostics.py; on MPS
+# tests/test_diagnostics_mps.py, run before the queue). Nothing else changed.
+extends: i002_dropout0.1.yaml
+experiment:
+  name: i003-replay-dropout01
+runtime:
+  diagnostics: true               # step-level diagnostics in diagnostics.jsonl (higgs.diagnostics)
+  diag_window_steps: 25           # a window record every 25 optimizer steps
+  diag_probe_every_steps: 250     # a probe on the first 20,000 validation rows every 250 steps

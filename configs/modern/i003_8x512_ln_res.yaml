@@ -1,0 +1,12 @@
+# E027 (I003 screen, queue q012), bed B: E008's configuration (mlp_adamw_8x512.yaml: 8 hidden layers of 512 SiLU
+# units, AdamW lr 2e-3, weight decay 1e-4 on the weight matrices, batch 1024, cosine over 40 epochs; control E008, 2
+# of 2 seeds collapsed, and E023's seed 3) with LayerNorm between each hidden layer's linear map and its SiLU
+# (model.norm: layer) and identity shortcuts (model.residual: true): each hidden block whose input and output widths
+# agree, blocks 2-8 (512 to 512), returns its input plus Linear -> LayerNorm -> SiLU; block 1 maps the 28 inputs to
+# 512 and has no shortcut (higgs.model.Block). Nothing else changed (tests/test_configs.py).
+extends: mlp_adamw_8x512.yaml
+experiment:
+  name: i003-8x512-ln-res
+model:
+  norm: layer
+  residual: true

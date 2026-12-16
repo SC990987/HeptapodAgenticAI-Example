@@ -84,7 +84,8 @@ after each activation. Hyperparameter table: table:mlp-td_hyperparams (l.957).
 |---|---|---|
 | Higgs data (meta-test) | OpenML 360114, 28 features, subsampled to 500,000 rows (l.2120, l.2146) | stated |
 | Splits | 10 random train-validation-test splits, 60%-20%-20% (l.690) | stated |
-| Metric | classification error; AUC only in aggregate appendix figures (l.1281-1308) | stated |
+| Metric | classification error or 1 − AUROC (one-vs-rest) per split (l.691); AUC in a main-text figure of benchmark scores against training time (l.880-889) and in the appendix "Results for AUROC" (l.1281 on) | stated |
+| Data-set cap | large data sets subsampled to at most 500,000 samples (l.2120) | stated |
 | HPO | 50 steps of random search per split (l.856); a single train-validation split per train-test split (l.916) | stated |
 | ResNet-HPO space (N > 100,000) | layers UniformInt[1, 16], width UniformInt[1, 1024], hidden factor UniformInt[1, 4], dropouts, lr LogUniform[1e-5, 1e-2], BatchNorm, ReLU, AdamW, no lr scheduler, max 400 epochs, patience 16, batch 1024 for >100K train rows (table:resnet-hpo, l.1865-1890) | stated |
 | Grinsztajn Higgs variant | OpenML 361069, 24 features, 500,000 rows (l.2268) | stated |
@@ -150,6 +151,27 @@ splits, classification error. No benchmarks file written.
   above q006's decay, in line with cards arxiv:2405.13698 and arxiv:1711.05101 (Ideas to test, I002). Its own ablation:
   no weight decay +0.8 [-0.2, 1.8] classification error, a constant 0.02 decay -0.3 [-0.7, 0.1] (ablation table,
   l.1149-1150).
+- **I003: the parts of the recipe that bear on dead units (2026-12-15).** The authors test none of them against
+  dead units or a collapse; each is an I003 candidate by mechanism (cards arxiv:2304.13013, arxiv:2506.04805,
+  arxiv:2402.18762), not by evidence in this paper.
+  (a) beta2 = 0.95 instead of 0.999 (l.811; "adopted from the fastai tabular MLP", l.812). Reverting to 0.999 costs
+  +2.0 [1.6, 2.4]% classification error at a re-tuned lr factor of 2.0 and +22.8 [21.3, 24.4]% regression error at
+  0.35 (ablation table, l.1131); "the difference is less pronounced at lower weight decay values" (l.1103), and "the
+  large weight decay value makes RealMLP-TD sensitive to changes in some other hyperparameters like $\beta_2$"
+  (l.907). The paper gives no mechanism for either.
+  (b) A per-unit parametric activation (1 - alpha_i) x + alpha_i sigma(x), alpha_i initialized to 1 (l.799-803), so a
+  unit can move toward the identity, whose slope does not vanish. "We observed that parametric activations can
+  sometimes alleviate optimization difficulties with weight decay" (l.1107); the non-parametric ablation costs
+  +0.5 [-0.2, 1.2]% classification error (interval includes 0) and +4.8 [3.4, 6.2]% regression error (l.1140).
+  (c) Data-dependent initialization: rows of standard-normal weight matrices rescaled so that each pre-activation has
+  variance one over the training set, biases by the data-dependent "he+5" method (l.808); against standard-normal
+  weights and zero biases it "gains around 1\% on both benchmarks" (l.1111; ablation +0.9 [0.1, 1.8] classification,
+  +1.2 [0.2, 2.2] regression, l.1154). It sets the start of training, not what happens after a spike.
+  (d) Biases: learning-rate factor 0.1 (defaults table, l.995; tied to the NT parametrization, l.1068) and weight decay
+  factor 0.0 in RealMLP-TD (l.1001), the same exclusion as the project's AdamW parameter groups. Decaying biases, one
+  of I003's candidate ideas, would depart from this recipe.
+  Comparability: 3x256 network, batch 256, effects aggregated over the meta-train benchmark, classification error;
+  not Higgs and not AUC (Ambiguities 1).
 
 ## Citation
 

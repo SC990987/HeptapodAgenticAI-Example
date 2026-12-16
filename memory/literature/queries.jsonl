@@ -128,3 +128,28 @@
 {"at":"2026-12-14T06:50:07Z","kind":"citations:s2","query":"2405.13698 multi-epoch","results":[]}
 {"at":"2026-12-14T06:50:13Z","kind":"arxiv","query":"ti:\"pre-training under infinite compute\"","results":["2509.14786v1"],"categories":[]}
 {"at":"2026-12-14T06:50:13Z","kind":"arxiv","query":"id:2610.37842","results":["2610.37842v1"],"categories":[]}
+{"at":"2026-12-15T22:40:48Z","kind":"arxiv","query":"abs:\"dormant neurons\" AND abs:reinforcement","results":["2302.12902v2","2607.17922v1","2406.18420v1","2610.02545v2","2607.24996v1","2410.07994v3","2603.21173v1","2505.24061v2","2503.05246v2","2604.09028v1"],"categories":[]}
+{"at":"2026-12-15T22:40:49Z","kind":"arxiv","query":"ti:\"loss of plasticity\"","results":["2312.00246v4","2303.07507v1","2503.20018v1","2509.22335v3","2404.00781v2","2610.36309v1","2510.00304v3","2506.12389v3","2603.04703v1","2612.17786v1","2410.23495v2"],"categories":[]}
+{"at":"2026-12-15T22:40:49Z","kind":"arxiv","query":"abs:\"dying ReLU\"","results":["1903.06733v3","2003.10027v2","1812.05981v1","2012.07564v2","2411.10573v3","2109.00125v2","2509.00362v2","2005.06195v1","2010.08031v1","2310.07720v1","2311.03733v2","2601.16446v1","2407.08232v1","2409.06018v1","2209.05522v1"],"categories":[]}
+{"at":"2026-12-15T22:40:53Z","kind":"arxiv","query":"id:2612.17786 OR id:2005.06195 OR id:1812.05981 OR id:2302.12902","results":["2612.17786v1","1812.05981v1","2302.12902v2","2005.06195v1"],"categories":[]}
+{"at":"2026-12-15T22:40:58Z","kind":"arxiv","query":"abs:\"loss spikes\" AND abs:Adam","results":["2609.18314v2","2507.06464v1","2506.04805v2","2501.06842v2","2606.00888v1","2605.27733v2","2605.23476v1","2609.11655v2","2311.04163v1","2611.19603v1","2410.01623v3","2612.22787v1"],"categories":[]}
+{"at":"2026-12-15T22:40:59Z","kind":"arxiv","query":"abs:\"update clipping\" AND abs:Adam","results":["2008.02387v3","1804.04235v1"],"categories":[]}
+{"at":"2026-12-15T22:40:59Z","kind":"arxiv","query":"ti:\"Adam instability\"","results":["2304.09871v2"],"categories":[]}
+{"at":"2026-12-15T22:41:03Z","kind":"arxiv","query":"id:2506.04805 OR id:2609.18314 OR id:2501.06842 OR id:2304.13013 OR id:2304.09871","results":["2506.04805v2","2609.18314v2","2304.13013v2","2501.06842v2","2304.09871v2"],"categories":[]}
+{"at":"2026-12-15T22:41:12Z","kind":"arxiv","query":"ti:\"self-normalizing neural networks\"","results":["1706.02515v5","2006.12169v5","1905.01338v1","2101.03218v1","2008.04316v1"],"categories":[]}
+{"at":"2026-12-15T22:41:12Z","kind":"arxiv","query":"ti:\"batch normalization\" AND ti:\"internal covariate shift\"","results":["1502.03167v3"],"categories":[]}
+{"at":"2026-12-15T22:41:12Z","kind":"arxiv","query":"ti:\"layer normalization\"","results":["1607.06450v1","1910.07467v1","1911.07013v1","2510.09904v2","2505.13142v3","2406.01255v1","2002.04745v2","2212.05262v2","1908.08466v2","2610.21527v1"],"categories":[]}
+{"at":"2026-12-15T22:41:13Z","kind":"arxiv","query":"ti:\"disentangling the causes of plasticity loss\"","results":["2402.18762v1"],"categories":[]}
+{"at":"2026-12-15T22:41:13Z","kind":"arxiv","query":"ti:\"weight standardization\"","results":["1903.10520v2","2506.23516v3","1004.0871v1"],"categories":[]}
+{"at":"2026-12-15T22:41:14Z","kind":"arxiv","query":"ti:\"without normalization\" AND abs:clipping","results":["2102.06171v1"],"categories":[]}
+{"at":"2026-12-15T22:41:19Z","kind":"arxiv","query":"ti:\"Loss of Plasticity in Deep Continual Learning\"","results":["2509.22335v3"],"categories":[]}
+{"at":"2026-12-15T22:41:19Z","kind":"arxiv","query":"ti:\"Identity Mappings in Deep Residual Networks\"","results":["1603.05027v3","1804.01661v5"],"categories":[]}
+{"at":"2026-12-15T22:41:20Z","kind":"arxiv","query":"ti:\"Delving Deep into Rectifiers\"","results":["1502.01852v1"],"categories":[]}
+{"at":"2026-12-15T22:41:20Z","kind":"arxiv","query":"ti:\"Bag of Tricks for Image Classification\"","results":["1812.01187v2"],"categories":[]}
+{"at":"2026-12-15T22:41:21Z","kind":"arxiv","query":"abs:\"dead neurons\" AND abs:Adam","results":["2411.18141v1","2611.41174v1","2306.04449v1"],"categories":[]}
+{"at":"2026-12-15T22:41:25Z","kind":"arxiv","query":"au:Dohare AND abs:plasticity","results":["2306.13812v3","2108.06325v3","2508.00212v2"],"categories":[]}
+{"at":"2026-12-15T22:44:46Z","kind":"citations:s2","query":"2302.12902 supervised","results":["2403.03950","2402.08609","2410.09754","2308.11958","2410.23208","2406.06811","2502.15280","2406.18420","2405.19153","2407.01704","2604.04539","2411.04034","2412.17113","2410.20634","10.1016/j.watres.2025.124901"]}
+{"at":"2026-12-15T22:44:54Z","kind":"citations:s2","query":"2304.13013 spike","results":["2305.14314","2604.12946","2605.06152","2502.11034","2502.17055","2604.00726","2606.16768","2610.13524","2510.08999"]}
+{"at":"2026-12-15T22:44:58Z","kind":"citations:s2","query":"2302.12902 Adam","results":["2412.17113","2505.15345","2602.01460","2605.01968","2406.09079","2611.19477","2606.09762","2412.18790","2612.17786","2611.30081","2609.31589"]}
+{"at":"2026-12-15T23:08:04Z","kind":"arxiv","query":"id:2612.17786 OR id:2005.06195","results":["2612.17786v1","2005.06195v1"],"categories":[]}
+{"at":"2026-12-15T23:13:41Z","kind":"arxiv","query":"id:2411.18141 OR id:2611.41174 OR id:2306.04449 OR id:2008.02387 OR id:2501.06842 OR id:2304.09871 OR id:2412.17113 OR id:2410.09754 OR id:2407.01704 OR id:2502.11034 OR id:2502.17055 OR id:1903.06733 OR id:1607.06450 OR id:1903.10520","results":["2306.04449v1","2412.17113v1","2611.41174v1","1903.10520v2","2410.09754v2","2411.18141v1","2407.01704v1","2501.06842v2","1607.06450v1","2304.09871v2","1903.06733v3","2502.17055v5","2008.02387v3","2502.11034v4"],"categories":[]}

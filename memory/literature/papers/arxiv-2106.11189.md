@@ -65,7 +65,7 @@ None beyond the hyperparameter-optimization framing (`Text/3_regularization_cock
 | Schedule | cosine annealing with restarts, initial budget 15 epochs, multiplier 2, 105 epochs (l.24, l.60) | stated |
 | Loss / metric | weighted cross-entropy; balanced accuracy (l.60) | stated |
 | Compute | BOHB with 10 workers, 2 CPU cores and 12 GB each (l.22) | stated |
-| Batch size | not in the text read | unknown |
+| Batch size | 128, fixed for every run ("All these hyperparameters only have one value in their range, meaning they are fixed.", caption l.38) (`Tables/implicit_cocktail_search_space.tex` l.26; found 2026-12-15) | stated |
 
 ## Published results
 
@@ -130,6 +130,13 @@ network (67.75; Published results, `Tables/result_table.tex` l.27).
 - **Our results (I002 screen, 2026-12-14):** cut-out of 6 of the 28 features to their training means in half of the
   rows passes at 10M rows (E018: val BCE -0.0197, val AUC +0.0028 against the control), but isotonic recalibration
   removes 72% of its BCE gain, and it costs 30% more time per run; not carried on.
+- **I003 (2026-12-15): normalization and skip connections on the Higgs subset.** The fixed network, "tuned for
+  maximizing the performance of an unregularized neural network" (`Text/4_experiments.tex` l.55), uses ReLU
+  (`Tables/implicit_cocktail_search_space.tex` l.12), 512 units (l.19), batch 128 (l.26), lr 1e-3 (l.29), AdamW (l.32)
+  and seed 11 (l.34). Alone, batch norm raised the Higgs subset's balanced accuracy from 67.75 to 68.90 and skip
+  connections to 68.08 (`Tables/result_table.tex` l.27). One split and no uncertainty (Ambiguities 2), and on about
+  59K rows these measure regularization of a 9x512 network, not training stability: the text read reports no
+  collapse or dead units for the plain 9-layer ReLU network at lr 1e-3, and does not say whether any run failed.
 
 ## Citation
 

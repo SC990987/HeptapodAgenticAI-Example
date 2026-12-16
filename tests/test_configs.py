@@ -1,7 +1,7 @@
 """Configs of E004 (dn6_all_published), of the modern screen (E006-E010), of the I002 screen (E011-E016, queue q008;
-the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queue q010) and of I002's final model
-(E022, queue q011): resolved values, the keys each differs in from its parent, run-id hashes, and the cosine schedule
-over a whole run (CPU, no data, no training)."""
+the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queue q010), of I002's final model (E022,
+queue q011) and of I003's screen (E023-E027, queue q012): resolved values, the keys each differs in from its parent,
+run-id hashes, and the cosine schedule over a whole run (CPU, no data, no training)."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -62,11 +62,25 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i002_wd4e-2.yaml", "c7116377e7"),  # E020
     ("modern/i002_wd2e-2_symmetry.yaml", "5d777b19e9"),  # E021
     ("modern/i002_final.yaml", "e436bf34ef"),  # E022, queue q011: E019's training hash
+    ("modern/i003_replay_dropout01.yaml", "8ee4930a6d"),  # E023, queue q012: E015's training hash
+    ("modern/i003_replay_wd4e-2.yaml", "c7116377e7"),  # E023: E020's
+    ("modern/i003_replay_final.yaml", "e436bf34ef"),  # E023: E022's
+    ("modern/i003_control_8x512.yaml", "313046bbf4"),  # E023: E008's
+    ("modern/i003_dropout01_ln.yaml", "e195d658fc"),  # E024, bed A
+    ("modern/i003_wd4e-2_ln.yaml", "e70557712c"),  # E024, bed C
+    ("modern/i003_wd2e-2_ln.yaml", "489c1e4dce"),  # E024, bed D
+    ("modern/i003_dropout01_bn.yaml", "a19bd4bd39"),  # E025
+    ("modern/i003_wd4e-2_bn.yaml", "66abf80829"),
+    ("modern/i003_wd2e-2_bn.yaml", "92e932d6a4"),
+    ("modern/i003_dropout01_b2.yaml", "4bebfc40a5"),  # E026
+    ("modern/i003_wd4e-2_b2.yaml", "d496aa2a64"),
+    ("modern/i003_wd2e-2_b2.yaml", "5cbf7157a0"),
+    ("modern/i003_8x512_ln_res.yaml", "a21b1de519"),  # E027, bed B
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006 to q011 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
-    # i002_confirm_readout.py and i002_final_readout.py name their runs by them): an edit that changes a run id must
-    # come with new queue entries and a new readout
+    # q006 to q012 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
+    # i002_confirm_readout.py, i002_final_readout.py and i003_screen_readout.py name their runs by them): an edit that
+    # changes a run id must come with new queue entries and a new readout
     assert config_hash(cfg(rel)) == expected
 
 
@@ -418,3 +432,126 @@ def test_i002_final_readout_names_the_queued_runs_and_its_comparators():
                                     ["train.init_from=runs/baldi2014-dn-all-200/e5ba492053-s{seed}"])
     assert mod.E004_RUNS == run_ids("baldi2014/dn6_all_published.yaml", range(1, 6))
     assert mod.E001_RUNS == run_ids("baldi2014/dn_all_200.yaml", (1, 2))
+
+
+# ---------------------------------------------------------------- I003's screen, E023-E027 (queue q012)
+I003_RECORDS = {
+    "E023": "E023-i003-screen-controls-three-collapses-rep",
+    "E024": "E024-layernorm-before-the-activation-against",
+    "E025": "E025-batchnorm-before-the-activation-against",
+    "E026": "E026-adam-beta2-0-95-instead-of-0-999-against",
+    "E027": "E027-layernorm-with-residual-connections-at-d",
+}
+I003_BEDS = {"A": ("i002_dropout0.1.yaml", "dropout01"), "C": ("i002_wd4e-2.yaml", "wd4e-2"),
+             "D": ("i002_wd2e-2.yaml", "wd2e-2"), "B": ("mlp_adamw_8x512.yaml", None)}
+I003_FIXES = {  # arm suffix: (record, the keys it sets)
+    "ln": ("E024", {"model.norm": "layer"}),
+    "bn": ("E025", {"model.norm": "batch"}),
+    "b2": ("E026", {"optim.betas": [0.9, 0.95]}),
+}
+I003_DIAG = {"runtime.diagnostics": True, "runtime.diag_window_steps": 25, "runtime.diag_probe_every_steps": 250}
+I003_REPLAYS = {  # E023's configs: (the config whose runs they repeat, experiment.name, seed of the queued run)
+    "i003_replay_dropout01.yaml": ("i002_dropout0.1.yaml", "i003-replay-dropout01", 2),
+    "i003_replay_wd4e-2.yaml": ("i002_wd4e-2.yaml", "i003-replay-wd4e-2", 3),
+    "i003_replay_final.yaml": ("i002_final.yaml", "i003-replay-final", 7),
+    "i003_control_8x512.yaml": ("mlp_adamw_8x512.yaml", "i003-control-8x512", 3),
+}
+
+
+def _arm_files():
+    for bed in ("C", "D", "A"):
+        for suffix in I003_FIXES:
+            yield bed, suffix, f"i003_{I003_BEDS[bed][1]}_{suffix}.yaml"
+
+
+@pytest.mark.parametrize("bed,suffix,name", list(_arm_files()))
+def test_i003_arm_differs_from_its_bed_only_in_its_fix(bed, suffix, name):
+    rec, keys = I003_FIXES[suffix]
+    base, arm = cfg(f"modern/{I003_BEDS[bed][0]}"), cfg(f"modern/{name}")
+    assert changed(base, arm) == {"experiment.name", *keys}
+    assert arm["experiment"]["name"] == "i003-" + name.removeprefix("i003_").removesuffix(".yaml").replace("_", "-")
+    for key, value in keys.items():
+        got = get_path(arm, key)
+        assert got == value and type(got) is type(value), key
+    assert not get_path(arm, "runtime.diagnostics")  # the arms run without the step-level diagnostics
+
+
+def test_e027_is_e008_with_layernorm_and_shortcuts():
+    e008, arm = cfg("modern/mlp_adamw_8x512.yaml"), cfg("modern/i003_8x512_ln_res.yaml")
+    assert changed(e008, arm) == {"experiment.name", "model.norm", "model.residual"}
+    assert (arm["experiment"]["name"], arm["model"]["norm"], arm["model"]["residual"]) == ("i003-8x512-ln-res", "layer",
+                                                                                         True)
+    m = build_model(28, arm["model"])  # the shortcut skips hidden layer 1 (28 to 512) and wraps layers 2-8
+    assert [b.residual for b in m.blocks] == [False] + [True] * 7
+    assert all(type(b.norm).__name__ == "LayerNorm" for b in m.blocks)
+
+
+@pytest.mark.parametrize("name", sorted(I003_REPLAYS))
+def test_e023_configs_keep_the_training_hash_of_the_runs_they_repeat(name):
+    parent, exp, _ = I003_REPLAYS[name]
+    base, rep = cfg(f"modern/{parent}"), cfg(f"modern/{name}")
+    assert changed(base, rep) == {"experiment.name", *I003_DIAG}
+    assert diff_configs([base, rep]) == {} and config_hash(rep) == config_hash(base)
+    assert rep["experiment"]["name"] == exp
+    for key, value in I003_DIAG.items():
+        got = get_path(rep, key)
+        assert got == value and type(got) is type(value), key
+    if name == "i003_replay_final.yaml":  # E022's runtime keys are kept, so the EMA readouts match the original's
+        assert (rep["runtime"]["ema_eval_every_epochs"], rep["runtime"]["ema_keep_best"]) == (1, True)
+
+
+def _load_readout():
+    path = REPO / "analysis" / "i003_screen_readout.py"
+    spec = importlib.util.spec_from_file_location("i003_screen_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_id(rel: str, seed: int) -> str:
+    c = cfg(rel)
+    return f"{c['experiment']['name']}/{config_hash(c)}-s{seed}"
+
+
+def test_q012_runs_the_screen_in_its_order_with_its_run_ids():
+    q = load_yaml(REPO / "queue" / "q012-i003-screen.yaml")
+    assert q["name"] == "q012-i003-screen" and q["estimated_hours"] == pytest.approx(19.3)
+    for needle in ("q007", "test_diagnostics_mps.py", "i003_screen_readout.py", "--notify"):
+        assert needle in q["description"], needle
+    expected = [("i003_replay_wd4e-2.yaml", 3, "E023")]
+    for bed in ("C", "D"):
+        expected += [(f"i003_{I003_BEDS[bed][1]}_{x}.yaml", s, I003_FIXES[x][0]) for s in (1, 2, 3) for x in I003_FIXES]
+    expected += [("i003_replay_dropout01.yaml", 2, "E023")]
+    expected += [(f"i003_dropout01_{x}.yaml", s, I003_FIXES[x][0]) for s in (1, 2, 3) for x in I003_FIXES]
+    expected += [("i003_control_8x512.yaml", 3, "E023")] + [("i003_8x512_ln_res.yaml", s, "E027") for s in (1, 2, 3)]
+    expected += [("i003_replay_final.yaml", 7, "E023")]
+    runs = q["runs"]
+    assert len(runs) == len(expected) == 34
+    for e, (name, seed, rec) in zip(runs, expected):
+        assert (e["config"], e["seeds"], e["record"]) == (f"configs/modern/{name}", [seed], I003_RECORDS[rec])
+        assert (REPO / "memory" / "experiments" / f"{e['record']}.md").is_file() and not e.get("overrides")
+        assert f"(run id {_run_id(f'modern/{name}', seed)})" in e["note"]
+
+
+def test_i003_readout_names_the_queued_runs():
+    mod = _load_readout()
+    q = load_yaml(REPO / mod.QUEUE)
+    queued = {_run_id(e["config"].removeprefix("configs/"), e["seeds"][0]) for e in q["runs"]}
+    named = {s.run_id for arm in mod.ARMS.values() for specs in arm.values() for s in specs}
+    named |= {s.run_id for s in mod.E027_RUNS} | {rep.run_id for _, _, rep in mod.REPLAYS.values()}
+    named |= {mod.DEPTH8.run_id}
+    assert named == queued  # every queued run is read, and the readout reads no other new run
+    for specs in [s for arm in mod.ARMS.values() for s in arm.values()] + [mod.E027_RUNS, mod.E006_RUNS] + \
+            [b[2] for b in mod.BEDS.values()] + [mod.BED_B]:
+        for s in specs:
+            c = cfg(s.config)
+            assert (s.name, s.hash, s.epochs) == (c["experiment"]["name"], config_hash(c), c["train"]["max_epochs"])
+    for orig, rep in [(o, r) for _, o, r in mod.REPLAYS.values()]:
+        for s in (orig, rep):
+            c = cfg(s.config)
+            assert (s.name, s.hash, s.epochs) == (c["experiment"]["name"], config_hash(c), c["train"]["max_epochs"])
+        assert orig.hash == rep.hash and orig.seed == rep.seed
+    assert mod.RECORDS == I003_RECORDS
+    for rec in I003_RECORDS.values():
+        assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
