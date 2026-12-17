@@ -116,6 +116,9 @@ Disclosed with the result:
   in this configuration). With the switch off, the code before and after the change gives the same outputs for three
   configurations in the CPU tests, and a `last.pt` without the switch's state resumes as before; the run ids are
   unchanged (dry run of q007).
+- Progress, 2026-12-16: paused for I003's screen (q012) from 2026-12-15 about 20:00 CST to 2026-12-16 15:52 CST;
+  seed 2 completed at epoch 804 at 18:28 CST (its 200th MonitorBased stop signal; 14.3 active h), and seed 3 started
+  at once.
 - Amendment, 2026-12-15, committed before either test look: I002's final model (E022, runs
   `i002-final/e436bf34ef-s4` to `-s8`) registered a five-run test evaluation that will probably come before this
   one. If it does, `analysis/e004_test_readout.py`, unchanged, raises these flags, which are expected and change
@@ -129,6 +132,18 @@ Disclosed with the result:
   total. Every selection used validation only.", which the report states in its place. Any other flag keeps its
   meaning. The "Disclosed with the result:" block above stays as written, since the readout's `--selftest` compares
   it with the script.
+- Amendment, 2026-12-16, committed before either test look: I003's final model (E028, runs
+  `i003-final/1732524321-s4` to `-s8`) registered a five-run test evaluation (E028, Test part) that may also come
+  before this one. If it does, `analysis/e004_test_readout.py`, unchanged, raises for these five entries the same
+  kind of flags as for E022's, which are expected and change nothing: "test access outside E001, E003 and the five
+  registered runs: i003-final/1732524321-s<k> at <time> (checkpoint <c>, reason '<r>')" once for each of seeds 4-8,
+  with <c> and <r> the checkpoint and reason of the branch E028's rule 3 chose (E028, Test part); with E022's five
+  entries, "the ledger holds 24 test accesses, not the 14 expected (9 before this experiment, E001's 4 and E003's 5,
+  and these 5)"; and its line "test-set accesses in the ledger: 24 (registered: 9 before this experiment + 5 =
+  14)". The test history is then "Test history: 19 test accesses before this experiment (E001 4, E003 5, E022 5,
+  E028 5); this evaluation adds 5, 24 in total. Every selection used validation only.", which the report states in
+  its place. E029 (queue q013) registers no test evaluation, so none of its runs appears in the ledger. Any other
+  flag keeps its meaning.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

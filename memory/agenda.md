@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-15'
+updated: '2026-12-16'
 ---
 
 ## Objective
@@ -55,26 +55,34 @@ Reference points below the reproduction (E001, E003, I001):
   (rigor review, 2026-12-15). Its 1-epoch weight EMA, read post hoc, is best at epochs 85-88 at val AUC 0.89351 ±
   0.00196 (not saved in these runs). `labmind leaderboard` lists 0.8894, its best epochs (I004). The final model
   with fresh seeds is E022.
+- I003 screen (q012, E024-E027, validation only, final weights, 40 epochs, n=3 per arm): BatchNorm before each SiLU
+  at weight decay 2e-2, `i003-wd2e-2-bn` [92e932d6] (E025), reaches val AUC 0.88671 ± 0.00035
+  (run:i003-wd2e-2-bn/92e932d6a4-s1 to -s3, 0.48-0.49 active h per seed), +0.00296 over E014 paired by seed (95% CI
+  +0.00135 to +0.00458): I003's chosen fix, whose final model on I002's final configuration is E028. LayerNorm at the
+  same decay, `i003-wd2e-2-ln` [489c1e4d] (E024), reaches 0.88418 ± 0.00051, no detectable change. BatchNorm at weight
+  decay 4e-2, `i003-wd4e-2-bn` [66abf808], ends at val AUC 0.89144-0.89197 (n=3): an observation made after the
+  selection, not a registered comparison; E029 tests that decay against E028. Rigor review: accept with caveats
+  (2026-12-16).
 
 ## In flight
-- q012-i003-screen (E023-E027, I003 step 3) is queued and not started: 34 runs, about 19.3 h alone on the GPU (17-22
-  h). LayerNorm, BatchNorm and the step-level diagnostics are budgeted at +25% there, where they are not measured.
-  Order: the E020 s3 replay, bed C, bed D, the E015 s2 replay, bed A, depth-8 seed 3, E027, the E022 s7 replay. Run it
-  alone: stop q007 with Ctrl-C first. The queue command (in the queue's description) runs the MPS check
-  `tests/test_diagnostics_mps.py`, then q012, then resumes q007 whatever happened. Avoid stopping it during the four
-  E023 runs (entries 1, 20, 30, 34): a replay resumed mid-epoch cannot be compared record for record (E023 rule 1).
-  Then `analysis/i003_screen_readout.py --json <file>` on the CPU: E023 first, E024-E027 only once E023's rule 1 holds.
-  The training code changed for it (the issue metric in every val record, the diagnostics behind `runtime.diagnostics`;
-  committed with the user's approval on 2026-12-15 on branch i003-fix-study, before q012 started). q007's remaining
-  seeds run it with the switch off; on the CPU it gives the same checkpoints,
-  metrics and eval files as commit 3da9ff7. E023's rule 2 was revised on 2026-12-15 before any run (single steps:
-  an update RMS of at least 2.3 1-8 steps before the onset; E023, revision note), so the diagnostics windows also log
-  every step's loss and update RMS: diagnostics.jsonl about 81 MB per 40-epoch replay, 119 MB at depth 8, 244 MB
-  for E022 s7, disk 1.7-2.1 GB for the queue. Verified 2026-12-15 19:35 CST: 350 tests passed (4 MPS checks
-  skipped), readout `--selftest` and `--controls` pass, dry run 34 jobs; section 3 of the report passed the
-  reference check. By the user's decision of 2026-12-15 (about 20:00 CST), q007 is paused (seed 2 past epoch 660)
-  and q012 runs now, alone; its command resumes q007 afterwards, so q007 ends about 19 h later than planned, on
-  2026-12-18.
+- q013-i003-final (E028, I003's final model, entries 0-4; then E029, entries 5-9) is ready and not started: 10 runs
+  of 120 epochs on the full protocol data, about 16.5 h alone on the GPU (15.9-16.9 h), or 8.1-8.6 h for E028 alone
+  (`--only 0,1,2,3,4`; E029 later with `--only 5,6,7,8,9`). Run it alone: stop q007 with Ctrl-C first. The queue
+  command (in the queue's description) runs the MPS check `tests/test_ema_bn_mps.py`, then q013, then the validation
+  evaluation of each run's kept 1-epoch EMA (`--checkpoint ema1_best`), then resumes q007 whatever happened. Training
+  hashes 1732524321 (E028) and ece0601371 (E029); E028's seed 7 writes the step-level diagnostics. New code, verified
+  2026-12-16 (460 tests pass on the CPU, 6 MPS checks skipped; dry run 10 jobs): `runtime.ema_bn_reestimate_rows`
+  re-estimates the weight EMAs' BatchNorm statistics before every readout and EMA checkpoint (I005), and the probes
+  record `gain_off_share`. E028's rules, its test evaluation and E004's amendment for its ledger entries were written
+  before any run. When it finishes, on the CPU: `analysis/i003_final_readout.py --validation --threads 3` (E028's
+  rules 1-3 and I003's status, E029's rules), the rigor review, the readout committed with the user's approval, then
+  E028's registered test evaluation (E028, Test part) and I003's step 6; I005's check of the kept EMA checkpoints.
+- q012-i003-screen (E023-E027, I003 step 3) finished on 2026-12-16: the 34 runs trained alone from 2026-12-15 20:03 to
+  2026-12-16 15:52 CST (MPS check passed before it; no resume), then q007 resumed. Registered readout
+  (`analysis/i003_screen_readout.py`) at 16:25 CST, analyzed the same day (I003 step 4; rigor review: accept with
+  caveats, no claim rejected): E023 rule 1 holds (the existing runs are the controls), rule 2 not met (ranks 4-6 stay
+  set aside); E024 LayerNorm and E025 BatchNorm supported, E026 β2 0.95 inconclusive, E027 LayerNorm with shortcuts at
+  depth 8 supported; the registered choice is BatchNorm (E025). Results in E023-E027 and the I003 report, section 4.
 - q011-i002-final (E022, I002's final model) finished on 2026-12-15: the MPS check passed at 08:19 CST, the five
   runs `i002-final/e436bf34ef-s4` to `-s8` trained one at a time from 08:19 to 14:49 CST (1.27-1.32 active h each),
   and `eval/val@ema1_best.json` was written for each before q007 resumed. Registered validation readout at 14:54 CST
@@ -94,7 +102,9 @@ Reference points below the reproduction (E001, E003, I001):
   resumed at 04:12 CST on 2026-12-15 (epoch 300 at 07:07 CST, about 63 s per epoch); by the user's decision of
   2026-12-15 it was stopped a third time for q011, at epoch 367 at 08:19 CST, and resumed at 14:49 CST (epoch 376 at
   15:00 CST). Seed 2 needs about 9 h more (seed 1 stopped at epoch 903) and seeds 3-5 13.9-14.8 h each alone (E004
-  Setup), so q007 ends about 18:00-21:00 CST on 2026-12-17. From the
+  Setup). It was paused again for q012 from 2026-12-15 about 20:00 CST (seed 2 past epoch 660) to 2026-12-16 15:52 CST.
+  Seed 2 completed at epoch 804 on 2026-12-16 at 18:28 CST (its 200th stop signal; 14.3 active h) and seed 3 started
+  at once: seeds 3-5 are left, 13.9-14.8 h each alone (E004 Setup), about 42-44 h, later if q013 runs first. From the
   first resumption on, training drains an autorelease pool (commit bce94da), which stops the host-memory leak of
   about 370 bytes per step (13 GB of a 16 GB footprint by seed 1's epoch 380; lesson
   `mps-reductions-leak-autoreleased-objects`); training is bit-identical with it and the run ids are unchanged. Do
@@ -129,15 +139,23 @@ Reference points below the reproduction (E001, E003, I001):
   Analysis, with its comparisons and disclosures); objective 2 is not claimed. Troubleshooting lesson
   `modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported). Open: the decline is delayed, not
   removed, and the fix is untested where the decline was largest (5x1024, lr 2e-3).
-- I003-deep-modern-mlp-collapses-to-constant (medium; phase evidence, opened 2026-12-13): unnormalized SiLU MLPs under
-  AdamW die to a constant output after a training-loss spike in the high-learning-rate phase, with a dead hidden
-  layer: 8 of 8 runs with a trigger (8x512 at lr 2e-3, both seeds; 5x512 with dropout 0.1 or 0.2 at lr 4e-3, all 6
-  seeds of E015-E016). A third trigger (2026-12-15): weight decay 4e-2 at lr 4e-3 (E020) sent all 3 seeds to a
-  constant output several times in epochs 5-18, and all 3 recovered. A fourth case (2026-12-15, E022): 1 of the 14
-  runs at decay 2e-2 (E022 seed 7) collapsed once in epochs 40-41 and recovered, with 53% and 66% of its last two
-  hidden layers left dead; the dead units sit behind biases below −10, which the decay does not reach. Candidates: normalization and residual
-  blocks, and weight decay of 1e-2 to 2e-2, which leaves no dead unit in the 5x512 (E013, E014) but not 4e-2.
-  After I002.
+- I003-deep-modern-mlp-collapses-to-constant (medium; mitigated 2026-12-16, fix study at step 5; opened 2026-12-13):
+  unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss spike (8x512 at lr 2e-3; 5x512 at lr
+  4e-3 with dropout, at weight decay 4e-2, and once in 8 runs at 2e-2 over 120 epochs). Issue metric auc_fall_max
+  (minimize). Screen q012 (2026-12-16, 40 epochs, seeds 1-3): LayerNorm (E024) and BatchNorm (E025) before each SiLU
+  left 0 of 6 seeds failing in the dropout and weight-decay-4e-2 beds against 6 of 6 controls; at weight decay 2e-2
+  BatchNorm's final val AUC was +0.00296 (95% CI +0.00135 to +0.00458) above E014's, LayerNorm's +0.00044 (no
+  detectable change); β2 0.95 inconclusive (E026); LayerNorm with shortcuts prevented the depth-8 collapse (E027).
+  Chosen: BatchNorm. Final model E028 registered (I002's final configuration with BatchNorm, 120 epochs). Watch: a
+  late val-AUC decline with BatchNorm, units switched off by a norm gain near 0, and the EMA readout, which needs
+  BatchNorm statistics re-estimated for the averaged weights. Report `reports/I003-deep-modern-mlp-collapses-to-constant/`.
+- I005-batchnorm-ema-readouts-use-live-statistics (medium; open, phase evidence, opened 2026-12-16): the weight-EMA
+  readouts of BatchNorm networks normalize the EMA weights with the live network's running statistics
+  (`src/higgs/ema.py`, `copy_to(..., buffers_from=model)`), so the logged EMA val AUCs and the kept EMA checkpoints
+  are wrong: in E025 the 5-epoch EMA read 0.68858-0.79280 as logged and 0.89259-0.89661 with the statistics
+  recomputed (post hoc). No registered result is affected. Fix: re-estimate the statistics before every EMA readout
+  and saved EMA checkpoint, part of E028's code. Its study follows I003's step 5 and closes with I003's step 6. Report
+  `reports/I005-batchnorm-ema-readouts-use-live-statistics/`.
 - I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
   `leaderboard`, `status` and `writeup` read every metric at the best-val-AUC epoch, ignoring `train.select: final`;
   for I002's runs the two readings differ by up to 0.35 AUC. Workaround: report text takes registered metrics from
@@ -146,13 +164,16 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I003 (fix-issue step 3, experiments, since 2026-12-15): the screen q012 (E023-E027, In flight) waits for the GPU.
-   When it finishes, step 4: `analysis/i003_screen_readout.py`, E023's rule 1 first (are the existing runs the
-   controls?), then E024-E027 by their rules, the rigor review, memory and report sections 4 and 7. If no fix passes,
-   back to step 2 with the next candidates (I003, Candidate fixes). Then a schedule that keeps the EMA's advantage without selecting on validation (a learning-rate floor or a shorter
-   anneal read on the EMA; card arxiv:2411.18704, constant lr after the best epoch, l.1814-1830). Objective 2 needs
-   a five-seed test mean above about 0.8953 (0.893 with p < 0.05) and E004's registered evaluation (q007); width,
-   depth and ensembles (Next up 2) return after I003.
+1. I003 (fix-issue step 5, the final model, since 2026-12-16): q013 (E028, then E029 if the user runs it) once the
+   ml-engineer's code passes its CPU tests and the queue's dry run; the user decides when it runs against q007. Then
+   step 6: E028's registered validation readout (`analysis/i003_final_readout.py --validation`), the rigor review, the
+   readout committed with the user's approval, the registered test evaluation, memory and the report's sections 5, 6
+   and the Summary, with the reference check. E029 is read against E028 on validation; a test evaluation of it is
+   registered only if it is supported. Objective 2 needs a five-seed test mean above about 0.8953 (0.893 with p < 0.05)
+   and E004's registered evaluation (q007). After I003: a schedule that keeps the EMA's advantage without selecting on
+   validation (card arxiv:2411.18704, l.1814-1830), and width, depth and ensembles (Next up 2).
+   I005 (opened 2026-12-16) runs beside it without training runs of its own: steps 1 and 2 from the evidence and
+   cards in hand while q013 runs, then a post hoc check of E028's kept EMA checkpoints.
 2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
    full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
    subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
@@ -414,3 +435,19 @@ Reference points below the reproduction (E001, E003, I001):
   screened next) was revised before any run to the resolution of single steps, after a smoke run showed the first
   version could not be met. The user paused q007 (E004) for q012, which resumes q007 when it finishes: I003's results
   come first, E004's about 19 h later than planned.
+- 2026-12-16: I003 step 4. q012 finished; by the registered readout E023's replays equal their originals (rule 1),
+  so the existing runs are the controls, and no replayed collapse had an update-RMS spike 1-8 steps before its onset
+  (rule 2), so update clipping, a larger ε and gradient clipping stay set aside (untested, not refuted: the RMS spikes
+  on the step of the loss spike). LayerNorm (E024) and BatchNorm (E025) supported, β2 0.95 (E026) inconclusive,
+  LayerNorm with shortcuts at depth 8 (E027) supported; the registered tie-break chose BatchNorm (bed-D val AUC 0.88671
+  against 0.88418). Rigor review: accept with caveats (40 epochs only; bed D measures cost, not prevention; the
+  mechanism is not measured; E022 s7's rule-2 onset is not its collapse, which does not change the verdict). I003 set
+  to mitigated. Found in the analysis: the EMA readouts of BatchNorm networks use the live network's statistics and are
+  wrong (5-epoch EMA 0.689-0.793 logged, 0.893-0.897 recomputed); under weight decay many normalized units are
+  switched off by a gain near 0; BatchNorm's val AUC declines late in the anneal (bed D from epoch 30).
+- 2026-12-16: I003 step 5 registered before any run. E028: I002's final configuration with BatchNorm, seeds 4-8 (paired
+  with E022), 120 epochs, the 1-epoch EMA with BatchNorm statistics re-estimated kept at its best val AUC; rule 1 no
+  seed fails (I003's definition), rule 2 the kept checkpoint's mean val AUC at least 0.88959 (E022's mean minus one
+  seed SD), rule 3 the checkpoint (E022's rule 4); one pre-registered test evaluation. Weight decay stays 2e-2 to
+  isolate the fix; E029 tests 4e-2 with BatchNorm against E028 on validation, after the screen's unregistered
+  observation of +0.0050 at 40 epochs.

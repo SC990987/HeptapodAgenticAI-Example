@@ -50,10 +50,13 @@ loss), not tabular data.
   the start of training with high weight decay, they decrease rapidly by the end of training, eventually beating the
   run with low weight decay. [...] suggests that we should only look at the performance at the end of training."
   *Shown* (Fig. `fig:weight-decay-trajectories`).
-- **Decay delays the overfitting point and lowers it** (Appendix, downstream tasks, l.826): "adding heavy
-  regularization with weight decay (with a fixed learning rate of 3e-3) shifts the overfitting point based on
-  validation loss to the right and down." *Shown* (Fig. `fig:wd-overfit-benchmark`). Overfitting is postponed and
-  smaller, not shown to vanish.
+- **Decay delays the overfitting point and lowers it** (App. F.2 "Hyperparameter tuning", under F, downstream task
+  details, l.826): "adding heavy regularization with weight decay (with a fixed learning rate of 3e-3) shifts the
+  overfitting point based on validation loss to the right and down." *Shown* (Fig. `fig:wd-overfit-benchmark`, left).
+  Overfitting is postponed and smaller, not shown to vanish. The epoch axis is the length of separate runs, each
+  annealed to zero before its loss is reported (Sec. 2.1, l.396; App. A, l.627), not the epoch within one run: the
+  best run length is 16 epochs at decay 1.6 against 8 at decay 0.1, and decay 1.6 ends lower at every length from 1
+  to 128 epochs (read off the figure; reference check of the I003 report, 2026-12-16).
 - **Ensembles beat the regularized single model** (Sec. "Scaling member count instead of parameter count", l.444):
   ensemble asymptote 3.34 against 3.43 for the regularized recipe; members do best with "the same learning rate,
   half weight decay, and double epoch count relative to the optimal single model hyperparameters" (Appendix
@@ -107,9 +110,11 @@ added to `benchmarks/`. Asymptotes at 200M tokens: regularized recipe 3.43 (l.41
   final model worse at the default decay, and a decay much larger than the default fixes both in their setting
   (l.408, l.712). Arms: wd 1e-3 and 1e-2 at lr 4e-3 (sizes from card arxiv:2405.13698, Ideas to test), config only,
   0.3 h per seed. Read them at the final weights only: high-decay runs lag early and overtake late (l.714), so a
-  per-epoch peak comparison would favour the control. Because decay "shifts the overfitting point to the right and
-  down" (l.826), a 40-epoch pass does not show that the decline is removed rather than delayed; the issue's
-  condition (fixed-weight gap, or a 120-epoch arm of the best decay, about 0.9 h per seed) applies.
+  per-epoch peak comparison would favour the control. Decay "shifts the overfitting point to the right and down"
+  (l.826), where the overfitting point is the run length beyond which a longer run, annealed to zero, ends at a
+  higher validation loss (separate runs, l.396, l.627), not a point within one run (corrected 2026-12-16; Claims).
+  So a 40-epoch pass does not show how the best decay fares over 120 epochs; the issue's condition (fixed-weight
+  gap, or a 120-epoch arm of the best decay, about 0.9 h per seed) applies.
 - **Re-test width and length after the decay is tuned:** "Without optimally tuning weight decay, one may draw the
   incorrect conclusion that larger models are worse" (l.712). E010's verdict on 5x1024 holds for wd 1e-4 only.
 - **Ensembles:** if seed ensembles become the final model, members may want about half the single-model decay and

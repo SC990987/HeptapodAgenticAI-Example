@@ -6,9 +6,9 @@ title: Residual MLP with normalization instead of a plain MLP on HIGGS-like tabu
 tags: [tabular, resnet, normalization, architecture, higgs-subsets]
 sources: ['arxiv:2106.11959', 'arxiv:2203.05556', 'arxiv:2410.24210', 'arxiv:2407.04491',
   'arxiv:2106.11189', 'arxiv:1410.3469', 'arxiv:1402.4735']
-status: untested
-evidence: []
-updated: '2026-12-13'
+status: testing
+evidence: [E027-layernorm-with-residual-connections-at-d, I003-deep-modern-mlp-collapses-to-constant]
+updated: '2026-12-16'
 ---
 
 ## What it is
@@ -62,5 +62,17 @@ What the comparisons show:
   width d; compare at equal parameter count or equal wall-clock against the plain MLP.
 
 ## Our results
-None yet. The modern screen E006-E010 uses plain MLPs ("no residual connections, no normalization",
-configs/modern/mlp_adamw_8x512.yaml header).
+The modern screen E006-E010 used plain MLPs ("no residual connections, no normalization",
+configs/modern/mlp_adamw_8x512.yaml header). One test so far, as a fix for I003's collapse rather than for accuracy:
+- E027 (2026-12-16; runs `i003-8x512-ln-res/a21b1de519-s1` to `-s3`): 8x512 SiLU MLP, AdamW lr 2e-3, weight decay
+  1e-4, batch 1024, cosine over 40 epochs, HIGGS paper protocol, validation only, with `model.norm: layer` and
+  `model.residual: true` (the one-linear block above, shortcuts around hidden layers 2-8). 0 of 3 seeds collapse or
+  lose 0.05 val AUC between two epochs (auc_fall_max 0.0012, 0.0014, 0.0015), where the plain 8x512 network collapsed
+  to a constant output in 3 of 3 seeds (E008 s1-2, E023's seed 3; auc_fall_max 0.3109-0.3602); Fisher one-sided
+  p = 0.05. LayerNorm and the shortcuts changed together, so the result cannot be attributed to either. Final val AUC
+  mean 0.86192, below the plain 5x512 network at the same learning rate and decay (E006: 0.86403, 0.86494); the
+  peak was 0.873-0.876 at epochs 13-15, and at weight decay 1e-4 both networks decline late in the anneal (I002).
+  Numbers from `analysis/i003_screen_readout.py` and the I003 rigor review of 2026-12-16.
+- Status `testing`: a residual network with normalization trains at depth 8 where the plain one collapses, but whether
+  it beats a plain MLP in val AUC at equal depth, decay and learning rate is untested; the depth question returns
+  after I003 (agenda, Next up).

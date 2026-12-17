@@ -1,0 +1,18 @@
+# E028 (I003 final model, queue q013): I002's final configuration (i002_final.yaml, E022: a 5x512 SiLU MLP, AdamW lr
+# 4e-3, weight decay 2e-2 on the weight matrices, batch 1024, cosine over 120 epochs, weight EMAs of 1 and 5 epochs read
+# on validation at every epoch and kept at their best val AUC) with BatchNorm between each hidden layer's linear map and
+# its SiLU (model.norm: batch; E025's fix, higgs.model.Block: Linear -> norm -> activation). The weight EMAs are read
+# with BatchNorm statistics re-estimated for the averaged weights (runtime.ema_bn_reestimate_rows; higgs.ema): before
+# every EMA readout and before every EMA checkpoint is written (ema1_best.pt, ema5_best.pt, ema1.pt, ema5.pt), each
+# BatchNorm layer's running mean and variance are reset and re-estimated as the cumulative average over a fixed set of
+# 262,144 training rows (numpy default_rng(20261216), the same rows for every seed) in batches of 1,024, only the
+# BatchNorm layers in training mode. Training is bit-identical with it on or off (tests/test_ema_bn.py; on MPS
+# tests/test_ema_bn_mps.py). model.norm enters the run id, so the runs get a new training hash; the runtime key does
+# not. Nothing else changed (tests/test_configs.py).
+extends: i002_final.yaml
+experiment:
+  name: i003-final
+model:
+  norm: batch
+runtime:
+  ema_bn_reestimate_rows: 262144   # re-estimate the EMAs' BatchNorm statistics on 262,144 training rows (256 batches)

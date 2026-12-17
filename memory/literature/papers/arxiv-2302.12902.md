@@ -98,6 +98,10 @@ itself. Not on this project's task; no benchmarks file.
 3. The paper's cause (non-stationary targets) does not hold for I003's fixed binary labels; in its own supervised
    check, dormant neurons decrease with fixed targets. I003's units die in bursts tied to a loss spike, so recycling
    treats the consequence.
+- Source index (2026-12-16, reference check of the I003 report): `labmind lit sections`, `read` and `tables` for this
+  paper read `example_paper.tex`, the ICML template shipped with the source, not the paper. The paper is `main.tex` and
+  its section files (`1.introduction.tex` to `8.appendix.tex`) in `literature_src/2302.12902v2/source/`, the files
+  this card cites; check claims there.
 
 ## Ideas to test
 

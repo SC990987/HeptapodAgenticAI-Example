@@ -1,11 +1,11 @@
 # Unnormalized SiLU MLPs trained by AdamW collapse to a constant output
 
 <!-- labmind:begin facts -->
-This report documents issue [I003-deep-modern-mlp-collapses-to-constant](../../memory/issues/I003-deep-modern-mlp-collapses-to-constant.md), which has status investigating and severity medium. The study is at step 3 of 6 of the fix workflow (fix experiments). Steps 1 and 2 are done (problem and evidence; fixes from the literature), and steps 4 to 6 remain (best fix and memory update; final model; final report).
+This report documents issue [I003-deep-modern-mlp-collapses-to-constant](../../memory/issues/I003-deep-modern-mlp-collapses-to-constant.md), which has status mitigated and severity medium. The study is at step 5 of 6 of the fix workflow (final model). Steps 1 to 4 are done (problem and evidence; fixes from the literature; fix experiments; best fix and memory update), and step 6 remains (final report).
 
-The problem is measured by `val_auc_fall_max` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) (screening, queued), [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) (screening, queued), [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) (screening, queued), [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) (screening, queued), and [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) (screening, queued).
+The problem is measured by `val_auc_fall_max` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) (screening, completed), [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) (screening, completed), [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) (screening, completed), [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) (screening, completed), [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) (screening, completed), [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) (final, queued), [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) (confirmation, queued), and [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (final, completed). The runs in this report have been evaluated on the test set 5 times.
 
-The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I003-deep-modern-mlp-collapses-to-constant` (labmind 0.2.0, 2026-12-15); the rest of the text is kept when they are refreshed.
+The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I003-deep-modern-mlp-collapses-to-constant` (labmind 0.2.0, 2026-12-16); the rest of the text is kept when they are refreshed.
 <!-- labmind:end facts -->
 
 ## Summary
@@ -23,7 +23,7 @@ The problem shows in these runs, listed in the issue's `evidence` field:
 | `modern-mlp-adamw-8x512/313046bbf4-s2` | completed | 2 | 0.8621 | 6 | not logged |
 | `i002-final/e436bf34ef-s7` | completed | 7 | 0.8874 | 119 | not logged |
 
-The issue also cites [E008](../../memory/experiments/E008-depth-8-hidden-layers-of-512-against-5-m.md), [E015](../../memory/experiments/E015-dropout-0-1-on-every-hidden-layer-of-the.md), [E016](../../memory/experiments/E016-dropout-0-2-on-every-hidden-layer-of-the.md), `script:analysis/i002_screen_diagnosis.py`, [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md), `script:analysis/i002_confirm_diagnosis.py`, [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md), `script:analysis/i002_final_diagnosis.py`, and `script:analysis/i003_evidence.py` as evidence.
+The issue also cites [E008](../../memory/experiments/E008-depth-8-hidden-layers-of-512-against-5-m.md), [E015](../../memory/experiments/E015-dropout-0-1-on-every-hidden-layer-of-the.md), [E016](../../memory/experiments/E016-dropout-0-2-on-every-hidden-layer-of-the.md), `script:analysis/i002_screen_diagnosis.py`, [E020](../../memory/experiments/E020-weight-decay-4e-2-against-2e-2-for-the-l.md), `script:analysis/i002_confirm_diagnosis.py`, [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md), `script:analysis/i002_final_diagnosis.py`, `script:analysis/i003_evidence.py`, [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md), [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md), [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md), [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md), [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md), `script:analysis/i003_screen_readout.py`, `script:analysis/i003_screen_diagnosis.py`, and `script:analysis/i003_screen_figures.py` as evidence.
 <!-- labmind:end evidence -->
 
 MLPs of SiLU units without normalization or residual connections, trained by AdamW with batch 1024 and a cosine
@@ -191,11 +191,14 @@ the time of one network [@Gorishniy2024TabMAT].
 <!-- labmind:begin experiments -->
 | Experiment | Title | Stage | Status | Result | Runs | Queue | Hypothesis |
 | :-- | :-- | :-- | :-- | :-- | --: | :-- | :-- |
-| [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) | I003 screen controls: three collapses replayed with step-le… | screening | queued | pending | 0 runs | `queue/q012-i003-screen.yaml` | Training is deterministic on this machine: replays of three collapses (E015 s2, E020 s3, E022 s7) under the current code, with step-level diagnostics on, reproduce every training record and validation evaluation of the… |
-| [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) | LayerNorm before the activation against the collapse to a c… | screening | queued | pending | 0 runs | `queue/q012-i003-screen.yaml` | LayerNorm between each hidden layer's linear map and its SiLU (model.norm: layer) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 c… |
-| [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) | BatchNorm before the activation against the collapse to a c… | screening | queued | pending | 0 runs | `queue/q012-i003-screen.yaml` | BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 c… |
-| [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) | Adam beta2 0.95 instead of 0.999 against the collapse to a… | screening | queued | pending | 0 runs | `queue/q012-i003-screen.yaml` | AdamW with beta2 0.95 instead of 0.999 (optim.betas: [0.9, 0.95]) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 collapsed) or wit… |
-| [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) | LayerNorm with residual connections at depth 8 against the… | screening | queued | pending | 0 runs | `queue/q012-i003-screen.yaml` | At depth 8 (8x512, lr 2e-3, weight decay 1e-4; bed B), LayerNorm before each SiLU with identity shortcuts around hidden layers 2-8 (model.norm: layer, model.residual: true) prevents the collapse: none of 3 seeds collaps… |
+| [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) | I003 screen controls: three collapses replayed with step-le… | screening | completed | supported | 4 runs | `queue/q012-i003-screen.yaml` | Training is deterministic on this machine: replays of three collapses (E015 s2, E020 s3, E022 s7) under the current code, with step-level diagnostics on, reproduce every training record and validation evaluation of the… |
+| [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) | LayerNorm before the activation against the collapse to a c… | screening | completed | supported | 9 runs | `queue/q012-i003-screen.yaml` | LayerNorm between each hidden layer's linear map and its SiLU (model.norm: layer) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 c… |
+| [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) | BatchNorm before the activation against the collapse to a c… | screening | completed | supported | 9 runs | `queue/q012-i003-screen.yaml` | BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 c… |
+| [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) | Adam beta2 0.95 instead of 0.999 against the collapse to a… | screening | completed | inconclusive | 9 runs | `queue/q012-i003-screen.yaml` | AdamW with beta2 0.95 instead of 0.999 (optim.betas: [0.9, 0.95]) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 collapsed) or wit… |
+| [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) | LayerNorm with residual connections at depth 8 against the… | screening | completed | supported | 3 runs | `queue/q012-i003-screen.yaml` | At depth 8 (8x512, lr 2e-3, weight decay 1e-4; bed B), LayerNorm before each SiLU with identity shortcuts around hidden layers 2-8 (model.norm: layer, model.residual: true) prevents the collapse: none of 3 seeds collaps… |
+| [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchN… | final | queued | pending | 0 runs | `queue/q013-i003-final.yaml` | I002's final configuration (E022: 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 120 epochs) with BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch, E025) trains… |
+| [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) | BatchNorm at weight decay 4e-2 instead of 2e-2 in I003's fi… | confirmation | queued | pending | 0 runs | `queue/q013-i003-final.yaml` | With BatchNorm before each SiLU, AdamW weight decay 4e-2 instead of 2e-2 in I003's final configuration (E028: 5x512, lr 4e-3, batch 1024, cosine over 120 epochs, seeds 4-8) raises the validation AUC of the checkpoint E0… |
+| [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (baseline) | Final model of I002: weight decay 2e-2 at 120 epochs, five… | final | completed | supported | 5 runs | `queue/q011-i002-final.yaml` | Weight decay 2e-2 trained for 120 epochs (E019's configuration), retrained with five fresh seeds, keeps its I002 gain: the five-seed mean final-weights val BCE lies more than two of the control's seed SDs below E011's (… |
 
 Each decision rule is written in the experiment record (linked above), before the runs.
 <!-- labmind:end experiments -->
@@ -268,35 +271,397 @@ queue does not start if it fails.
 
 ## 4. Results
 <!-- labmind:begin results -->
+The results are grouped by stage (screening, confirmation, and final model). Each part compares that stage's configurations with its baseline.
+
 ### Screening
 
-No runs yet: E023 (queued), E024 (queued), E025 (queued), E026 (queued), and E027 (queued).
+The baseline is E023a (I003 screen controls: three collapses replayed with step-level diagnostics, and…). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps; `val_auc_fall_max` is read at that same checkpoint. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_auc_fall_max | Δ vs. baseline | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
+| E023a (baseline) | I003 screen controls: three collapses replayed… | 1 completed | 0.8729 | – | 0.3709 | – | 40 | 33m10s |
+| E023b | I003 screen controls: three collapses replayed… | 1 completed | 0.8439 | -0.0290 (one seed, no test) | -0.0158 | -0.3867 (one seed, no test) | 40 | 30m36s |
+| E023c | I003 screen controls: three collapses replayed… | 1 completed | 0.8602 | -0.0127 (one seed, no test) | -0.0042 | -0.3751 (one seed, no test) | 40 | 58m29s |
+| E023d | I003 screen controls: three collapses replayed… | 1 completed | 0.8874 | +0.0145 (one seed, no test) | 0.2710 | -0.0999 (one seed, no test) | 120 | 1h35m |
+| E024a | LayerNorm before the activation against the col… | 3 completed | 0.8789 ± 0.0006 | +0.0060 (one seed, no test) | 0.0001 ± 0.0001 | -0.3708 (one seed, no test) | 40 | 36m37s |
+| E024b | LayerNorm before the activation against the col… | 3 completed | 0.8816 ± 0.0021 | +0.0088 (one seed, no test) | 0.0038 ± 0.0023 | -0.3671 (one seed, no test) | 40 | 31m30s |
+| E024c | LayerNorm before the activation against the col… | 3 completed | 0.8842 ± 0.0005 | +0.0113 (one seed, no test) | 0.0033 ± 0.0007 | -0.3676 (one seed, no test) | 40 | 30m33s |
+| E025a | BatchNorm before the activation against the col… | 3 completed | 0.8812 ± 0.0002 | +0.0083 (one seed, no test) | 3.00e-05 ± 6.8e-06 | -0.3709 (one seed, no test) | 40 | 36m30s |
+| E025b | BatchNorm before the activation against the col… | 3 completed | 0.8934 ± 0.0002 | +0.0206 (one seed, no test) | 0.0002 ± 0.0002 | -0.3707 (one seed, no test) | 40 | 29m57s |
+| E025c | BatchNorm before the activation against the col… | 3 completed | 0.8913 ± 0.0002 | +0.0184 (one seed, no test) | 0.0002 ± 0.0001 | -0.3707 (one seed, no test) | 40 | 29m10s |
+| E026a | Adam beta2 0.95 instead of 0.999 against the co… | 3 completed | 0.8375 ± 0.0019 | -0.0354 (one seed, no test) | -0.0061 ± 0.0028 | -0.3770 (one seed, no test) | 40 | 25m23s |
+| E026b | Adam beta2 0.95 instead of 0.999 against the co… | 3 completed | 0.8801 ± 0.0016 | +0.0072 (one seed, no test) | 0.0037 ± 0.0008 | -0.3672 (one seed, no test) | 40 | 24m26s |
+| E026c | Adam beta2 0.95 instead of 0.999 against the co… | 3 completed | 0.8834 ± 0.0017 | +0.0105 (one seed, no test) | 0.0026 ± 0.0003 | -0.3683 (one seed, no test) | 40 | 23m54s |
+| E027 | LayerNorm with residual connections at depth 8… | 3 completed | 0.8752 ± 0.0014 | +0.0023 (one seed, no test) | 0.0003 ± 0.0003 | -0.3706 (one seed, no test) | 40 | 55m22s |
+
+The configurations differ in these config keys:
+
+| Configuration | `model.widths` | `model.norm` | `model.dropout` | `model.residual` | `optim.lr` | `optim.weight_decay` | `optim.betas` | `train.max_epochs` | `train.early_stopping.min_epochs` | `train.ema_windows_epochs` |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| E023a | `[512, 512, 512, 512, 512]` | `none` | `0` | `False` | `0.004` | `0.04` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E023b | `[512, 512, 512, 512, 512]` | `none` | `0.1` | `False` | `0.004` | `0.0001` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E023c | `[512, 512, 512, 512, 512, 512, 512,…` | `none` | `0` | `False` | `0.002` | `0.0001` | `[0.9, 0.999]` | `40` | `40` | `None` |
+| E023d | `[512, 512, 512, 512, 512]` | `none` | `0` | `False` | `0.004` | `0.02` | `[0.9, 0.999]` | `120` | `120` | `[1, 5]` |
+| E024a | `[512, 512, 512, 512, 512]` | `layer` | `0.1` | `False` | `0.004` | `0.0001` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E024b | `[512, 512, 512, 512, 512]` | `layer` | `0` | `False` | `0.004` | `0.04` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E024c | `[512, 512, 512, 512, 512]` | `layer` | `0` | `False` | `0.004` | `0.02` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E025a | `[512, 512, 512, 512, 512]` | `batch` | `0.1` | `False` | `0.004` | `0.0001` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E025b | `[512, 512, 512, 512, 512]` | `batch` | `0` | `False` | `0.004` | `0.04` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E025c | `[512, 512, 512, 512, 512]` | `batch` | `0` | `False` | `0.004` | `0.02` | `[0.9, 0.999]` | `40` | `40` | `[1, 5]` |
+| E026a | `[512, 512, 512, 512, 512]` | `none` | `0.1` | `False` | `0.004` | `0.0001` | `[0.9, 0.95]` | `40` | `40` | `[1, 5]` |
+| E026b | `[512, 512, 512, 512, 512]` | `none` | `0` | `False` | `0.004` | `0.04` | `[0.9, 0.95]` | `40` | `40` | `[1, 5]` |
+| E026c | `[512, 512, 512, 512, 512]` | `none` | `0` | `False` | `0.004` | `0.02` | `[0.9, 0.95]` | `40` | `40` | `[1, 5]` |
+| E027 | `[512, 512, 512, 512, 512, 512, 512,…` | `layer` | `0` | `True` | `0.002` | `0.0001` | `[0.9, 0.999]` | `40` | `40` | `None` |
+
+![Screening: val_auc by epoch](figures/screening-auc-curves.png)
+
+Screening: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist); 5 more configuration(s) left out to keep the chart readable: E025c BatchNorm before the activati…, E026a Adam beta2 0.95 instead of 0.…, E026b Adam beta2 0.95 instead of 0.…, E026c Adam beta2 0.95 instead of 0.…, E027 LayerNorm with residual conne…. [PDF](figures/screening-auc-curves.pdf)
+
+![Screening: val_auc_fall_max by epoch](figures/screening-auc_fall_max-curves.png)
+
+Screening: `val_auc_fall_max` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist); 5 more configuration(s) left out to keep the chart readable: E025c BatchNorm before the activati…, E026a Adam beta2 0.95 instead of 0.…, E026b Adam beta2 0.95 instead of 0.…, E026c Adam beta2 0.95 instead of 0.…, E027 LayerNorm with residual conne…. [PDF](figures/screening-auc_fall_max-curves.pdf)
+
+![Screening: comparison of configurations](figures/screening-comparison.png)
+
+Screening: `val_auc` and `val_auc_fall_max` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/screening-comparison.pdf)
+
+The table is also available as [CSV](tables/screening.csv), [Markdown](tables/screening.md) and [LaTeX](tables/screening.tex).
+
+### Confirmation
+
+No runs yet: E029 (queued).
+
+### Final model
+
+E022 (Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seeds, pre-reg…; 5 completed) reaches a best `val_auc` of 0.8882 ± 0.0008 over 5 seeds, with `val_auc_fall_max` – at the same checkpoint. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+
+![Final model: val_auc by epoch](figures/final-auc-curves.png)
+
+Final model: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/final-auc-curves.pdf)
+
+These numbers are also available as [CSV](tables/final.csv), [Markdown](tables/final.md) and [LaTeX](tables/final.tex).
 <!-- labmind:end results -->
 
-<!-- What the numbers show, rule by rule, and the rigor review's verdict with its caveats. Delete this comment
-when done. -->
+### Registered readouts
+
+The table and curves generated above read each run at the epoch of its best val AUC, the reporting tool's default
+(I004), and compare every configuration with one replay. For a run that collapses after an early peak that reading
+comes before the collapse, and the auc_fall_max read there is a running maximum of falls that had not yet happened
+(negative where the val AUC had only risen). The rules of this screen read each run's whole history and its final
+weights instead, through `analysis/i003_screen_readout.py`, which was written and tested on fake runs before the screen
+ran; independent code (`analysis/i003_screen_diagnosis.py`, section 0) and the rigor review reproduced its deciding
+numbers. Every number below comes from these two scripts, the run files they read, or the records E023-E027.
+Until I003's final model E028 has runs (section 5), the generated Final model part above shows only its baseline,
+E022, I002's final model, read at each run's best epoch; it is not a result of this study.
+
+The controls stand (E023, rule 1). The three replays reproduce their originals exactly: all 160 training records and
+40 validation evaluations of E015's seed 2 and of E020's seed 3, all 480 records and 120 evaluations of E022's seed 7,
+and every EMA readout the originals logged (40, 104 and 480 values). The other nine control runs were not replayed.
+Their validity rests on the code path: E014 ran on the same commit as E015, E020's other seeds on the commit of its
+replayed seed, and E008 on a commit whose run of the lr-4e-3 recipe (E007) equals that of E015's commit (E011) bit for
+bit.
+
+| Bed | Control: seeds failed; auc_fall_max | LayerNorm (E024) | BatchNorm (E025) | β2 0.95 (E026) |
+| :-- | :-- | :-- | :-- | :-- |
+| A: dropout 0.1, weight decay 1e-4 | E015: 3 of 3; 0.3121-0.3433 | 0 of 3; 0.00002-0.00017 | 0 of 3; 0.00003-0.00006 | 3 of 3; 0.2547-0.3027 |
+| C: weight decay 4e-2 | E020: 3 of 3; 0.0215-0.3709 | 0 of 3; 0.0012-0.0057 | 0 of 3; 0.00047-0.00068 | 0 of 3; 0.0030-0.0046 |
+| D: weight decay 2e-2 | E014: 0 of 3; 0.0013-0.0031 | 0 of 3; 0.0025-0.0038 | 0 of 3; 0.00076-0.00106 | 0 of 3; 0.0023-0.0029 |
+| D: final val AUC, mean ± SD | 0.88374 ± 0.00038 (bar 0.88336) | 0.88418 ± 0.00051 | 0.88671 ± 0.00035 | 0.88340 ± 0.00169 |
+| D: paired difference with E014 (95% CI) | | +0.00044 (−0.00059 to +0.00146) | +0.00296 (+0.00135 to +0.00458) | −0.00034 (−0.00469 to +0.00400) |
+| Verdict | | supported | supported | inconclusive |
+
+Both normalizations pass every bed. With LayerNorm or BatchNorm before each SiLU, none of the 6 seeds of beds A and C
+fails, where all 6 control seeds did (Fisher's exact test, one-sided p = 0.0011 for each arm; 0.05 within one bed). In
+every BatchNorm seed of these beds the val AUC stays above 0.854 and the running training BCE at or below 0.4896 after
+epoch 1. On bed D, LayerNorm's final weights show no detectable change against E014's on the same seeds, and
+BatchNorm's are higher (paired t p = 0.016); both clear the bar of 0.88336. The rule chooses between the two by their
+mean auc_fall_max over the 6 collapse-bed seeds, 0.00194 for LayerNorm and 0.00029 for BatchNorm. The difference,
+0.00165, lies below the tie margin of 0.005, so the higher bed-D val AUC decides, and BatchNorm is the screen's fix.
+BatchNorm's final weights are also above LayerNorm's in each bed (paired, +0.00228 on A, +0.01006 on C and +0.00253 on
+D; p = 0.011-0.014).
+
+![Live val AUC per epoch on the four test beds](figures/i003-screen-curves.png)
+
+Live val AUC after each of the 40 epochs on the four test beds (columns), every seed of the control (grey) and of each
+arm (colours). Top row: the full range, with the collapse threshold 0.6 dotted; bottom row: 0.84-0.90. The controls
+are E015 (bed A), E020 (C), E014 (D), and E008's seeds 1-2 with E023's seed 3 (B); bed B also shows the 5-layer
+network at the same learning rate (E006, dashed). Made by `analysis/i003_screen_figures.py`.
+[PDF](figures/i003-screen-curves.pdf)
+
+β2 0.95 (E026) splits by trigger. With dropout all three seeds collapse, earlier than their controls in every seed
+pair: the val AUC is below 0.6 from epoch 4 against epochs 7, 5 and 7, and the running training BCE first reaches 0.68
+at steps 33,295, 35,295 and 33,295 against 62,590, 47,060 and 62,590. At weight decay 4e-2 no seed fails, where all
+three controls did. By the rule the arm is inconclusive: refuted with dropout, supported with weight decay 4e-2. Its
+bed-D mean clears the bar by 0.00004 with a seed standard deviation of 0.00169, which says nothing about its cost.
+No optimizer arm is supported, so BatchNorm alone goes into the final model (section 5).
+
+At depth 8 (bed B), LayerNorm with shortcuts (E027) leaves 0 of 3 seeds failing (auc_fall_max 0.00124-0.00151) where
+all three control seeds collapsed (0.3109-0.3602), the third of them in E023 (val AUC 0.5 from epoch 5); one-sided p =
+0.05, the smallest p that 3 seeds against 3 can give. The arm changes the norm and the shortcuts together, so the
+result belongs to neither alone, and it shows no collapse rather than a usable deeper network: the final val AUC,
+0.86104-0.86243, lies below that of the 5-layer network at the same learning rate (E006: 0.86403, 0.86494), after a
+peak of 0.87365-0.87649 at epochs 13-15.
+
+![auc_fall_max per seed, by bed and arm](figures/i003-screen-auc-fall.png)
+
+auc_fall_max (log scale) of every seed of each control and arm, by bed; filled markers fail (a collapse, or a fall of
+0.05 or more), open markers pass; the dotted line marks 0.05. Made by `analysis/i003_screen_figures.py`.
+[PDF](figures/i003-screen-auc-fall.pdf)
+
+Rule 2 of E023 keeps update clipping, a larger ε and gradient-norm clipping (section 2, ranks 4-6) set aside. All three
+replayed collapses count, with chance rates p = 0.0817, 0.0303 and 0.0385, and none has a precursor: no weight matrix
+reaches an update RMS of 2.3 in the 8 steps before the onset. The verdict is narrower than evidence against those
+fixes. In every replay the update RMS spikes on the step of the loss spike itself, which the rule excludes because the
+spike may follow from the loss: 15.20 in the output layer and 10.22 in the first hidden layer of E015's seed 2,
+15.17-28.33 in all six weight matrices of E020's seed 3, and 6.23-22.40 at each collapse batch of E022's seed 7.
+Capping those updates could still change the outcome; the replays show only that no update spike announced the loss.
+
+Two onsets found by the rule are not those of the collapses. In E022's seed 7, the first group in the 20,000-step
+look-back is lifted by a single batch at step 380,233 (batch BCE 0.7607), and epoch 39 afterwards was the run's best so
+far (val AUC 0.86750). The collapse itself is six batches in the unlogged end of epoch 40, steps 390,054-390,407, with
+batch BCE from 0.5887 to 416.6. Anchored there, the onset step is 390,201 (p = 0.0384) with no precursor, and no
+collapse batch has an update RMS of 2.3 or more in the 8 steps before it (the largest is 2.25). In E015's seed 2, later
+onsets inside its 18,188-step drift give at most one counted precursor. No choice of onset reaches the 2 collapses with
+a precursor that the rule requires. The depth-8 seed 3, reported but not counted, is the one collapse in which update
+spikes precede the loss, as [@Wortsman2023StableAL] found for the input layer of their vision transformers; here it is
+the output layer. Its rule-2 onset also precedes its collapse, but before the collapse proper, at step 40,580, the
+output layer's update RMS reached 2.3 at 19 of the 30 preceding steps (up to 18.60) while every batch loss stayed
+within its bar.
+
+![Batch loss and update RMS at single steps around each collapse](figures/i003-screen-steps.png)
+
+Batch BCE (top) and update RMS (bottom; orange the largest over the weight matrices, blue the first hidden layer), both
+on log scales, at single steps around the onset (dotted vertical line) of each replayed collapse, with the 8 steps
+before it shaded. The dashed line is the onset bar (mean + 3.2 SD of the 10,000 batch losses before the step), the
+dotted horizontal line the spike bound 2.3. Panels 1-3: the onsets rule 2 found; panel 4: E022's seed 7 at its jump in
+the unlogged end of epoch 40, marked at the first collapse batch (step 390,054); panel 5: the depth-8 seed 3 at its
+collapse proper (step 40,580). Made by `analysis/i003_screen_figures.py`. [PDF](figures/i003-screen-steps.pdf)
+
+The step-level records also show the order of events, descriptively. The layers die after the loss spikes: 99.4% of
+hidden layer 5 of E020's seed 3 is dead at the probe 133 steps after its onset batch, and no replay ever had half of
+hidden layer 1 dead. In E022's seed 7, 13 of the 20 batches whose loss lay more than 10 standard deviations above its
+bar contain one of the epoch's most extreme input rows (binomial p = 3.9e-9 against the expected 10%), against 0 of 7
+in each of the other two replays; a trigger in the data for that run is a hypothesis this screen does not test. In
+the normalized arms no unit is dead by this issue's criterion, but weight decay switches units off in another way:
+their norm gain goes to near 0 (absolute value below 1e-3). With BatchNorm this holds for 57-58% of hidden layer 1 and
+63-77% of layer 5 at weight decay 4e-2, and 47-49% and 42-49% at 2e-2 (LayerNorm: 20-45% and 71-84%). In layers 1-4 such
+BatchNorm units sit at SiLU's minimum and pass on a constant, which the next BatchNorm removes, so their weights receive
+no gradient. Whether this costs accuracy was not measured.
+
+Two properties of the BatchNorm arm bear on the final model. Its val AUC declines late in the anneal: on bed D it peaks
+at epoch 30 (mean 0.89128) and loses 0.0042-0.0048 by epoch 40 while the val BCE rises, and at the final weights the
+val BCE lies +0.0798 to +0.0857 above the training BCE measured at the same weights, 3.1-3.4 times E014's gap; on bed C
+it loses 0.0017-0.0019 after epochs 35-36. auc_fall_max, a one-epoch measure, registers neither decline, and LayerNorm
+shows none (best epochs 38-40). Its logged EMA readouts are also wrong, because the code evaluates the averaged
+weights with the running statistics of the live network: at the end of bed C the 5-epoch EMA reads val AUC
+0.68858-0.70287, and 0.89630-0.89661 once the statistics are recomputed for the averaged weights (post hoc). The final
+model re-estimates them at every readout (section 5).
+
+One observation was not registered. At weight decay 4e-2 BatchNorm's final weights reach val AUC 0.89197, 0.89163 and
+0.89144, the highest of any 40-epoch run of the modern recipe so far and above the final weights of every 120-epoch
+run (E019: 0.88875 ± 0.00183; E022: 0.88775 ± 0.00059). It is a validation number from 3 seeds, the best of the
+screen's 10 arm configurations, at a weight decay chosen to make the unnormalized network collapse rather than tuned
+for BatchNorm. It motivates E029 (section 5).
+
+The rigor review of 2026-12-16 accepted all eight claims of this section, seven of them with caveats, after
+recomputing every deciding number from the run files with its own code. The caveats bound what the screen shows. The
+fixes were tested at depth 5 (LayerNorm with shortcuts at depth 8) with SiLU, AdamW at lr 4e-3 (2e-3 at depth 8), batch
+1024 and 40 epochs on the full training set, with 3 seeds per bed. Bed D measures what a fix costs, not what it
+prevents, since its controls never collapsed; nothing here shows prevention at weight decay 2e-2 over 120 epochs,
+where E022's seed 7 collapsed. That normalization works by keeping pre-activations centred is consistent with
+section 1's diagnosis but not shown, since the arms ran without step-level diagnostics. Rule 2's verdict leaves update
+clipping untested, not refuted.
 
 ## 5. Best fix and final model
-<!-- The fix chosen and why; how it was combined with the best configuration so far; the final runs (seeds,
-fidelity); the pre-registered test evaluation and its result; where the final model's checkpoints are. Delete
-this comment when done. -->
+BatchNorm before each SiLU (E025) is the chosen fix. Of the screen's arms, LayerNorm and BatchNorm passed their rules.
+Their mean auc_fall_max over the six seeds of the collapse beds, 0.00194 and 0.00029, differ by less than the 0.005
+that the screen's rule counts as a tie, and the tie-break fixed before the runs, the val AUC at weight decay 2e-2,
+chose BatchNorm (0.88671 against 0.88418). β2 0.95 did not pass, so no combination of fixes enters.
+
+The final model, E028, is I002's final configuration (E022: a 5x512 SiLU MLP trained with AdamW at lr 4e-3, weight decay
+2e-2 and batch 1024, with a cosine schedule over 120 epochs of the 10 million training rows) with BatchNorm between each
+hidden layer's linear map and its SiLU, at full fidelity, with E022's seeds 4 to 8. BatchNorm draws no random numbers,
+so each seed starts from E022's initialization of the linear layers and sees E022's order of training rows (checked for
+seeds 1 to 3), and the comparison with E022 is paired by seed. Seed 7, whose E022 run collapsed after epoch 40, also
+runs with the step-level diagnostics of section 3. Weight decay stays at 2e-2 so that BatchNorm is the only change from
+E022. In the screen BatchNorm ended higher at weight decay 4e-2 than at 2e-2 on seeds 1 to 3 (section 4), an observation
+that no rule registered, and its late decline set in after epochs 35 to 36 instead of 30. In language-model pre-training
+at a fixed learning rate of 3e-3, separate runs of eight lengths from 1 to 128 epochs, each annealed to zero, reached
+their lowest validation loss at 16 epochs with weight decay 1.6 against 8 epochs with 0.1, and the heavier decay ended
+lower at every run length (read off the paper's figure) [@Kim2025PretrainingUI, App. F.2]. That compares runs of
+different lengths, not the decline within one run, and does not say which decay ends higher here at 120 epochs. E029
+measures it: BatchNorm at 4e-2 with the same seeds and length, compared with E028 on validation only, with no test
+evaluation registered.
+
+One change to the code comes with it. E022 keeps a weight EMA, an exponential moving average of the weights over
+training, at its best val AUC, and the code read such an average with the BatchNorm statistics of the live network.
+This made the logged EMA readouts of the screen's BatchNorm runs wrong (section 4; issue
+I005-batchnorm-ema-readouts-use-live-statistics). Averaged weights need statistics of their own: stochastic weight
+averaging runs "one additional pass over the data" to compute them [@Izmailov2018Averaging, Sec. SWA Algorithm], and a
+study of weight EMAs recomputes them once after training [@MoralesBrotons2024Exponential, Sec. Experimental Setup].
+E028 re-estimates them before every EMA readout and before every EMA checkpoint is written, as cumulative averages over
+a fixed set of 262,144 training rows drawn with a generator of its own, in batches of 1,024. The live network and its
+training are unchanged.
+
+E028's rules were fixed on 2026-12-16 before any run (E028, Decision rules). Rule 1 applies the screen's definition of
+a failure to the five seeds: supported if none fails, inconclusive if one does, refuted if two or more do. E022 failed
+in two of the same seeds (seed 7 collapsed; seed 8 fell by 0.0760 at epoch 33), and 2 of the 8 runs of E019 and E022
+at 120 epochs failed. At that rate five seeds without a failure would occur with probability 0.24 if BatchNorm did
+nothing, so rule 1 checks that BatchNorm brings no failure of its own over 120 epochs; the evidence that it prevents
+the collapse is the screen's. Rule 2 requires the kept checkpoint's five-seed mean val AUC to be at least 0.88959,
+E022's mean at its registered checkpoint minus one seed standard deviation. Rule 3, E022's rule for the checkpoint,
+keeps the EMA at its best val AUC if it exceeds the final weights by at least 0.001 in every seed and by more than
+0.002 on the mean, and the final weights otherwise. I003 is resolved for this configuration if rules 1 and 2 pass and
+mitigated if rule 1 is inconclusive; otherwise the study returns to step 4 with LayerNorm.
+
+The test evaluation is registered with the rules (E028, Test part). Once the validation readout is committed, the five
+runs are evaluated once on the test split at the checkpoint that rule 3 keeps. They are compared with E022 on the same
+seeds by a paired t-test, and by a one-sample t-test with the 0.893 that Suppl. Table 3 gives for "DN 6 layers" on the
+complete features (five hidden layers of 300 in our count), without a spread or a run count [@Baldi2014Searching].
+The queue q013 runs
+E028's five seeds and then E029's five, 94 to 99 minutes per run alone on the GPU (seed 7 111 to 121 minutes with the
+diagnostics): 8.1 to 8.6 hours for E028 and about 16.5 hours for both. Each run is 1.215 to 1.228 times as long as E022's
+4,574 to 4,744 seconds, the cost of BatchNorm in the screen's beds C and D, plus the re-estimations.
 
 ## 6. Discussion and limitations
 <!-- Why the fix works (the mechanism), when it should not be expected to, the largest threat to validity and what
 would remove it, open questions. Delete this comment when done. -->
 
 ## 7. What changed in memory
-<!-- The issue's status, the experiments' verdicts, the lessons and techniques created or updated, and the agenda
-decisions, by id. Delete this comment when done. -->
+At steps 1 to 3 (2026-12-15), I003-deep-modern-mlp-collapses-to-constant gained its issue metric `auc_fall_max`
+(minimize), defined in its Symptom with the measurements of the four triggers, a Literature section and nine ranked
+Candidate fixes. The search added 14 paper cards (arxiv:1502.03167, arxiv:1603.05027, arxiv:1607.06450,
+arxiv:1706.02515, arxiv:1804.04235, arxiv:1910.07467, arxiv:2102.06171, arxiv:2302.12902, arxiv:2304.13013,
+arxiv:2306.13812, arxiv:2402.18762, arxiv:2506.04805, arxiv:2609.18314 and arxiv:2612.17786) and updated four
+(arxiv:2106.11189, arxiv:2106.11959, arxiv:2407.04491 and arxiv:2410.24210). The screen's records E023 to E027 were
+opened before their runs with their hypotheses and decision rules; E023's rule 2 was revised before any run, after a
+smoke run showed that the first version could not be met (E023, revision note). The agenda listed q012 under In
+flight with the user's decision to pause q007 for it.
+
+After the screen (2026-12-16), E023 to E027 are completed with their results, per-seed tables and analyses: E023
+supported (the replays equal their originals, so the existing runs are the controls; its rule 2 is not met), E024
+and E025 supported, E026 inconclusive and E027 supported. In I003-deep-modern-mlp-collapses-to-constant the status
+moved from investigating to mitigated and the phase to selection; candidates 1 to 6 are marked as tested or set
+aside, the Diagnosis gained the replays' single-step findings, a new paragraph records the screen's outcome and the
+choice of BatchNorm, and the Resolution gives the effect sizes and what keeps the issue from being resolved before
+E028. Three new technique notes record the arms: layernorm-between-the-linear-map-and-the-activation-of-each (helps),
+batchnorm-between-the-linear-map-and-the-activation-of-each (helps, with the late decline, the units switched off
+by a gain near 0 and the EMA readouts that need recomputed statistics) and
+adam-beta2-0-95-instead-of-0-999-against-loss-spikes (testing; inconclusive). The note
+residual-mlp-with-normalization-on-higgs-like-tabular-data moved from untested to testing with E027. The
+troubleshooting lesson deep-unnormalized-silu-mlp-dies-under-adamw moved from hypothesis to supported, with the
+tested fixes, the replays' single-step findings and the gain switch-off. The lesson
+read-annealed-adamw-decline-on-a-weight-ema records that the logged EMA readouts of a BatchNorm network use the live
+network's statistics and must be recomputed for the EMA weights, and
+modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine that with BatchNorm the decline comes earlier and larger,
+and with LayerNorm not within 40 epochs. The cards arxiv:1502.03167, arxiv:1603.05027, arxiv:1607.06450,
+arxiv:1803.05407, arxiv:2304.13013, arxiv:2402.18762, arxiv:2407.04491, arxiv:2411.18704, arxiv:2506.04805 and
+arxiv:2612.17786 record the screen's results under Ideas to test. The new issue
+I005-batchnorm-ema-readouts-use-live-statistics records the EMA readout fault, its evidence and its fix. E028,
+I003's final model, and E029, BatchNorm at weight decay 4e-2 against E028 on validation, were opened before their
+runs with their decision rules, E028 with its registered test evaluation. The agenda lists the BatchNorm arm under
+Current best as a screen result on validation, records q012 as finished and q013 as in preparation under In flight,
+gives I003 and I005 under Open issues, records the step-4 decisions and E028's registration in its Decision log, and
+puts I003's step 5 first under Next up.
 
 ## Reproducibility
 <!-- labmind:begin provenance -->
-No runs yet.
+Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact config (`config.yaml`), its environment record (`meta.json`), its metrics and its checkpoints; `memory/experiments/runs.jsonl` keeps one compact record per run in git.
+
+### Runs
+
+| Run | Seed | State | Epochs | Training time | Code (git) | Device |
+| :-- | --: | :-- | --: | --: | :-- | :-- |
+| `i003-replay-wd4e-2/c7116377e7-s3` | 3 | completed | 40 | 33m10s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-replay-dropout01/8ee4930a6d-s2` | 2 | completed | 40 | 30m36s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-control-8x512/313046bbf4-s3` | 3 | completed | 40 | 58m29s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-replay-final/e436bf34ef-s7` | 7 | completed | 120 | 1h35m | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-ln/e195d658fc-s1` | 1 | completed | 40 | 33m29s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-ln/e195d658fc-s2` | 2 | completed | 40 | 33m58s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-ln/e195d658fc-s3` | 3 | completed | 40 | 42m23s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-ln/e70557712c-s1` | 1 | completed | 40 | 32m37s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-ln/e70557712c-s2` | 2 | completed | 40 | 31m06s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-ln/e70557712c-s3` | 3 | completed | 40 | 30m46s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-ln/489c1e4dce-s1` | 1 | completed | 40 | 30m48s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-ln/489c1e4dce-s2` | 2 | completed | 40 | 30m36s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-ln/489c1e4dce-s3` | 3 | completed | 40 | 30m16s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-bn/a19bd4bd39-s1` | 1 | completed | 40 | 32m26s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-bn/a19bd4bd39-s2` | 2 | completed | 40 | 33m32s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-bn/a19bd4bd39-s3` | 3 | completed | 40 | 43m32s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-bn/66abf80829-s1` | 1 | completed | 40 | 30m23s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-bn/66abf80829-s2` | 2 | completed | 40 | 29m44s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-bn/66abf80829-s3` | 3 | completed | 40 | 29m45s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-bn/92e932d6a4-s1` | 1 | completed | 40 | 29m16s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-bn/92e932d6a4-s2` | 2 | completed | 40 | 29m13s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-bn/92e932d6a4-s3` | 3 | completed | 40 | 29m02s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-b2/4bebfc40a5-s1` | 1 | completed | 40 | 24m33s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-b2/4bebfc40a5-s2` | 2 | completed | 40 | 25m03s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-dropout01-b2/4bebfc40a5-s3` | 3 | completed | 40 | 26m34s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-b2/d496aa2a64-s1` | 1 | completed | 40 | 24m48s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-b2/d496aa2a64-s2` | 2 | completed | 40 | 24m16s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd4e-2-b2/d496aa2a64-s3` | 3 | completed | 40 | 24m14s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-b2/5cbf7157a0-s1` | 1 | completed | 40 | 24m05s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-b2/5cbf7157a0-s2` | 2 | completed | 40 | 23m51s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-wd2e-2-b2/5cbf7157a0-s3` | 3 | completed | 40 | 23m46s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-8x512-ln-res/a21b1de519-s1` | 1 | completed | 40 | 58m14s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-8x512-ln-res/a21b1de519-s2` | 2 | completed | 40 | 53m59s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-8x512-ln-res/a21b1de519-s3` | 3 | completed | 40 | 53m51s | `f3c11d9de8` with uncommitted changes | mps |
+| `i002-final/e436bf34ef-s4` | 4 | completed | 120 | 1h19m | `a01ba07e71` with uncommitted changes | mps |
+| `i002-final/e436bf34ef-s5` | 5 | completed | 120 | 1h16m | `a01ba07e71` with uncommitted changes | mps |
+| `i002-final/e436bf34ef-s6` | 6 | completed | 120 | 1h17m | `a01ba07e71` with uncommitted changes | mps |
+| `i002-final/e436bf34ef-s7` | 7 | completed | 120 | 1h18m | `a01ba07e71` with uncommitted changes | mps |
+| `i002-final/e436bf34ef-s8` | 8 | completed | 120 | 1h18m | `a01ba07e71` with uncommitted changes | mps |
+
+### Configurations
+
+| Config hash | Config file | Overrides |
+| :-- | :-- | :-- |
+| `c7116377e7` | `configs/modern/i003_replay_wd4e-2.yaml` | none |
+| `8ee4930a6d` | `configs/modern/i003_replay_dropout01.yaml` | none |
+| `313046bbf4` | `configs/modern/i003_control_8x512.yaml` | none |
+| `e436bf34ef` | `configs/modern/i003_replay_final.yaml` | none |
+| `e195d658fc` | `configs/modern/i003_dropout01_ln.yaml` | none |
+| `e70557712c` | `configs/modern/i003_wd4e-2_ln.yaml` | none |
+| `489c1e4dce` | `configs/modern/i003_wd2e-2_ln.yaml` | none |
+| `a19bd4bd39` | `configs/modern/i003_dropout01_bn.yaml` | none |
+| `66abf80829` | `configs/modern/i003_wd4e-2_bn.yaml` | none |
+| `92e932d6a4` | `configs/modern/i003_wd2e-2_bn.yaml` | none |
+| `4bebfc40a5` | `configs/modern/i003_dropout01_b2.yaml` | none |
+| `d496aa2a64` | `configs/modern/i003_wd4e-2_b2.yaml` | none |
+| `5cbf7157a0` | `configs/modern/i003_wd2e-2_b2.yaml` | none |
+| `a21b1de519` | `configs/modern/i003_8x512_ln_res.yaml` | none |
+| `e436bf34ef` | `configs/modern/i002_final.yaml` | none |
+
+### Re-running the experiments
+
+Run ids are functions of config and seed, so in a clone at the recorded commit these commands re-create the runs; finished runs are skipped.
+
+```
+labmind queue run queue/q012-i003-screen.yaml
+labmind queue run queue/q013-i003-final.yaml
+labmind queue run queue/q011-i002-final.yaml
+```
+
+### Software and hardware
+
+Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (39 runs). Hardware: Apple M5, Apple GPU (MPS) (39 runs). 39 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
+
+### Test-set evaluations
+
+These runs account for 5 of the project's 14 test-set evaluations, recorded in `memory/experiments/test_ledger.jsonl`:
+
+| When (UTC) | Run | Split | Reason | Metrics |
+| :-- | :-- | :-- | :-- | :-- |
+| 2026-12-15 21:43 | `i002-final/e436bf34ef-s4` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8917, discovery_z 6.8394 |
+| 2026-12-15 21:43 | `i002-final/e436bf34ef-s5` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8927, discovery_z 6.8629 |
+| 2026-12-15 21:43 | `i002-final/e436bf34ef-s6` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8934, discovery_z 6.8791 |
+| 2026-12-15 21:43 | `i002-final/e436bf34ef-s7` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8886, discovery_z 6.6631 |
+| 2026-12-15 21:43 | `i002-final/e436bf34ef-s8` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8921, discovery_z 6.8536 |
 <!-- labmind:end provenance -->
 
 ## References
 <!-- labmind:begin references -->
-The text cites 19 papers, listed in order of first citation; every entry comes from a paper card, and the BibTeX entries are in [references.bib](references.bib).
+The text cites 23 papers, listed in order of first citation; every entry comes from a paper card, and the BibTeX entries are in [references.bib](references.bib).
 
 - Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro, et al. (2023). *The Dormant Neuron Phenomenon in Deep Reinforcement Learning*. [arXiv:2302.12902](https://arxiv.org/abs/2302.12902). BibTeX key `Sokar2023TheDN`; paper card [arxiv:2302.12902](../../memory/literature/papers/arxiv-2302.12902.md).
 - Mitchell Wortsman, Tim Dettmers, Luke Zettlemoyer, et al. (2023). *Stable and low-precision training for large-scale vision-language models*. [arXiv:2304.13013](https://arxiv.org/abs/2304.13013). BibTeX key `Wortsman2023StableAL`; paper card [arxiv:2304.13013](../../memory/literature/papers/arxiv-2304.13013.md).
@@ -317,4 +682,8 @@ The text cites 19 papers, listed in order of first citation; every entry comes f
 - Andrew Brock, Soham De, Samuel L. Smith, et al. (2021). *High-Performance Large-Scale Image Recognition Without Normalization*. [arXiv:2102.06171](https://arxiv.org/abs/2102.06171). BibTeX key `Brock2021HighPerformanceLI`; paper card [arxiv:2102.06171](../../memory/literature/papers/arxiv-2102.06171.md).
 - Xi Wang and Laurence Aitchison (2024). *How to set AdamW's weight decay as you scale model and dataset size*. ICML 2025. [arXiv:2405.13698](https://arxiv.org/abs/2405.13698). BibTeX key `Wang2024HowTS`; paper card [arxiv:2405.13698](../../memory/literature/papers/arxiv-2405.13698.md).
 - Biao Zhang and Rico Sennrich (2019). *Root Mean Square Layer Normalization*. [arXiv:1910.07467](https://arxiv.org/abs/1910.07467). BibTeX key `Zhang2019RootMS`; paper card [arxiv:1910.07467](../../memory/literature/papers/arxiv-1910.07467.md).
+- Konwoo Kim, Suhas Kotha, Percy Liang, et al. (2025). *Pre-training under infinite compute*. ICLR 2026. [arXiv:2509.14786](https://arxiv.org/abs/2509.14786). BibTeX key `Kim2025PretrainingUI`; paper card [arxiv:2509.14786](../../memory/literature/papers/arxiv-2509.14786.md).
+- Pavel Izmailov, Dmitrii Podoprikhin, Timur Garipov, et al. (2018). *Averaging Weights Leads to Wider Optima and Better Generalization*. UAI 2018. [arXiv:1803.05407](https://arxiv.org/abs/1803.05407). BibTeX key `Izmailov2018Averaging`; paper card [arxiv:1803.05407](../../memory/literature/papers/arxiv-1803.05407.md).
+- Daniel Morales-Brotons, Thijs Vogels, and Hadrien Hendrikx (2024). *Exponential Moving Average of Weights in Deep Learning: Dynamics and Benefits*. Transactions on Machine Learning Research 2024. [arXiv:2411.18704](https://arxiv.org/abs/2411.18704). BibTeX key `MoralesBrotons2024Exponential`; paper card [arxiv:2411.18704](../../memory/literature/papers/arxiv-2411.18704.md).
+- Pierre Baldi, Peter Sadowski, and Daniel Whiteson (2014). *Searching for Exotic Particles in High-Energy Physics with Deep Learning*. Nature Communications 5, 4308 (2014). [arXiv:1402.4735](https://arxiv.org/abs/1402.4735). [doi:10.1038/ncomms5308](https://doi.org/10.1038/ncomms5308). BibTeX key `Baldi2014Searching`; paper card [arxiv:1402.4735](../../memory/literature/papers/arxiv-1402.4735.md).
 <!-- labmind:end references -->

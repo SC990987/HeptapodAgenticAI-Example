@@ -1,7 +1,8 @@
 """Configs of E004 (dn6_all_published), of the modern screen (E006-E010), of the I002 screen (E011-E016, queue q008;
 the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queue q010), of I002's final model (E022,
-queue q011) and of I003's screen (E023-E027, queue q012): resolved values, the keys each differs in from its parent,
-run-id hashes, and the cosine schedule over a whole run (CPU, no data, no training)."""
+queue q011), of I003's screen (E023-E027, queue q012): resolved values, the keys each differs in from its parent,
+run-id hashes, and the cosine schedule over a whole run; I003's final model (E028) and its weight-decay arm (E029),
+queue q013 (CPU, no data, no training)."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -76,11 +77,13 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i003_wd4e-2_b2.yaml", "d496aa2a64"),
     ("modern/i003_wd2e-2_b2.yaml", "5cbf7157a0"),
     ("modern/i003_8x512_ln_res.yaml", "a21b1de519"),  # E027, bed B
+    ("modern/i003_final.yaml", "1732524321"),  # E028, queue q013
+    ("modern/i003_final_wd4e-2.yaml", "ece0601371"),  # E029, queue q013
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006 to q012 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
-    # i002_confirm_readout.py, i002_final_readout.py and i003_screen_readout.py name their runs by them): an edit that
-    # changes a run id must come with new queue entries and a new readout
+    # q006 to q013 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
+    # i002_confirm_readout.py, i002_final_readout.py, i003_screen_readout.py and i003_final_readout.py name their runs
+    # by them): an edit that changes a run id must come with new queue entries and a new readout
     assert config_hash(cfg(rel)) == expected
 
 
@@ -555,3 +558,89 @@ def test_i003_readout_names_the_queued_runs():
     assert mod.RECORDS == I003_RECORDS
     for rec in I003_RECORDS.values():
         assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+
+
+# ---------------------------------------------------------------- I003's final model, E028, and E029 (queue q013)
+E028_RECORD = "E028-final-model-of-i003-i002-s-final-configu"
+E029_RECORD = "E029-batchnorm-at-weight-decay-4e-2-instead-o"
+BN_ROWS = 262_144  # runtime.ema_bn_reestimate_rows: 256 batches of 1,024
+
+
+def test_i003_final_is_e022_with_batchnorm_and_reestimated_ema_statistics():
+    # E028, Setup: BatchNorm before each SiLU (E025's fix) in I002's final configuration; the EMAs' BatchNorm statistics
+    # re-estimated for the averaged weights (I005), a runtime key that leaves the run id to model.norm alone
+    e022, final = cfg("modern/i002_final.yaml"), cfg("modern/i003_final.yaml")
+    assert changed(e022, final) == {"experiment.name", "model.norm", "runtime.ema_bn_reestimate_rows"}
+    assert diff_configs([e022, final]) == {"model.norm": ["none", "batch"]}  # what enters the run id
+    assert config_hash(final) == "1732524321" != config_hash(e022)
+    assert final["experiment"]["name"] == "i003-final" and final["model"]["norm"] == "batch"
+    rows = final["runtime"]["ema_bn_reestimate_rows"]
+    assert rows == BN_ROWS and type(rows) is int and rows % final["train"]["batch_size"] == 0
+    train_rows = data.split_rows(final["data"], "train", data.N_ROWS)
+    assert rows <= train_rows.stop - train_rows.start == 10_000_000
+    rt = final["runtime"]  # E022's runtime keys: the 1- and 5-epoch EMAs read at every epoch and kept at their bests
+    assert (rt["ema_eval_every_epochs"], rt["ema_keep_best"]) == (1, True)
+    assert [ema_name(k) for k in final["train"]["ema_windows_epochs"]] == ["ema1", "ema5"]
+    assert final["train"]["final_test"] is False and final["train"]["select"] == "final"
+    assert not get_path(final, "runtime.diagnostics")  # seed 7 sets them in its queue entry
+    model = build_model(28, final["model"])
+    assert count_params(model) == 1_071_105 == 1_065_985 + 5 * 2 * 512  # E022's network and 5 BatchNorm gains, biases
+    assert all(type(b.norm).__name__ == "BatchNorm1d" for b in model.blocks) and not any(b.residual for b in model.blocks)
+
+
+def test_e029_is_e028_at_weight_decay_4e_2():
+    final, wd = cfg("modern/i003_final.yaml"), cfg("modern/i003_final_wd4e-2.yaml")
+    assert changed(final, wd) == {"experiment.name", "optim.weight_decay"}
+    assert wd["experiment"]["name"] == "i003-final-wd4e-2" and config_hash(wd) == "ece0601371"
+    assert wd["optim"]["weight_decay"] == 4.0e-2 and type(wd["optim"]["weight_decay"]) is float
+    assert wd["runtime"]["ema_bn_reestimate_rows"] == BN_ROWS
+    # E025's bed C arm (BatchNorm at 4e-2, 40 epochs) and E028 differ from it in the epochs and EMA keys only
+    assert {k.split(".")[0] for k in changed(cfg("modern/i003_wd4e-2_bn.yaml"), wd)} <= {"experiment", "train",
+                                                                                         "runtime", "schedule"}
+
+
+def test_the_e028_runs_keep_their_run_id_with_the_diagnostics_of_seed_7():
+    diag = ["+runtime.diagnostics=true", "+runtime.diag_window_steps=25", "+runtime.diag_probe_every_steps=250"]
+    assert config_hash(cfg("modern/i003_final.yaml", diag)) == "1732524321"
+
+
+def test_q013_runs_e028_then_e029_seeds_4_to_8_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q013-i003-final.yaml")
+    assert q["name"] == "q013-i003-final"
+    for needle in ("test_ema_bn_mps.py", "HIGGS_MPS_CHECK=1", "q007-dn6-published.yaml", "--checkpoint ema1_best",
+                   "--split val", "--notify", "--only 0,1,2,3,4", "i003_final_readout.py"):
+        assert needle in q["description"], needle
+    runs = q["runs"]
+    assert len(runs) == 10
+    diag = ["+runtime.diagnostics=true", "+runtime.diag_window_steps=25", "+runtime.diag_probe_every_steps=250"]
+    for i, e in enumerate(runs):
+        rel, rec = ("modern/i003_final.yaml", E028_RECORD) if i < 5 else ("modern/i003_final_wd4e-2.yaml", E029_RECORD)
+        seed = 4 + i % 5
+        assert (e["config"], e["seeds"], e["record"]) == (f"configs/{rel}", [seed], rec)
+        assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+        assert f"(run id {_run_id(rel, seed)})" in e["note"]
+        assert e.get("overrides") == (diag if i == 3 else None), i  # E028 seed 7 only
+
+
+def test_i003_final_readout_names_the_queued_runs():
+    path = REPO / "analysis" / "i003_final_readout.py"
+    spec = importlib.util.spec_from_file_location("i003_final_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    for key, rel, rec in (("E028", "modern/i003_final.yaml", E028_RECORD),
+                          ("E029", "modern/i003_final_wd4e-2.yaml", E029_RECORD)):
+        c = cfg(rel)
+        assert (mod.CONFIGS[key], mod.EXPERIMENTS[key], mod.HASHES[key], mod.RECORD_IDS[key]) == (
+            f"configs/{rel}", c["experiment"]["name"], config_hash(c), rec)
+        assert mod.RUN_IDS[key] == {s: _run_id(rel, s) for s in range(4, 9)}
+        for k, value in mod.expected_config(key).items():  # what the readout checks in each run's config.yaml
+            assert get_path(c, k) == value and type(get_path(c, k)) is type(value), (key, k)
+    q = load_yaml(REPO / mod.QUEUE)
+    queued = [_run_id(e["config"].removeprefix("configs/"), e["seeds"][0]) for e in q["runs"]]
+    assert queued == [*mod.RUNS.values(), *mod.RUNS_E029.values()]
+    assert q["runs"][3]["overrides"] == mod.DIAG_OVERRIDES and mod.DIAG_SEED == 7
+    from higgs.ema import BN_ROWS_SEED
+    c = cfg("modern/i003_final.yaml")
+    assert mod.BN_REESTIMATE == {"rows": BN_ROWS, "batch_size": c["train"]["batch_size"],
+                                 "batches": BN_ROWS // c["train"]["batch_size"], "seed": BN_ROWS_SEED}

@@ -172,6 +172,7 @@ splits, classification error. No benchmarks file written.
   of I003's candidate ideas, would depart from this recipe.
   Comparability: 3x256 network, batch 256, effects aggregated over the meta-train benchmark, classification error;
   not Higgs and not AUC (Ambiguities 1).
+- Result in this project (I003, E026, 2026-12-16), against collapses rather than for accuracy: beta2 0.95 was inconclusive (no failure in 3 seeds at weight decay 4e-2; all 3 seeds collapsed, earlier than the controls, with dropout 0.1) and changed the val AUC at weight decay 2e-2 by -0.00034 (95% CI -0.00469 to +0.00400). The residual MLP was tested only as LayerNorm with shortcuts at depth 8 against the collapse (E027).
 
 ## Citation
 

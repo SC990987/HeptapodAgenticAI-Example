@@ -39,7 +39,11 @@ bit-identical with them on or off (tests/test_diagnostics.py; on MPS tests/test_
   rows is below -10; the pre-activation is the input to the activation, after the norm if there is one),
   ``max_below_0`` (share of units whose largest pre-activation is below 0), ``pre_median`` (the median of the
   layer's pre-activations over all rows and units; torch's median, the lower middle value), ``bias_median`` and
-  ``bias_below_m10`` (the median of the linear layer's biases and the share below -10); ``sqrt_vhat_below_1e-8``
+  ``bias_below_m10`` (the median of the linear layer's biases and the share below -10), ``gain_off_share`` (layers with
+  a norm, BatchNorm or LayerNorm: the share of units whose norm gain, the norm's ``weight``, has absolute value below
+  1e-3, units that the gain switches off whatever their input; computed from the parameters alone, in the probe's one
+  synchronization; null for a layer without a norm or with a norm without gain; absent from records written before
+  2026-12-16); ``sqrt_vhat_below_1e-8``
   (per weight matrix by name: the share of entries with ``sqrt(v_hat) < 1e-8``; null for SGD); ``logit_sd`` (the
   standard deviation of the output logit over the rows, 0 for a constant output).
 * ``{"kind": "resume", "from_step": S}`` when a run resumes from a checkpoint at step S: as for ``metrics.jsonl``,
@@ -65,6 +69,7 @@ from typing import Any, Iterable
 import torch
 
 DEAD = -10.0  # a unit is dead when its largest pre-activation over the probe rows is below this (I003)
+GAIN_OFF = 1e-3  # a unit of a normalized layer is switched off when its norm gain's absolute value is below this (E025)
 PROBE_ROWS = 20_000
 TINY_SQRT_VHAT = 1e-8
 WINDOW_STEPS, PROBE_EVERY_STEPS = 25, 250
@@ -153,7 +158,7 @@ def preactivations(model, x: torch.Tensor, keep: bool = True):
         z = blk.linear(h)
         if blk.norm is not None:
             z = blk.norm(z)
-        pre.append(z if keep else _layer_stats(z, blk.linear.bias))
+        pre.append(z if keep else _layer_stats(z, blk.linear.bias, getattr(blk.norm, "weight", None)))
         a = blk.act(z)
         if blk.drop is not None:
             a = blk.drop(a)
@@ -161,13 +166,15 @@ def preactivations(model, x: torch.Tensor, keep: bool = True):
     return model.out(h).squeeze(-1), pre
 
 
-def _layer_stats(z: torch.Tensor, bias: torch.Tensor) -> torch.Tensor:
+def _layer_stats(z: torch.Tensor, bias: torch.Tensor, gain: torch.Tensor | None = None) -> torch.Tensor:
     top = z.amax(dim=0)
+    off = ((gain.abs() < GAIN_OFF).float().mean() if gain is not None
+           else torch.full((), float("nan"), device=z.device))  # NaN: written as null
     return torch.stack([(top < DEAD).float().mean(), (top < 0).float().mean(), _median(z).float(),
-                        _median(bias).float(), (bias < DEAD).float().mean()])
+                        _median(bias).float(), (bias < DEAD).float().mean(), off.float()])
 
 
-LAYER_FIELDS = ("dead", "max_below_0", "pre_median", "bias_median", "bias_below_m10")
+LAYER_FIELDS = ("dead", "max_below_0", "pre_median", "bias_median", "bias_below_m10", "gain_off_share")
 
 
 def _vhat_tiny_share(opt, p: torch.nn.Parameter) -> torch.Tensor:

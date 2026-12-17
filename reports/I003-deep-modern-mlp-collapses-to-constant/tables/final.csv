@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,val_auc_fall_max_mean,val_auc_fall_max_std,val_auc_fall_max_ci_low,val_auc_fall_max_ci_high,val_auc_fall_max_diff,val_auc_fall_max_p,epochs_min,epochs_max,active_seconds_mean
+E022,"Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seeds, pre-registered test evaluation",True,e436bf34ef,5,5,0.8881669882758156,0.000773299180213562,0.8872068105239039,0.8891271660277273,,,,,,,,,120,120,4676.7

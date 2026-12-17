@@ -15,7 +15,10 @@ the weights at the end of training; ``best`` the epoch with the best val AUC;
 ``post2015`` (rule ``pylearn2_2014``) the epoch where pylearn2 from April 2015 on would
 have stopped; ``ema<k>`` (e.g. ``ema5``) the weight EMA with a k-epoch window at the stop;
 ``ema<k>_best`` (``runtime.ema_keep_best``) that EMA at its best val AUC among the run's
-EMA readouts (the epoch is in the checkpoint and in the output's ``epoch``).
+EMA readouts (the epoch is in the checkpoint and in the output's ``epoch``). EMA checkpoints
+of BatchNorm networks hold the statistics their readout used: re-estimated for the averaged
+weights with ``runtime.ema_bn_reestimate_rows`` (the output then carries ``bn_reestimate``),
+else the live network's.
 Non-final checkpoints write ``eval/<split>@<checkpoint>.json`` and
 ``..._scores.npz`` (address them as ``--split test@best`` in ``labmind delong``
 and ``labmind ensemble``), so they never overwrite the final model's results.
@@ -88,6 +91,8 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
     out.update(checkpoint=checkpoint, evaluated_at=utcnow_iso(), split=split,
                epoch=(read_json(run_dir / "summary.json", {}) or {}).get("epochs_completed")
                if checkpoint == "final" else saved.get("epoch"))
+    if saved.get("bn_reestimate") is not None:  # an EMA whose BatchNorm statistics were re-estimated for its weights
+        out["bn_reestimate"] = saved["bn_reestimate"]
     stem = split if checkpoint == "final" else f"{split}@{checkpoint}"
     (run_dir / "eval").mkdir(exist_ok=True)
     write_json(run_dir / "eval" / f"{stem}.json", out)

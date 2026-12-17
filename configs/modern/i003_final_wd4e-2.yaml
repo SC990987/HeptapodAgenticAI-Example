@@ -1,0 +1,10 @@
+# E029 (queue q013, after E028): I003's final configuration (i003_final.yaml, E028: I002's final configuration with
+# BatchNorm before each SiLU and the EMAs' BatchNorm statistics re-estimated) with AdamW weight decay 4e-2 instead of
+# 2e-2 on the weight matrices: an averaging timescale 1 / (lr x wd x steps per epoch) of 0.64 epochs instead of 1.28 at
+# lr 4e-3 and 9,765 steps per epoch (arxiv:2405.13698). Same seeds as E028 (4-8), so the comparison is paired by seed.
+# Nothing else changed (tests/test_configs.py).
+extends: i003_final.yaml
+experiment:
+  name: i003-final-wd4e-2
+optim:
+  weight_decay: 4.0e-2

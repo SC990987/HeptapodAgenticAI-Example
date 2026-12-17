@@ -8,10 +8,11 @@ status: supported
 scope: [higgs, mlp, adamw, cosine-schedule, weight-ema]
 evidence: [E019-weight-decay-2e-2-at-120-epochs-the-regi, E014-weight-decay-2e-2-against-1e-4-for-the-l,
   E011-i002-screen-control-the-lr-4e-3-modern-m, E022-final-model-of-i002-weight-decay-2e-2-at,
-  'script:analysis/i002_final_readout.py']
+  'script:analysis/i002_final_readout.py', E025-batchnorm-before-the-activation-against,
+  'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-15'
+updated: '2026-12-16'
 ---
 
 ## Lesson
@@ -47,6 +48,11 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
 - The EMA's best is a maximum over many validation readouts, so selecting it is a selection on validation: register
   the readout before the runs it decides, and estimate its optimism against a quartic fit (−0.00002 to +0.00003 on
   E019's seeds, −0.00004 to +0.00008 on E022's).
+- Not as logged for a network with BatchNorm: the EMA weights are evaluated with the live model's running statistics
+  (`src/higgs/ema.py`, `copy_to(..., buffers_from=model)`), which belong to other weights. In E025 the logged 1-epoch
+  EMA read up to 0.16 below the live weights mid-run and the 5-epoch EMA 0.10-0.30 below; with the statistics
+  recomputed for the EMA weights the stop readouts are close to or above the live weights (Evidence). LayerNorm keeps
+  no running statistics, and its logged EMA readouts behave as in the unnormalized runs (E024).
 
 ## Evidence
 - E019 (2026-12-15; runs `i002-wd2e-2-120ep/e436bf34ef-s1` to `-s3`; `analysis/i002_confirm_readout.py`, registered;
@@ -62,6 +68,15 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   evaluation.
 - E014 and E011 (40 epochs, same readout, post hoc): the 1-epoch EMA loses 0.0015-0.0017 val AUC after its best at
   epoch 32 (E014) and 0.0033-0.0037 after epochs 20-21 (E011).
+- E025 (2026-12-16, BatchNorm before each SiLU, 40 epochs, validation; `analysis/i003_screen_diagnosis.py` section 4):
+  at weight decay 4e-2 the stop EMAs as logged read 0.88987-0.89055 (1 epoch) and 0.68858-0.70287 (5 epochs) against
+  0.89144-0.89197 for the final weights; after recomputing every BatchNorm layer's statistics for the weights being
+  read (488 batches of 1,024 training-subset rows, training mode, cumulative averages; post hoc) they read
+  0.89218-0.89267 and 0.89630-0.89661 against 0.89169-0.89220. At weight decay 2e-2: 0.88572-0.88640 and
+  0.78536-0.79280 as logged, 0.88692-0.88781 and 0.89259-0.89306 recomputed, against 0.88650-0.88745. With dropout 0.1 the
+  logged and recomputed stop readouts agree within 0.00023. The live final val AUC
+  of these runs declines after epochs 30 (weight decay 2e-2) and 35-36 (4e-2); the recomputed 5-epoch EMA reads
+  0.0044-0.0061 above the recomputed final weights. Post hoc and descriptive, three seeds per setting.
 - Card `arxiv:2411.18704` (l.1111): in its label-noise runs, memorization in the EMA "occurs as the learning rate is
   decayed, and not due to continued training". On CIFAR-100N with about 40% label noise the EMA at its best epoch
   reached 65.15 ± 0.20 test accuracy against 55.47 ± 0.35 for its SGD baseline (best epochs 91, 82 and 85, the same
@@ -75,3 +90,6 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   the live weights for what the final checkpoint will score.
 - To keep the model from before the decline, keep the EMA at its best validation reading and register that choice
   before the runs it applies to (I002's final model, E022).
+- With BatchNorm, recompute the BatchNorm statistics for the EMA weights at every readout (as `torch.optim.swa_utils`
+  does for weight averages) before reading or keeping an EMA; the logged readouts of the current code are not usable
+  for it (E025).

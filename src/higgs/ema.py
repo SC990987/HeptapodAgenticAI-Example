@@ -20,16 +20,40 @@ small, so its updates keep their precision. Refreshing changes only the split: `
 new_anchor``.
 
 Cost per update: one concatenation of the parameters into a flat buffer, one subtraction and one ``lerp_`` per
-window, each a single kernel over all 279,901 weights. Parameters only: models with buffers (batch norm) are
-evaluated with the live model's buffers.
+window, each a single kernel over all 279,901 weights.
+
+Parameters only. Buffers (BatchNorm's running means and variances) are not averaged. By default an EMA is read and
+saved with the live model's buffers (``WeightEMA.copy_to(..., buffers_from=model)``), which normalizes the averaged
+weights with statistics of other weights (I005). ``runtime.ema_bn_reestimate_rows: N`` (a runtime key, not in the run
+id; :class:`BatchNormStats`) instead re-estimates the statistics for the averaged weights before every EMA readout and
+before every EMA checkpoint is written: the EMA's weights are loaded into the evaluation copy, every BatchNorm layer's
+``running_mean``, ``running_var`` and ``num_batches_tracked`` are reset and re-estimated as the cumulative average
+over N fixed training rows in batches of ``train.batch_size``, with only the BatchNorm layers in training mode (dropout
+stays off) and no gradients, as SWA does for averaged weights (arxiv:1803.05407, "one additional pass over the data";
+``torch.optim.swa_utils.update_bn``). The cumulative average is PyTorch's ``momentum=None`` average, computed with the
+momentum set to ``1.0 / k`` for the k-th batch (each layer's momentum is restored afterwards): PyTorch's ``momentum=None``
+path computes the same factor as ``1.0 / float(num_batches_tracked)``, which reads the counter back from the device at
+every batch and layer (a synchronization on MPS), so the statistics are bit-identical without those reads
+(tests/test_ema_bn.py). The rows are
+``numpy.random.default_rng(BN_ROWS_SEED).choice(n_train, N, replace=False)`` in the order drawn (the same rows for every
+run and seed; batch b holds rows ``b * batch_size`` to ``(b + 1) * batch_size - 1`` of that order): no global
+generator and no data-order generator is touched. Being a cumulative average over equal batches, the running mean is
+the mean of the N rows' BatchNorm inputs and the running variance the mean over batches of each batch's unbiased
+variance (what training-mode BatchNorm feeds its running statistics), each layer's inputs computed with the layers
+below it normalized by their batch statistics. The live model, its statistics and the optimizer are never touched.
 """
 
 from __future__ import annotations
 
 import math
+import time
 from typing import Any, Iterable
 
+import numpy as np
 import torch
+from torch.nn.modules.batchnorm import _BatchNorm
+
+BN_ROWS_SEED = 20261216  # numpy default_rng seed of the rows of runtime.ema_bn_reestimate_rows (fixed for every run)
 
 
 def ema_name(window_epochs: float) -> str:
@@ -106,7 +130,8 @@ class WeightEMA:
 
     @torch.no_grad()
     def copy_to(self, model: torch.nn.Module, i: int, buffers_from: torch.nn.Module | None = None) -> torch.nn.Module:
-        """Load EMA ``i`` into ``model`` (same architecture); buffers are copied from ``buffers_from``."""
+        """Load EMA ``i`` into ``model`` (same architecture); buffers are copied from ``buffers_from`` (if given; with
+        BatchNorm, :meth:`BatchNormStats.load` re-estimates them instead)."""
         torch.nn.utils.vector_to_parameters(self.vector(i), list(model.parameters()))
         if buffers_from is not None:
             for b_ema, b in zip(model.buffers(), buffers_from.buffers()):
@@ -135,3 +160,99 @@ class WeightEMA:
         self.anchor.copy_(sd["anchor"].to(self.anchor.device))
         for r, saved in zip(self.resid, sd["resid"]):
             r.copy_(saved.to(r.device))
+
+
+# ---------------------------------------------------------------------- BatchNorm statistics of the averaged weights
+def batchnorm_layers(model: torch.nn.Module) -> list[_BatchNorm]:
+    """The model's BatchNorm layers (with running statistics), in module order."""
+    return [m for m in model.modules() if isinstance(m, _BatchNorm) and m.track_running_stats]
+
+
+def reestimation_rows(n_train: int, rows: int, seed: int = BN_ROWS_SEED) -> np.ndarray:
+    """Indices into the training split of the rows that re-estimate BatchNorm statistics, in the order drawn:
+    ``numpy.random.default_rng(seed).choice(n_train, rows, replace=False)`` (its own generator: no global state)."""
+    return np.random.default_rng(int(seed)).choice(int(n_train), size=int(rows), replace=False)
+
+
+def _sync(device: torch.device) -> None:
+    if device.type == "mps":
+        torch.mps.synchronize()
+    elif device.type == "cuda":
+        torch.cuda.synchronize()
+
+
+class BatchNormStats:
+    """``runtime.ema_bn_reestimate_rows``: BatchNorm statistics re-estimated for an EMA's weights (module docstring).
+
+    ``X`` is the training split on the training device; the ``rows`` rows (a multiple of ``batch_size``) are drawn once,
+    here, and kept on the device. :meth:`load` puts EMA ``i`` into the evaluation copy with statistics re-estimated for
+    its weights; the statistics of each EMA's last re-estimation are kept with a copy of the weights they belong to,
+    so that the checkpoint saved after a readout holds exactly the statistics that readout used (they are re-estimated
+    whenever the weights differ by a single bit)."""
+
+    def __init__(self, X: torch.Tensor, rows: int, batch_size: int, seed: int = BN_ROWS_SEED):
+        n, rows, batch_size = int(X.shape[0]), int(rows), int(batch_size)
+        if rows < 1 or batch_size < 1 or rows % batch_size:
+            raise ValueError(f"runtime.ema_bn_reestimate_rows ({rows:,}) must be a positive multiple of "
+                             f"train.batch_size ({batch_size:,})")
+        if rows > n:
+            raise ValueError(f"runtime.ema_bn_reestimate_rows ({rows:,}) exceeds the {n:,} training rows")
+        self.rows, self.batch_size, self.seed = rows, batch_size, int(seed)
+        self.indices = reestimation_rows(n, rows, self.seed)
+        self.device = X.device
+        self.X = X[torch.from_numpy(self.indices).to(X.device)]
+        self.calls, self.reused, self.seconds = 0, 0, 0.0
+        self._last: dict[int, tuple[torch.Tensor, list[torch.Tensor]]] = {}
+
+    def describe(self) -> dict[str, int]:
+        """What checkpoints, eval files and summary.json record (``bn_reestimate``)."""
+        return {"rows": self.rows, "batch_size": self.batch_size, "batches": self.rows // self.batch_size,
+                "seed": self.seed}
+
+    @staticmethod
+    def _buffers(model: torch.nn.Module) -> list[torch.Tensor]:
+        return [b for m in batchnorm_layers(model) for b in (m.running_mean, m.running_var, m.num_batches_tracked)]
+
+    @torch.no_grad()
+    def reestimate(self, model: torch.nn.Module) -> None:
+        """Reset and re-estimate every BatchNorm layer's running statistics of ``model`` in place, from its current
+        parameters, over the fixed rows; every module's mode and every layer's momentum are restored."""
+        layers = batchnorm_layers(model)
+        if not layers:
+            return
+        t0 = time.perf_counter()
+        modes = [(m, m.training) for m in model.modules()]
+        momenta = [m.momentum for m in layers]
+        try:
+            model.eval()  # dropout off
+            for m in layers:
+                m.reset_running_stats()  # running_mean 0, running_var 1, num_batches_tracked 0
+                m.train()
+            for k, i in enumerate(range(0, self.rows, self.batch_size), start=1):
+                for m in layers:  # the cumulative average: batch k enters with weight 1/k (momentum=None's factor,
+                    m.momentum = 1.0 / k  # computed here instead of from num_batches_tracked on the device)
+                model(self.X[i:i + self.batch_size])
+        finally:
+            for m, momentum in zip(layers, momenta):
+                m.momentum = momentum
+            for m, mode in modes:
+                m.training = mode
+        _sync(self.device)
+        self.calls += 1
+        self.seconds += time.perf_counter() - t0
+
+    @torch.no_grad()
+    def load(self, ema: WeightEMA, i: int, model: torch.nn.Module) -> torch.nn.Module:
+        """Load EMA ``i`` into ``model`` (the evaluation copy) with BatchNorm statistics re-estimated for its weights,
+        or those of EMA ``i``'s last re-estimation if its weights are bit-identical to the ones then."""
+        vec = ema.vector(i)
+        torch.nn.utils.vector_to_parameters(vec, list(model.parameters()))
+        last = self._last.get(i)
+        if last is not None and last[0].shape == vec.shape and torch.equal(last[0], vec):
+            for b, saved in zip(self._buffers(model), last[1]):
+                b.copy_(saved)
+            self.reused += 1
+            return model
+        self.reestimate(model)
+        self._last[i] = (vec, [b.detach().clone() for b in self._buffers(model)])
+        return model

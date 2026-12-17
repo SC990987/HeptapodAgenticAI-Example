@@ -5,7 +5,9 @@ recomputation from the val AUCs, also across a resume, a resume from a checkpoin
 existed, and a continuation. The diagnostics: switched on, they leave training bit-identical (AdamW with dropout and
 kept EMAs, BatchNorm, LayerNorm with shortcuts, the paper protocol's SGD); their window and probe records hold what
 higgs.diagnostics documents, with update RMS and gradient norms equal to a direct computation; the probe draws no
-random numbers, changes no buffer and restores the mode; a resumed run writes the same records."""
+random numbers, changes no buffer and restores the mode; a resumed run writes the same records. The probe's
+gain_off_share (E028) is the share of a normalized layer's units with |gain| < 1e-3, null without a norm, read in the
+probe's one synchronization; the screen readout of q012 reads diagnostics files with and without it alike."""
 import json
 import math
 import textwrap
@@ -20,8 +22,8 @@ from labmind.interrupt import GracefulInterrupt
 from labmind.tracking import Run
 from labmind.tracking.runs import load_run, select_runs
 from higgs import continuation, train
-from higgs.diagnostics import (StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update, preactivations,
-                               probe, read_records)
+from higgs.diagnostics import (GAIN_OFF, LAYER_FIELDS, StepDiagnostics, _layer_stats, auc_fall_new, auc_fall_state,
+                               auc_fall_update, preactivations, probe, read_records)
 from higgs.model import build_model
 
 TIMING = ("t", "samples_per_s", "evaluated_at", "session_seconds", "samples_per_second", "active_seconds")
@@ -621,6 +623,135 @@ def test_probe_values_on_a_network_with_a_dead_layer():
     w2 = opt.state[model.blocks[1].linear.weight]["exp_avg_sq"]
     expected = float((torch.sqrt(w2 / (1 - 0.999)) < 1e-8).float().mean())
     assert out["sqrt_vhat_below_1e-8"]["blocks.1.linear.weight"] == pytest.approx(expected) and expected >= 0.75
+
+
+# ---------------------------------------------------------------- gain_off_share (E028: units the norm gain switches off)
+GAINS = [0.0, 5e-4, -5e-4, 9.99e-4, -9.99e-4, 1e-3, -1e-3, 2e-3]  # the first five have |gain| < 1e-3
+
+
+def _probe_setup(norm, adam_step=True):
+    torch.manual_seed(0)
+    model = build_model(28, {"widths": [16, 16, 16], "activation": "silu", "init": "torch", "norm": norm})
+    opt, _ = train.make_optimizer(model, {"name": "adamw", "lr": 1e-3, "weight_decay": 0.0})
+    if adam_step:
+        model.train()
+        torch.nn.functional.binary_cross_entropy_with_logits(model(torch.randn(64, 28)), torch.ones(64)).backward()
+        opt.step()
+    weights = model.weight_matrices()
+    names = [n for n, p in model.named_parameters() if any(p is w for w in weights)]
+    return model, opt, names, weights
+
+
+@pytest.mark.parametrize("norm", ["batch", "layer", "none"])
+def test_gain_off_share_is_the_share_of_units_with_a_gain_below_1e_3(norm):
+    model, opt, names, weights = _probe_setup(norm)
+    x = torch.randn(300, 28)
+    before = probe(model, x, opt, names, weights)
+    if norm != "none":
+        with torch.no_grad():
+            model.blocks[0].norm.weight[:8] = torch.tensor(GAINS)
+            model.blocks[1].norm.weight.zero_()  # layer 3 keeps its gains (about 1 after one step)
+    out = probe(model, x, opt, names, weights)
+    shares = [L["gain_off_share"] for L in out["layers"]]
+    if norm == "none":  # no norm, no gain: null
+        assert shares == [None] * 3 == [L["gain_off_share"] for L in before["layers"]]
+        return
+    assert [L["gain_off_share"] for L in before["layers"]] == [0.0] * 3
+    assert shares == [5 / 16, 1.0, 0.0]
+    # the share the readout of E028 takes from a checkpoint: |gain| < 1e-3 in the stored parameters
+    sd = model.state_dict()
+    assert shares == [float((sd[f"blocks.{i}.norm.weight"].abs() < 1e-3).double().mean()) for i in range(3)]
+    # the gain switches the unit off: its pre-activation is the norm's bias in every row
+    _, pre = preactivations(model.eval(), x)
+    assert torch.equal(pre[1], model.blocks[1].norm.bias.detach().expand(300, 16))
+
+
+def test_gain_off_share_leaves_the_other_layer_fields_unchanged():
+    torch.manual_seed(1)
+    z, bias = torch.randn(200, 16) * 3, torch.randn(16) * 20
+    gain = torch.ones(16)
+    gain[:3] = torch.tensor([0.0, -2e-4, 5e-3])
+    without_gain, with_gain = _layer_stats(z, bias), _layer_stats(z, bias, gain)
+    assert torch.equal(without_gain[:5], with_gain[:5]) and math.isnan(float(without_gain[5]))
+    assert float(with_gain[5]) == 2 / 16 and LAYER_FIELDS[-1] == "gain_off_share" and GAIN_OFF == 1e-3
+
+
+@pytest.mark.parametrize("norm", ["batch", "layer", "none"])
+def test_the_probe_reads_the_device_once(monkeypatch, norm):
+    # the field comes in the probe's one synchronization: one tolist(), no item(), no other read of a tensor's value
+    # but float() of AdamW's step counters, which live on the host (as before the field existed)
+    model, opt, names, weights = _probe_setup(norm)
+    calls = []
+    for name in ("tolist", "item", "__float__", "__int__", "__bool__", "__index__", "cpu", "numpy"):
+        def counted(self, *a, _orig=getattr(torch.Tensor, name), _name=name, **k):
+            calls.append((_name, self))
+            return _orig(self, *a, **k)
+        monkeypatch.setattr(torch.Tensor, name, counted)
+    probe(model, torch.randn(300, 28), opt, names, weights)
+    monkeypatch.undo()
+    steps = [opt.state[w]["step"] for w in weights]
+    assert [n for n, _ in calls if n == "tolist"] == ["tolist"]
+    floats = [t for n, t in calls if n == "__float__"]
+    assert len(floats) == len(weights) and all(any(t is s for s in steps) for t in floats)
+    assert all(s.device.type == "cpu" for s in steps)
+    assert {n for n, _ in calls} <= {"tolist", "__float__"}
+
+
+@pytest.mark.parametrize("norm", ["batch", "layer", "none"])
+def test_training_writes_gain_off_share_in_every_probe(modern, norm):
+    assert train.main(m(*DIAG, f"model.norm={norm}", "experiment.name=gain")) == 0
+    rec = one_run(modern, "gain")
+    probes = [r for r in read_records(rec.path / "diagnostics.jsonl") if r["kind"] == "probe"]
+    assert [p["step"] for p in probes] == list(range(6, 6 * SPE + 1, 6))
+    for p in probes:
+        assert [list(L) for L in p["layers"]] == [["layer", *LAYER_FIELDS]] * 3
+        assert all((L["gain_off_share"] is None) if norm == "none" else 0 <= L["gain_off_share"] <= 1
+                   for L in p["layers"])
+    if norm != "none":  # the last probe follows the last update: the share in last.pt's parameters
+        sd = ckpt(rec)["model"]
+        assert [L["gain_off_share"] for L in probes[-1]["layers"]] == \
+            [float((sd[f"blocks.{i}.norm.weight"].abs() < 1e-3).double().mean()) for i in range(3)]
+
+
+def _screen_readout():
+    """analysis/i003_screen_readout.py, the registered readout of q012 (E023), under a name of its own."""
+    import importlib.util
+    import sys
+
+    path = Path(__file__).resolve().parents[1] / "analysis" / "i003_screen_readout.py"
+    spec = importlib.util.spec_from_file_location("i003_screen_readout_for_diagnostics", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_screen_readout_reads_diagnostics_with_and_without_gain_off_share(modern, tmp_path):
+    # q012's diagnostics files (E023) were written before the field; the screen readout reads both formats alike
+    sr = _screen_readout()
+    assert train.main(m("+runtime.diagnostics=true", "+runtime.diag_window_steps=25",
+                        "+runtime.diag_probe_every_steps=25", "model.norm=batch", "experiment.name=w25")) == 0
+    rec = one_run(modern, "w25")
+    old = tmp_path / "before-the-field"
+    old.mkdir()
+    lines = []
+    for line in (rec.path / "diagnostics.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        for L in r.get("layers", []) if r.get("kind") == "probe" else []:
+            assert L.pop("gain_off_share") == 0.0
+        lines.append(json.dumps(r, separators=(",", ":")))
+    (old / "diagnostics.jsonl").write_text("\n".join(lines) + "\n")
+    new_d, old_d = sr.diagnostics_of(rec.path, "new"), sr.diagnostics_of(old, "old")
+    assert len(new_d["windows"]["last"]) == 6 and new_d["windows"]["last"][-1] == 6 * SPE  # the last one partial
+    for k in ("first", "last", "loss_mean"):
+        assert np.array_equal(new_d["windows"][k], old_d["windows"][k])
+    assert np.array_equal(new_d["loss"], old_d["loss"]) and np.array_equal(new_d["rms"], old_d["rms"])
+    assert (new_d["params"], new_d["weights"]) == (old_d["params"], old_d["weights"])
+    assert [[without(L, "gain_off_share") for L in p["layers"]] for p in new_d["probes"]] == \
+        [p["layers"] for p in old_d["probes"]] and len(new_d["probes"]) == 5
+    spikes = np.zeros(len(new_d["loss"]), dtype=bool)
+    spikes[[9, 60]] = True
+    assert sr.deaths(new_d["probes"], 30, spikes) == sr.deaths(old_d["probes"], 30, spikes)
 
 
 # ---------------------------------------------------------------- config

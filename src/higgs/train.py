@@ -36,6 +36,16 @@ Optional, all off by default:
   ``python -m higgs.evaluate --checkpoint ema<k>_best`` evaluates the weights. Training is
   unchanged: readouts and checkpoint saves draw no random numbers. A resume that changes
   the switch after the first readout is refused.
+* ``runtime.ema_bn_reestimate_rows: N`` (needs ``train.ema_windows_epochs``; a runtime key, so the
+  run id does not change): with BatchNorm, every EMA readout and every EMA checkpoint
+  (``ema<k>.pt``, ``ema<k>_best.pt``) uses BatchNorm statistics re-estimated for the averaged
+  weights on N fixed training rows (a multiple of ``train.batch_size``; ``higgs.ema.BatchNormStats``)
+  instead of the live network's. Recorded as ``bn_reestimate`` in those checkpoints, in
+  ``eval/val@ema<k>.json`` and in ``summary.json`` (``ema.bn_reestimate``). Training is unchanged:
+  the rows come from their own generator, the re-estimation runs in the evaluation copy without
+  gradients and with dropout off. Without BatchNorm it changes nothing; with BatchNorm and EMAs but
+  without it, a warning is logged (the readouts are then those of I005). A resume that changes it
+  after the first readout is refused.
 * ``runtime.snapshot_every_epochs: k``: keep ``checkpoints/epoch_XXXX.pt`` only at
   multiples of k (up to ``runtime.keep_snapshots`` of them).
 * ``train.augment``: symmetry copies and cut-out on the training batches only
@@ -77,7 +87,7 @@ from higgs import continuation, stopping
 from higgs.augment import build_augmenter
 from higgs.data import load_split
 from higgs.diagnostics import StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update
-from higgs.ema import WeightEMA
+from higgs.ema import BatchNormStats, WeightEMA, batchnorm_layers
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at, momentum_at
 
@@ -204,33 +214,50 @@ def to_device(arr: np.ndarray, device: torch.device) -> torch.Tensor:
     return torch.from_numpy(arr).to(device)
 
 
+def load_ema(ema: WeightEMA, ema_model, model, i: int, bn: BatchNormStats | None = None):
+    """EMA ``i`` in ``ema_model``: with BatchNorm statistics re-estimated for its weights (``bn``,
+    ``runtime.ema_bn_reestimate_rows``), else with the live model's buffers (as before the switch existed)."""
+    if bn is None:
+        return ema.copy_to(ema_model, i, buffers_from=model)
+    return bn.load(ema, i, ema_model)
+
+
 def evaluate_emas(ema: WeightEMA, ema_model, model, XV: torch.Tensor, YV: torch.Tensor, yv_np: np.ndarray,
-                  batch_size: int) -> dict[str, tuple[float, np.ndarray, float]]:
-    """``{ema name: (val loss, val scores, val auc)}`` for every EMA, evaluated in ``ema_model``."""
+                  batch_size: int, bn: BatchNormStats | None = None) -> dict[str, tuple[float, np.ndarray, float]]:
+    """``{ema name: (val loss, val scores, val auc)}`` for every EMA, evaluated in ``ema_model`` (:func:`load_ema`)."""
     out = {}
     for i, name in enumerate(ema.names):
-        ema.copy_to(ema_model, i, buffers_from=model)
+        load_ema(ema, ema_model, model, i, bn)
         loss, scores = predict(ema_model, XV, YV, batch_size)
         out[name] = (loss, scores, roc_auc(yv_np, scores))
     return out
 
 
+def ema_payload(ema: WeightEMA, ema_model, i: int, epoch: int, bn: BatchNormStats | None = None,
+                **extra: Any) -> dict[str, Any]:
+    """The content of ``checkpoints/ema<k>.pt`` and ``ema<k>_best.pt`` (``bn_reestimate`` only with the switch)."""
+    payload = {"model": ema_model.state_dict(), "epoch": epoch, **extra, "window_epochs": ema.windows[i],
+               "start_epoch": ema.start_epoch, "updates": ema.updates}
+    if bn is not None:
+        payload["bn_reestimate"] = bn.describe()
+    return payload
+
+
 def keep_ema_bests(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[float, np.ndarray, float]],
-                   bests: dict[str, dict[str, Any]], epoch: int, ckpt: CheckpointManager) -> list[str]:
+                   bests: dict[str, dict[str, Any]], epoch: int, ckpt: CheckpointManager,
+                   bn: BatchNormStats | None = None) -> list[str]:
     """``runtime.ema_keep_best``: save every EMA whose val AUC in ``evaluated`` (a readout, :func:`evaluate_emas`)
     is finite and strictly higher than its own best so far (ties keep the earlier epoch) to
     ``checkpoints/<name>_best.pt``, and record ``{"epoch", "auc", "loss"}`` in ``bests``. Returns the names that
-    improved."""
+    improved. With ``bn`` the checkpoint holds the BatchNorm statistics the readout used."""
     improved = []
     for i, name in enumerate(ema.names):
         loss, _, auc = evaluated[name]
         prev = bests.get(name)
         if not math.isfinite(auc) or (prev is not None and not auc > prev["auc"]):
             continue
-        ema.copy_to(ema_model, i, buffers_from=model)
-        ckpt.save({"model": ema_model.state_dict(), "epoch": epoch, "val_auc": auc, "val_loss": loss,
-                   "window_epochs": ema.windows[i], "start_epoch": ema.start_epoch, "updates": ema.updates},
-                  name=f"{name}_best")
+        load_ema(ema, ema_model, model, i, bn)
+        ckpt.save(ema_payload(ema, ema_model, i, epoch, bn, val_auc=auc, val_loss=loss), name=f"{name}_best")
         bests[name] = {"epoch": epoch, "auc": auc, "loss": loss}
         improved.append(name)
     return improved
@@ -266,6 +293,16 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     keep_best = bool(keep_best)
     if keep_best and not tr.get("ema_windows_epochs"):
         raise ValueError("runtime.ema_keep_best needs train.ema_windows_epochs")
+    bn_rows = rt.get("ema_bn_reestimate_rows")  # absent or null: off
+    if bn_rows is not None:
+        if isinstance(bn_rows, bool) or not isinstance(bn_rows, int) or bn_rows < 1:
+            raise ValueError("runtime.ema_bn_reestimate_rows must be a positive number of training rows (or null), "
+                             f"not {bn_rows!r}")
+        if not tr.get("ema_windows_epochs"):
+            raise ValueError("runtime.ema_bn_reestimate_rows needs train.ema_windows_epochs")
+        if bn_rows % int(tr["batch_size"]):
+            raise ValueError(f"runtime.ema_bn_reestimate_rows ({bn_rows:,}) must be a multiple of train.batch_size "
+                             f"({int(tr['batch_size']):,})")
     diagnostics = rt.get("diagnostics")  # absent or null: off
     if diagnostics is not None and not isinstance(diagnostics, bool):
         raise ValueError(f"runtime.diagnostics must be true or false, not {diagnostics!r}")
@@ -290,6 +327,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     n, d = X.shape
     print(f"[higgs] {run.run_id}: train {n:,} x {d}, val {XV.shape[0]:,} on {device} "
           f"(loaded in {time.time() - t_load:.1f}s)", flush=True)
+    if bn_rows is not None and bn_rows > n:
+        raise ValueError(f"runtime.ema_bn_reestimate_rows ({bn_rows:,}) exceeds the {n:,} training rows")
     augmenter = build_augmenter(tr.get("augment"), X, cfg["data"], seed)  # None unless train.augment is on
     if augmenter is not None:
         run.event("augment", **augmenter.describe())
@@ -377,6 +416,41 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             state.setdefault("ema_best", {})
         else:
             state.pop("ema_best", None)
+    # runtime.ema_bn_reestimate_rows: BatchNorm statistics re-estimated for the averaged weights (higgs.ema). Only a
+    # model with BatchNorm layers is affected; without them the switch changes nothing, not even last.pt.
+    bn = None
+    if ema is not None and batchnorm_layers(model):
+        if bn_rows:
+            bn = BatchNormStats(X, bn_rows, bs)  # the rows are drawn here, by their own generator
+            print(f"[higgs] runtime.ema_bn_reestimate_rows: the EMAs' BatchNorm statistics are re-estimated for the "
+                  f"averaged weights on {bn.rows:,} training rows ({bn.rows // bs} batches of {bs:,}; rows from "
+                  f"numpy default_rng({bn.seed})) before every EMA readout and EMA checkpoint", flush=True)
+        else:
+            msg = ("the model has BatchNorm layers and train.ema_windows_epochs is set, but "
+                   "runtime.ema_bn_reestimate_rows is not: the EMA readouts (auc_ema<k>, loss_ema<k>), "
+                   "eval/val@ema<k>.json, ema<k>.pt and ema<k>_best.pt use the live network's BatchNorm statistics, "
+                   "not statistics of the averaged weights (I005)")
+            run.event("warning", topic="ema_bn_live_statistics", message=msg)
+            print(f"[higgs] WARNING: {msg}", flush=True)
+        # Like runtime.ema_keep_best, the setting is in the checkpointed state (only with the switch on, so last.pt is
+        # unchanged without it), and a resume that changes it after the EMAs' first readout is refused: the readouts
+        # and kept checkpoints would mix statistics of two kinds.
+        want = bn.describe() if bn is not None else None
+        if from_checkpoint and state.get("ema_bn_reestimate") != want and state["epoch"] > ema.start_epoch:
+            def kind(x):
+                return ("off (the live network's statistics)" if x is None else
+                        f"{x['rows']:,} rows (statistics re-estimated for the averaged weights)")
+            raise RuntimeError(f"runtime.ema_bn_reestimate_rows is {kind(want)}, but this run's EMAs were read with "
+                               f"{kind(state.get('ema_bn_reestimate'))} up to epoch {state['epoch']} "
+                               "(checkpoints/last.pt); resume with that setting, or start a new run (a new "
+                               "experiment.name keeps the config hash)")
+        if want is not None:
+            state["ema_bn_reestimate"] = want
+        else:
+            state.pop("ema_bn_reestimate", None)
+    elif bn_rows:
+        print("[higgs] runtime.ema_bn_reestimate_rows: the model has no BatchNorm layer; nothing to re-estimate",
+              flush=True)
     last_ema: dict[str, tuple[float, np.ndarray, float]] | None = None
     last_ema_epoch = None
     diag = None
@@ -512,11 +586,13 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 # also at this run's new bests, so `labmind compare --also auc_emaK` finds the EMA metrics on
                 # the evaluation that model selection picks
                 if new_run_best or stop_now or done % ema_eval_every == 0:
-                    last_ema, last_ema_epoch = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs), done
+                    last_ema = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs, bn)
+                    last_ema_epoch = done
                     for name, (eloss, _, eauc) in last_ema.items():
                         extra[f"auc_{name}"], extra[f"loss_{name}"] = eauc, eloss
                     if keep_best:
-                        improved = keep_ema_bests(ema, ema_model, model, last_ema, state["ema_best"], done, ckpt)
+                        improved = keep_ema_bests(ema, ema_model, model, last_ema, state["ema_best"], done, ckpt,
+                                                  bn)
             run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
                          lr=lr, momentum=momentum, **extra)
             line = (f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
@@ -580,18 +656,18 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
         # The EMAs at the stop: weights in checkpoints/ema<k>.pt, validation metrics and per-example scores in
         # eval/val@ema<k>.json and _scores.npz (the names evaluate.py uses for non-final checkpoints).
         if last_ema is None or last_ema_epoch != state["epoch"]:
-            last_ema = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs)
+            last_ema = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs, bn)
         ema_summary = {"windows_epochs": ema.windows, "every_steps": ema.every, "start_epoch": ema.start_epoch,
                        "start_step": ema.start_step, "updates": ema.updates, "final": {}}
         for i, name in enumerate(ema.names):
             eloss, escores, eauc = last_ema[name]
-            ema.copy_to(ema_model, i, buffers_from=model)
-            ckpt.save({"model": ema_model.state_dict(), "epoch": state["epoch"], "val_auc": eauc,
-                       "window_epochs": ema.windows[i], "start_epoch": ema.start_epoch, "updates": ema.updates},
-                      name=name)
+            load_ema(ema, ema_model, model, i, bn)  # with bn: the statistics of the readout at the stop
+            ckpt.save(ema_payload(ema, ema_model, i, state["epoch"], bn, val_auc=eauc), name=name)
             erec = evaluation_record(yv_np, escores, eloss, cfg)
             erec.update(checkpoint=name, epoch=state["epoch"], window_epochs=ema.windows[i],
                         ema_start_epoch=ema.start_epoch, evaluated_at=utcnow_iso())
+            if bn is not None:
+                erec["bn_reestimate"] = bn.describe()
             write_json(run.eval_dir / f"val@{name}.json", erec)
             np.savez_compressed(run.eval_dir / f"val@{name}_scores.npz", y=yv_np.astype(np.uint8),
                                 score=escores.astype(np.float32))
@@ -602,6 +678,13 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             # val AUC. Not copied into val.json: a maximum over epochs would flatter `labmind compare --also`.
             ema_summary["best"] = {name: dict(state["ema_best"][name]) if name in state["ema_best"] else None
                                    for name in ema.names}
+        if bn is not None:  # runtime.ema_bn_reestimate_rows
+            ema_summary["bn_reestimate"] = bn.describe()
+            run.event("ema_bn_reestimate", **bn.describe(), calls=bn.calls, reused=bn.reused,
+                      seconds=round(bn.seconds, 3))
+            print(f"[higgs] EMA BatchNorm statistics re-estimated {bn.calls} times in this session "
+                  f"({bn.seconds:.1f} s, {bn.seconds / max(bn.calls, 1):.3f} s each); reused for {bn.reused} "
+                  "checkpoint saves", flush=True)
     write_json(run.eval_dir / "val.json", rec)
     np.savez_compressed(run.eval_dir / "val_scores.npz", y=yv_np.astype(np.uint8), score=vscores.astype(np.float32))
     sps = float(np.mean(state["samples_per_s"])) if state["samples_per_s"] else None

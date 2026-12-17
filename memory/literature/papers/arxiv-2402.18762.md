@@ -126,6 +126,7 @@ units" reading of the Adam reset (l.1001). No tabular data, no AUC. Not on this 
   BatchNorm adds running statistics at evaluation (see the residual-MLP technique note on EMA weights).
 - **Keep decay with the norm** (config only, `optim.weight_decay` 1e-2 to 2e-2 already used): the paper's combination.
 - **Reset Adam's moments of re-initialized units** if a reset method is tried (card arxiv:2306.13812).
+- Result in this project (I003, E024 and E025, 2026-12-16): both norms before the activation prevented the collapse (6 of 6 seeds each, with dropout at decay 1e-4 and at decay 4e-2). Under decay 2e-2 and 4e-2 many units were switched off by a norm gain near 0 instead of dying (E025, Results).
 
 ## Citation
 

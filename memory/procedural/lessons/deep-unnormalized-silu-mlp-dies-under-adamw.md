@@ -4,25 +4,30 @@ id: deep-unnormalized-silu-mlp-dies-under-adamw
 title: 'An unnormalized SiLU MLP under AdamW can collapse to a constant output when
   a hidden layer dies: at depth 8, with dropout, or at weight decay 4e-2 (which recovered)'
 kind: troubleshooting
-status: hypothesis
+status: supported
 scope: [higgs, tabular, mlp, silu, adamw, no-normalization, batch-1024]
 evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
   'run:modern-mlp-adamw-8x512/313046bbf4-s2', E006-modern-mlp-baseline-5x512-silu-adamw-cos,
   E015-dropout-0-1-on-every-hidden-layer-of-the, E016-dropout-0-2-on-every-hidden-layer-of-the,
   E020-weight-decay-4e-2-against-2e-2-for-the-l, E019-weight-decay-2e-2-at-120-epochs-the-regi,
-  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py']
+  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py',
+  E023-i003-screen-controls-three-collapses-rep, E024-layernorm-before-the-activation-against, E025-batchnorm-before-the-activation-against,
+  E026-adam-beta2-0-95-instead-of-0-999-against, E027-layernorm-with-residual-connections-at-d,
+  'script:analysis/i003_screen_readout.py', 'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:2106.11959']
 created: '2026-12-13'
-updated: '2026-12-15'
+updated: '2026-12-16'
 ---
 
 ## Lesson
 When a deep MLP without normalization or residual connections ends with a validation AUC of exactly 0.5, check for a
 dead layer before reading the result as a property of the architecture: in E008 an 8x512 SiLU network under AdamW
 (lr 2e-3, wd 1e-4, batch 1024) collapsed to a constant output in both seeds (epochs 4 and 10), because every unit of
-one hidden layer had a pre-activation far below zero on every row, so no gradient reached any weight again. Fixes to
-try, none tested yet in this project: normalization with a residual path (the pre-norm residual block of card
-`arxiv:2106.11959`, eq. resnet), a lower learning rate, gradient clipping.
+one hidden layer had a pre-activation far below zero on every row, so no gradient reached any weight again. Tested
+fixes (I003 screen, 2026-12-16, 40 epochs, validation): LayerNorm or BatchNorm between each linear map and its SiLU
+prevented the collapse in 6 of 6 seeds each (dropout 0.1 and weight decay 4e-2 at depth 5; E024, E025), and LayerNorm
+with identity shortcuts did at depth 8 (3 of 3; E027); AdamW β2 0.95 prevented it at weight decay 4e-2 but brought it
+forward with dropout 0.1 (E026). Untested: a lower learning rate, gradient or update clipping.
 
 ## When it applies (and when it does not)
 - Symptoms in the order seen in E008's two runs (the order is observed, not shown to be causal): the activations
@@ -38,9 +43,21 @@ try, none tested yet in this project: normalization with a residual path (the pr
 - Depth is not required: at depth 5 (5x512, lr 4e-3, wd 1e-4), dropout 0.1 or 0.2 on every hidden layer triggers the
   same collapse in 6 of 6 seeds (E015, E016; 2026-12-14), at epochs 5-7, with an entire hidden layer dead and zero
   second moments; without dropout, none of 18 runs of the same screen collapsed.
-- Not seen with tanh, SGD and batch 100 (the paper's DN, E003), nor tested with normalization, residual connections,
-  other activations, other optimizers or learning rates below 2e-3 at depth 8. Two seeds of one configuration: a
-  hypothesis about what makes a deep network trainable here, not a measured fix.
+- Not seen with tanh, SGD and batch 100 (the paper's DN, E003). With a norm before each SiLU it did not occur in 21
+  runs (E024, E025, E027); other activations, other optimizers and learning rates below 2e-3 at depth 8 are untested.
+- At single steps (E023's replays, 2026-12-16): each collapse starts with batches whose own loss lies far above the
+  mean + 3.2 SD of the 10,000 before them, and the update RMS spikes on the same step (E020 s3: batch BCE 2.71, RMS
+  15-28 in all six weight matrices; E015 s2: 0.83, out.weight 15.2, then an 18,188-step drift; E022 s7: six batches
+  of 0.59-416.6 at the end of epoch 40). No replay has an RMS spike 1-8 steps before its onset, so a spike of the
+  update RMS is no early warning here; the depth-8 seed 3 is the exception (out.weight at or above 2.3 at 19 of the 30
+  steps before its loss rose). The layers die after the spikes (E020 s3: layer 5 99.4% dead 133 steps after its first
+  large batch), from the top; hidden layer 1 never reached 50% dead.
+- Normalized networks lose units another way, which the dead criterion below does not see: under weight decay 2e-2
+  or 4e-2 the norm gain of many units goes to near 0 (below 1e-3 in 47-58% of BatchNorm layer-1 units, 20-45% with
+  LayerNorm, and up to 84% of layer 5), and with BatchNorm such a unit sits with gain 0 and its shift at SiLU's
+  minimum (−1.2785, where SiLU's derivative is zero), its incoming and outgoing weights receiving gradients below 1e-8
+  (AdamW's second moment). No collapse followed in 40 epochs; whether it costs accuracy, or whether such units come
+  back, is not measured.
 - Weight decay at 1e-4 cannot repair it within a run: its whole-run shrink factor is 0.962 (E006,
   `analysis/q006_curves.py`, section 4), while the dead layer's largest pre-activations were −95 (seed 1) and
   −1,833 (seed 2).
@@ -91,6 +108,19 @@ try, none tested yet in this project: normalization with a residual path (the pr
   41, 0.8427 after 42; final val AUC 0.88733; 5% / 53% / 66% of hidden layers 3-5 dead at the final weights, sqrt of
   AdamW's second moment above 1e-8 in 45% of W4 and 16% of W5 (other seeds 82-100% and 63-74%).
 - Card `arxiv:2106.11959` (Ideas to test) for the pre-norm residual block, a candidate fix only.
+- E023 (2026-12-16; `analysis/i003_screen_readout.py`, `analysis/i003_screen_diagnosis.py` section 5): replays of
+  E015 s2, E020 s3 and E022 s7 with step-level diagnostics equal their originals in every logged value; rule 2 counted
+  3 collapses, 0 with an update-RMS spike 1-8 steps before the onset (onset batches 28,872, 40,117; E022 s7's rule
+  onset 380,226 is a single batch 10,000 steps before its collapse at 390,054-390,407). 13 of E022 s7's 20 batches more
+  than 10 SDs above their bar hold one of their epoch's most extreme input rows (binomial p 3.9e-9 against 0.1), 0 of 7
+  in each of E015 s2 and E020 s3. A third depth-8 seed collapsed (val AUC 0.5 from epoch 5).
+- E024-E027 (2026-12-16; registered readout, final weights): with LayerNorm 0 of 6 seeds fail in beds A and C
+  (auc_fall_max at most 0.00567), with BatchNorm 0 of 6 (at most 0.00068), against 6 of 6 controls (Fisher one-sided p
+  0.0011 each); at weight decay 2e-2 the final val AUC is 0.88418 ± 0.00051 (LayerNorm) and 0.88671 ± 0.00035
+  (BatchNorm) against E014's 0.88374 ± 0.00038. β2 0.95: 3 of 3 fail with dropout 0.1 (val AUC below 0.6 from epoch 4
+  against 7, 5, 7), 0 of 3 at weight decay 4e-2. LayerNorm with shortcuts at depth 8: 0 of 3 fail against 3 of 3, final
+  val AUC 0.86192 ± 0.00076 (5x512 at the same lr, E006: 0.86403, 0.86494). No unit dead (largest pre-activation
+  below −10) in any normalized run at the final weights (`analysis/i003_screen_diagnosis.py` sections 2 and 7).
 
 ## How to apply
 - Detect: a final val AUC of 0.5, or `eval/val_scores.npz` with one distinct value, means a constant output. Then
@@ -99,6 +129,11 @@ try, none tested yet in this project: normalization with a residual path (the pr
   (`exp_avg_sq`) in `checkpoints/last.pt`. A 100% dead or constant layer and zero second moments confirm it.
 - Watch for it while training: in both E008 runs, spikes of the running training loss during the high-lr phase
   preceded the jump (two runs; untested as a warning sign); the val AUC per epoch shows the jump one epoch later.
+  With `runtime.diagnostics` on, the per-step batch loss against the mean + 3.2 SD of the 10,000 before it locates
+  the first large batches; in a long run take the group of large batches that starts the last rise of the running
+  loss, not the first one (E022 s7 had 20 such groups after epoch 1).
+- Prevent it: put LayerNorm or BatchNorm before each SiLU (E024, E025). With BatchNorm, read any weight EMA only after
+  recomputing the BatchNorm statistics for the EMA weights (E025; lesson `read-annealed-adamw-decline-on-a-weight-ema`).
   Count rises across epoch boundaries too: the last stretch of each epoch is not logged, and E022 seed 7's jump
   (+0.2319) and seed 8's spike (+0.0715) fall across a boundary.
 - Before reading depth as a hypothesis result, make the deeper network trainable first (normalization, residual

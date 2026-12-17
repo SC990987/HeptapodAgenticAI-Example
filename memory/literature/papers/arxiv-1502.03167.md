@@ -106,6 +106,7 @@ Single runs. Not on this project's task; no benchmarks file.
   activation, as in l.450). Per-unit centring over the batch directly prevents the I003 state "a unit's pre-activation
   below -10 for every row", unless the learned shift beta and scale gamma move there. The paper's own reading suggests
   dropout can then be dropped. Cost: small; BatchNorm1d at batch 1024 on MPS to be timed.
+- Result in this project (I003, E025, 2026-12-16): `model.norm: batch` prevented the collapse in 6 of 6 seeds and raised the final-weights val AUC at weight decay 2e-2 by +0.00296 (95% CI +0.00135 to +0.00458); chosen for I003's final model (E028). Under weight decay many units ended with a gain near 0 and the shift at SiLU's minimum, and the project's EMA readouts need the statistics re-estimated for the averaged weights. Technique note `batchnorm-between-the-linear-map-and-the-activation-of-each`.
 
 ## Citation
 

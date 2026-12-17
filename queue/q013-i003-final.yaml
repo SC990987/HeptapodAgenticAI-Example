@@ -1,0 +1,54 @@
+name: q013-i003-final
+description: "E028, the final model of I003, and E029, BatchNorm at weight decay 4e-2: 10 runs on the full protocol data (train rows [0, 10M), the whole 500k validation split), one entry per run. E028 (entries 0-4): I002's final configuration (E022) with BatchNorm before each SiLU (configs/modern/i003_final.yaml: model.norm batch, E025's fix; training hash 1732524321), seeds 4-8, i003-final/1732524321-s4 to -s8; seed 7 (entry 3) also writes E023's step-level diagnostics (three runtime keys as entry overrides, so its run id stays the configuration's). E029 (entries 5-9): E028's configuration at weight decay 4e-2 (configs/modern/i003_final_wd4e-2.yaml; ece0601371), seeds 4-8, i003-final-wd4e-2/ece0601371-s4 to -s8. Each config differs from its parent only in the keys its record states (tests/test_configs.py). Both EMAs (1 and 5 epochs) are read on validation at every epoch and kept at their best val AUC (E022's runtime keys); with runtime.ema_bn_reestimate_rows: 262144 (a runtime key; I005) every EMA readout and every EMA checkpoint (ema1_best.pt, ema5_best.pt, ema1.pt, ema5.pt) uses BatchNorm statistics re-estimated for the averaged weights on 262,144 fixed training rows (numpy default_rng(20261216), 256 batches of 1,024), recorded as bn_reestimate in those checkpoints, in eval/val@ema<k>.json and in summary.json; training is bit-identical with it on or off (tests/test_ema_bn.py). Every run logs I003's issue metric at every validation evaluation. The decision rules are in the records; analysis/i003_final_readout.py applies them and was written and checked on fake run directories before these runs (--selftest, tests/test_i003_final_readout.py). Alone on the GPU about 16.5 h (15.9-16.9 h). Per run: E022's 120-epoch time alone (4,574-4,744 s, labmind runs) times BatchNorm's cost in I003's screen (x1.215-1.228: the bed C and D runs with and without BatchNorm, paired by seed), plus 240 re-estimations (2 EMAs x 120 epochs) at an estimated 0.3-0.5 s each on the GPU (measured 1.19-1.33 s on the CPU, the time of 89-95 training steps there; not measured on the GPU, which q007 has): 94-99 min. E028's seed 7 adds the diagnostics (+1,036 s in E023's replay of E022's seed 7; budgeted at +1,040-1,300 s with BatchNorm's ten extra parameter tensors): 111-121 min. E028's five runs 8.1-8.6 h, E029's five 7.8-8.3 h. Run it alone: two runs sharing this GPU do only one solo run's worth of work between them, so stop q007 first (Ctrl-C once in its terminal; the same command resumes it later). Before the queue, the MPS check (tests/test_ema_bn_mps.py: four short MPS runs, the switch off, off, on, and on with the diagnostics, must train bit-identically, the re-estimated readouts must be finite and the kept EMA checkpoint must reproduce its logged val AUC and BCE through higgs.evaluate on MPS; q013 does not start otherwise); after it, the validation evaluation of the kept 1-epoch EMA, E028's five runs and then E029's (a few minutes), which the readout needs: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_ema_bn_mps.py && .venv.nosync/bin/labmind queue run queue/q013-i003-final.yaml --notify && .venv.nosync/bin/python -m higgs.evaluate i003-final/1732524321-s4 i003-final/1732524321-s5 i003-final/1732524321-s6 i003-final/1732524321-s7 i003-final/1732524321-s8 --split val --checkpoint ema1_best && .venv.nosync/bin/python -m higgs.evaluate i003-final-wd4e-2/ece0601371-s4 i003-final-wd4e-2/ece0601371-s5 i003-final-wd4e-2/ece0601371-s6 i003-final-wd4e-2/ece0601371-s7 i003-final-wd4e-2/ece0601371-s8 --split val --checkpoint ema1_best; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify (the part after ';' resumes q007 whatever happened before it, so a Ctrl-C during q013 starts q007 at once; with HIGGS_MPS_CHECK=1 on a machine without MPS the check fails rather than skipping). E028 alone, about 8.4 h (8.1-8.6 h): HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_ema_bn_mps.py && .venv.nosync/bin/labmind queue run queue/q013-i003-final.yaml --only 0,1,2,3,4 --notify && .venv.nosync/bin/python -m higgs.evaluate i003-final/1732524321-s4 i003-final/1732524321-s5 i003-final/1732524321-s6 i003-final/1732524321-s7 i003-final/1732524321-s8 --split val --checkpoint ema1_best; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify (E029's entries can follow later with --only 5,6,7,8,9 and E029's evaluation). Then the validation readout on the CPU (3 threads, so q007 can train meanwhile): .venv.nosync/bin/python analysis/i003_final_readout.py --validation --threads 3. No test evaluation before that readout is in the record and committed; the one registered test evaluation is E028's, at the checkpoint its rule 3 keeps; E029 has none. Memory as E022's runs (the re-estimation rows add 29 MB on the GPU); disk about 1.0 GB (about 60 MB per run, as E022's, and seed 7's diagnostics.jsonl, about 0.4 GB: E022's replay wrote 0.25 GB with 12 parameter tensors, BatchNorm brings 22)."
+created: '2026-12-16'
+created_by: agent
+estimated_hours: 16.5
+runs:
+  # One entry per run, so a queue stopped early leaves whole runs, and an interrupted run resumes where it stopped
+  # (bit-identical, the kept EMAs and their re-estimated BatchNorm statistics included). analysis/i003_final_readout.py
+  # finds the runs as runs/i003-final/*-s<seed> and runs/i003-final-wd4e-2/*-s<seed> and needs exactly one per seed
+  # with the run ids below: do not train these configs with overrides inside this project (entry 3's overrides are
+  # runtime keys, which leave its run id unchanged). A stop_reason "early_stopping" at epoch 120 is not an early stop:
+  # MonitorBased is deferred to min_epochs. Never evaluate these runs on the test split except by E028's registered
+  # command, after the validation readout; E029's runs have no registered test evaluation.
+  - config: configs/modern/i003_final.yaml
+    seeds: [4]
+    note: "E028 seed 4 (run id i003-final/1732524321-s4): I002's final configuration with BatchNorm before each SiLU, EMA BatchNorm statistics re-estimated, 120 epochs; about 97 min (94-99)"
+    record: E028-final-model-of-i003-i002-s-final-configu
+  - config: configs/modern/i003_final.yaml
+    seeds: [5]
+    note: "E028 seed 5 (run id i003-final/1732524321-s5): I002's final configuration with BatchNorm before each SiLU, EMA BatchNorm statistics re-estimated, 120 epochs; about 97 min (94-99)"
+    record: E028-final-model-of-i003-i002-s-final-configu
+  - config: configs/modern/i003_final.yaml
+    seeds: [6]
+    note: "E028 seed 6 (run id i003-final/1732524321-s6): I002's final configuration with BatchNorm before each SiLU, EMA BatchNorm statistics re-estimated, 120 epochs; about 97 min (94-99)"
+    record: E028-final-model-of-i003-i002-s-final-configu
+  - config: configs/modern/i003_final.yaml
+    seeds: [7]
+    overrides: ["+runtime.diagnostics=true", "+runtime.diag_window_steps=25", "+runtime.diag_probe_every_steps=250"]
+    note: "E028 seed 7 (run id i003-final/1732524321-s7): as seeds 4-6, with E023's step-level diagnostics (runtime keys: the run id is the configuration's); about 116 min (111-121)"
+    record: E028-final-model-of-i003-i002-s-final-configu
+  - config: configs/modern/i003_final.yaml
+    seeds: [8]
+    note: "E028 seed 8 (run id i003-final/1732524321-s8): I002's final configuration with BatchNorm before each SiLU, EMA BatchNorm statistics re-estimated, 120 epochs; about 97 min (94-99)"
+    record: E028-final-model-of-i003-i002-s-final-configu
+  - config: configs/modern/i003_final_wd4e-2.yaml
+    seeds: [4]
+    note: "E029 seed 4 (run id i003-final-wd4e-2/ece0601371-s4): E028's configuration at weight decay 4e-2; about 97 min (94-99)"
+    record: E029-batchnorm-at-weight-decay-4e-2-instead-o
+  - config: configs/modern/i003_final_wd4e-2.yaml
+    seeds: [5]
+    note: "E029 seed 5 (run id i003-final-wd4e-2/ece0601371-s5): E028's configuration at weight decay 4e-2; about 97 min (94-99)"
+    record: E029-batchnorm-at-weight-decay-4e-2-instead-o
+  - config: configs/modern/i003_final_wd4e-2.yaml
+    seeds: [6]
+    note: "E029 seed 6 (run id i003-final-wd4e-2/ece0601371-s6): E028's configuration at weight decay 4e-2; about 97 min (94-99)"
+    record: E029-batchnorm-at-weight-decay-4e-2-instead-o
+  - config: configs/modern/i003_final_wd4e-2.yaml
+    seeds: [7]
+    note: "E029 seed 7 (run id i003-final-wd4e-2/ece0601371-s7): E028's configuration at weight decay 4e-2; about 97 min (94-99)"
+    record: E029-batchnorm-at-weight-decay-4e-2-instead-o
+  - config: configs/modern/i003_final_wd4e-2.yaml
+    seeds: [8]
+    note: "E029 seed 8 (run id i003-final-wd4e-2/ece0601371-s8): E028's configuration at weight decay 4e-2; about 97 min (94-99)"
+    record: E029-batchnorm-at-weight-decay-4e-2-instead-o

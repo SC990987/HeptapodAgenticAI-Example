@@ -105,6 +105,7 @@ Not on this project's task.
   overfitting already present at the peak (I002: fixed-weight gap 0.021-0.044 at the peaks). The EMA readout needs
   no new code (`train.ema_windows_epochs`), so it is tested first; SWA adds nothing distinct for I002 unless the EMA
   helps.
+- The BatchNorm pass for averaged weights (I003, 2026-12-16): the project's EMA readout copied the live network's BatchNorm statistics; recomputed for the averaged weights, the 5-epoch EMA of E025 read val AUC 0.89630-0.89661 instead of 0.68858-0.70287 (post hoc). E028 re-estimates them on 262,144 training rows before every EMA readout, this paper's extra pass on a subset.
 
 ## Citation
 

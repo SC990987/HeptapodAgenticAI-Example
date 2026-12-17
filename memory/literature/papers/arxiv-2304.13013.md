@@ -147,6 +147,7 @@ task; no benchmarks file.
   slower learning if lowered too much; with clipping, 0.99 did better than lower values (l.745).
 - **Global gradient clipping at norm 1**: config only (`train.grad_clip: 1.0`); removed instability here but lost
   accuracy against update clipping (l.744).
+- Result in this project (I003, E023, 2026-12-16): the three replayed collapses logged RMS_t per tensor at every step. In none did a weight matrix reach RMS_t >= 2.3 in the 8 steps before the loss onset; the RMS spiked on the step of the loss spike itself (lead 0; up to 28.33 in E020 s3). The one collapse with the predictive pattern was a depth-8 run (E023's seed 3), in the output layer (RMS_t >= 2.3 at 19 of the 30 steps before step 40,580), not counted by the rule. StableAdamW stays set aside in I003 (E023, rule 2): untested, not refuted.
 
 ## Citation
 

@@ -108,6 +108,7 @@ numbers in the text. Not on this project's task; no benchmarks file.
   (unlike `model.norm: batch`). Cost: one per-row mean and variance per layer. Evidence for MLPs: Lyle et al. (card
   arxiv:2402.18762) find layer norm plus L2 most effective, but that MLPs need batch-dimension mean subtraction
   (l.1088 there), so screen both `layer` and `batch`.
+- Result in this project (I003, E024, 2026-12-16): `model.norm: layer` prevented the collapse in 6 of 6 seeds (dropout 0.1 and weight decay 4e-2 at depth 5, where 6 of 6 controls collapsed) with no detectable change of val AUC at weight decay 2e-2 (+0.00044, 95% CI -0.00059 to +0.00146), and with shortcuts at depth 8 (E027). Under weight decay 71-84% of the layer-5 gains went to near 0. Technique note `layernorm-between-the-linear-map-and-the-activation-of-each`.
 
 ## Citation
 

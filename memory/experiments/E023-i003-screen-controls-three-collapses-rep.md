@@ -3,8 +3,8 @@ type: experiment
 id: E023-i003-screen-controls-three-collapses-rep
 title: 'I003 screen controls: three collapses replayed with step-level diagnostics,
   and a third depth-8 seed'
-status: queued
-result: pending
+status: completed
+result: supported
 hypothesis: 'Training is deterministic on this machine: replays of three collapses
   (E015 s2, E020 s3, E022 s7) under the current code, with step-level diagnostics
   on, reproduce every training record and validation evaluation of the original runs,
@@ -14,7 +14,8 @@ hypothesis: 'Training is deterministic on this machine: replays of three collaps
   4-6) are screened next'
 stage: screening
 baseline: null
-runs: []
+runs: [i003-replay-wd4e-2/c7116377e7-s3, i003-replay-dropout01/8ee4930a6d-s2, i003-control-8x512/313046bbf4-s3,
+  i003-replay-final/e436bf34ef-s7]
 queue: queue/q012-i003-screen.yaml
 sources: ['arxiv:2304.13013', I003-deep-modern-mlp-collapses-to-constant]
 tags: [modern, screening, I003, determinism, diagnostics]
@@ -205,9 +206,153 @@ step's batch loss and update RMS, the onset is tied to the collapse, and the cha
   collapsed and never resumed.
 
 ## Results
-<!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->
+Queue q012 ran all 34 entries from 2026-12-15 20:03 to 2026-12-16 15:52 CST on MPS; q007 wrote no record in that
+interval, so each run had the GPU alone, and no run was resumed. The registered readout is
+`analysis/i003_screen_readout.py --json` (run after the queue; the script is unchanged since commit f3c11d9). The
+numbers it decides on were recomputed by independent code, `analysis/i003_screen_diagnosis.py` sections 0 and 5, with
+the same results. Reading: the whole history of each run (the registration); labmind's tables read the epoch of the
+best val AUC (I004) and are not used for this record.
+
+Rule 1, replays against their originals (exact equality of the fields the rule names):
+
+| replay | original | training records | val evaluations | EMA values | differences |
+|---|---|---|---|---|---|
+| `i003-replay-dropout01/8ee4930a6d-s2` | E015 s2 `i002-dropout01/8ee4930a6d-s2` | 160 | 40 | 40 | 0 |
+| `i003-replay-wd4e-2/c7116377e7-s3` | E020 s3 `i002-wd4e-2/c7116377e7-s3` | 160 | 40 | 104 | 0 |
+| `i003-replay-final/e436bf34ef-s7` | E022 s7 `i002-final/e436bf34ef-s7` | 480 | 120 | 480 | 0 |
+
+`eval/val.json` of each replay equals its original's (AUC and loss); the replays' records carry only the new keys
+`auc_fall`, `auc_fall_max` and `auc_fall_max_epoch` in addition. Rule 1 holds: the existing runs are the controls,
+E015 s1-3 (bed A), E020 s1-3 (bed C), E014 s1-3 (bed D) and E008 s1-2 with this record's seed 3 (bed B).
+
+Rule 2 (single steps; a precursor is an update RMS of at least 2.3 in some weight matrix 1-8 steps before the onset
+step; a collapse counts if p < 0.1):
+
+| replay | first event | onset group (onset window) | onset step | p | precursor (leads 1-8) | at the onset step (lead 0) |
+|---|---|---|---|---|---|---|
+| E015 s2 | step 47,060, training record 0.6850 (epoch 5) | 28,801-28,900 (28,851-28,875, mean 0.5243 against 0.4986 ± 0.0047, z 5.4) | 28,872: batch BCE 0.8290 against 0.4986 ± 0.0166 (z 19.9) | 0.0817 (1,478 of 18,099) | none | W1 10.22, W2 7.62, W3 2.70, Wout 15.20 |
+| E020 s3 | step 41,060, training record 0.8932 (epoch 5) | 40,051-40,150 (40,101-40,125, mean 0.6086 against 0.4867 ± 0.0039, z 31.2) | 40,117: batch BCE 2.7129 against 0.4867 ± 0.0166 (z 134.1) | 0.0303 (888 of 29,344) | none | all six weight matrices, 15.17-28.33 |
+| E022 s7 | step 392,600, training record 0.6841 (epoch 41) | 380,176-380,275 (380,226-380,250, mean 0.4752 against 0.4525 ± 0.0034, z 6.7) | 380,226, fallback (no step of 380,201-380,250 above its bar with a second within 9 steps) | 0.0385 (14,229 of 369,453) | none | none |
+
+3 of 3 replayed collapses count, 0 of them with a precursor: rule 2 is not met, and update clipping, a larger ε and
+gradient-norm clipping (I003 ranks 4-6) stay set aside. E022 s7's onset by the rule is not the start of its collapse
+(Analysis).
+
+Rule 3 (descriptive). With the first hidden layer's RMS alone: 3 count (p 0.0141, 0.0011, 0.0019), 0 with a
+precursor. With every parameter tensor, biases included: no collapse counts (p 0.2737, 0.1853, 0.1799), so that
+reading could not test the rule. Slower precursor (largest RMS in the 1,000 steps before the onset step at least 2.3
+and above every earlier 1,000-step block maximum): E020 s3 in all six weight matrices (chance bound 6/30 = 0.200),
+E015 s2 in none (6/19). Last RMS spike before the onset step: E015 s2 step 28,847 (lead 25), E020 s3 step 40,099
+(lead 18). Dead layers (first probe with a dead share of at least 99%): E015 s2 layer 5 at step 45,500 (16,628 after
+the onset step), then layer 4 at 48,250; E020 s3 layer 5 at 40,250 (133 after it; layer 4 80.5% dead at that probe),
+layer 4 at 59,000. Hidden layer 1 never reached a dead share of 50% in any replay; hidden layer 2 did only in E020 s3
+(53.5% at step 40,500).
+
+E022 s7's rule-3 items, recomputed at the start of its collapse, step 390,054 (the rule's onset 380,226 lies before
+an intact network; Analysis): the last RMS spike before it is at step 389,989 (lead 65); no weight matrix shows the
+slower precursor (largest RMS in steps 389,054-390,053 3.48-10.35, against earlier 1,000-step block maxima of
+14.33-21.23; bound 6/380). Hidden layer 5 was 23-33% dead at the probes of steps 379,000-390,250, 52.7% at 390,500 and
+99.6% at 391,500 (1,446 steps after 390,054), when layers 3 and 4 were 50.8% and 93.2% dead; layers 1 and 2 stayed
+below 8%. The run recovered: val AUC 0.5046 after epoch 41, 0.8427 after epoch 42 and 0.8873 after epoch 120.
+
+Depth-8 seed 3 (`i003-control-8x512/313046bbf4-s3`, reported, not counted): it collapsed like E008's two seeds (val
+AUC 0.86019 after epoch 4, its best, and 0.5 from epoch 5; first training record at or above 0.68 at step 43,060,
+0.6909; auc_fall_max 0.3602, epoch 5). The rule's onset step, 35,887 (batch BCE 0.5576, z 5.3, with a precursor at
+step 35,884, lead 3: W1 12.82, W2 9.09, W3 5.84, W4 4.09, Wout 6.53; p 0.0381), lies in epoch 4, before that best
+evaluation, so it is not the collapse either. The collapse starts in the onset group of steps 40,576-41,525 (38
+windows above their bar): its onset step is 40,580 (batch BCE 0.5448, z 4.6), after which the batch z rises to 9.7 by
+step 40,590. Hidden layer 7 was 97-99% dead from step 34,000 and reached 99% at 38,500, before the collapse; layer 8,
+whose dead share swung between 0% and 88% at the probes of steps 34,000-40,500, reached 99% at 41,250 (670 steps
+after 40,580), and layer 6 at 43,250.
+
+Cost on the GPU, alone, against the originals' active time: the replays took 30.6, 33.2 and 95.9 min against 26.1,
+24.6 and 78.6 min (1.17, 1.35 and 1.22 times; the step-level diagnostics, budgeted at 1.25), the depth-8 seed 58.5 min
+against 46.3 min for E008 s1 (1.26). `diagnostics.jsonl`: 57, 83, 247 and 71 MB.
 
 ## Analysis
-<!-- Why it worked or failed; anomalies; whether the decision rule was met. -->
+Rule 1 holds, so E024-E027 were applied against the existing controls. `result: supported` refers to the record's
+prediction (the replays equal their originals); the record made no prediction on the precursor. The three replays
+test the code path of the 9 control runs that were not replayed: E015 and E014 ran at commit ade3ab6 and E020 at
+bedfa25 (`meta.json`), and E015 s2 and E020 s3 replayed exactly; E008 ran at c6e9b70, where E007's lr-4e-3 runs
+equal E011's at ade3ab6 bit for bit (I003, Symptom).
+
+Rule 2's "set aside" means only that the predictive pattern, an RMS spike 1-8 steps before the onset of the loss
+rise, was not found. In every replayed collapse the update RMS spikes on the same step as the loss spike (lead 0):
+at E015 s2's onset out.weight 15.20 and W1 10.22; at E020 s3's all six weight matrices, 15.17-28.33; in E022 s7 6.23-22.40
+at each of the six batches of its collapse (22.40 in W1 at the batch of 416.6). The screen did not test update
+clipping, a larger ε or gradient-norm clipping, and these logs are not evidence that they would fail.
+
+E022 s7's onset by the rule is not its collapse (`analysis/i003_screen_diagnosis.py` section 5; figure
+`i003-screen-steps` of the I003 report). The onset group 380,176-380,275 is lifted by one batch, step 380,233 (batch
+BCE 0.7607, z 18.6, with its own RMS spike, largest 12.31). The network was intact afterwards: val AUC 0.86750 after
+epoch 39, its best to then, and the four training records of epoch 40 at 0.4506-0.4522. The collapse is six batches
+above their bar in the unlogged steps that end epoch 40 (388,836-390,600): 390,054 (0.8489, z 23.5), 390,218 (2.6562,
+z 126.3), 390,370 (0.5887, z 4.8), 390,384 (3.3878), 390,394 (1.4918) and 390,407 (416.6). The rule took the wrong
+group because it takes the first group in its 20,000-step look-back, and E022 s7 has 20 onset groups after epoch 1.
+Moving the onset group to the collapse (onset window 390,201-390,225, z 23.1) gives the fallback onset step 390,201,
+with no precursor (largest RMS at leads 1-8 1.37) and p 0.0384. None of the six collapse batches has an RMS of 2.3 or
+more in the 8 steps before it (the highest, 2.25, comes before 390,370). The batch losses after 390,054 stay within
+3.2 SDs of its bar for 20 steps (largest z 2.26), and 8 of the 20 after 390,218 lie above that step's bar. The
+100-step mean batch BCE reaches 4.76 in steps 390,336-390,435 and is 0.63 and 0.57 in the two blocks of steps
+390,436-390,635. After batches of 24.0 and 69.0 in steps 391,236-391,435 the output is constant: the 100-step mean
+batch BCE is 0.6911-0.6918 from step 391,436 to 392,600, with the largest update RMS of each block at most 0.15 except
+3.09 in steps 392,436-392,535.
+
+E020 s3's collapse starts at its onset step. Neither the onset batch (40,117) nor the largest batch of the collapse
+(40,277, BCE 420.1) has an RMS of 2.3 or more at leads 1-8 (largest 1.55 and 0.004). All six weight matrices spike
+(2.84-6.84) at step 40,041 on a batch of 0.4858 (z −0.05), a "silent" spike 76 steps before the onset; the 75 batch
+losses after it stay below their bars (largest z 2.63). After the batch at 40,117, 19 of the next 20 batch losses lie
+above that step's bar (largest z 17.6). By steps 40,215-40,230 the batch BCE is 0.687-0.696 except at 40,222 (1.9057),
+the update RMS is at most 0.03 at 9 of these 16 steps, and the probe at step 40,250 finds hidden layer 5 99.4% dead.
+
+E015 s2's onset step (28,872) also starts its collapse: it is the first batch of the run's look-back above the largest
+of the 10,000 batch losses before it, in the unlogged steps after the record of the lowest running training BCE
+(0.4967, ending at step 27,530), and the running BCE rose from that record to the first event at step 47,060 (0.6850),
+18,188 steps after the onset step, with repeated groups of high batch losses. 31 distinct onset steps follow from
+windows above their bar between epoch 2 and the first event; two later ones in the look-back have a precursor with p < 0.1: 30,901 (fallback; Wout 2.49 at lead 2; p 0.0882) and
+34,700 (lead 2: step 34,698, a silent spike of W1 11.39, W2 6.65, W3 3.08, Wout 4.27 on a batch of 0.5453, z 2.52,
+after which 19 of 20 batch losses lie above that step's bar; p 0.0982). From step 36,061 on, p is 0.1021 or more
+(0.1037 for the 20-window group at 36,901-37,400, 0.1369 at step 45,306), so no later onset would count. Of the
+largest batch of each replayed collapse, only E015 s2's (step 45,306, 4.5306, z 92.5) has RMS spikes at leads 1-8
+(2.35-4.46, on batches with z 2.3-3.0), and it lies inside the collapse: every batch loss from step 45,097 to 45,306
+is above the mean of the 10,000 before it.
+
+Would any onset change rule 2's verdict? No. With the onset at the start of each collapse (E015 s2 28,872; E020 s3
+40,117; E022 s7 390,054, or 390,201 by the rule's fallback) no replay has a precursor. E015 s2 has a counted one only
+for later onsets inside its drift (30,901 and 34,700; its largest batch, 45,306, has spikes at leads 1-8 but p
+0.1369), which makes at most 1 of 3 where the rule needs 2. Onsets taken from windows inside a collapse already under
+way give "precursors" that are mostly the lead-0 spikes of earlier high-loss batches of the same collapse: E020 s3
+40,226 (p 0.0301) after the batch at 40,222 (z 40.9), E022 s7 390,226 and 390,376 (p 0.0384) after the batches at
+390,218 and 390,370; E022 s7's 390,251 follows a spike of 2.32 at 390,247 on a batch within its bar (z 1.7), 197
+steps after the collapse began.
+
+The depth-8 seed's collapse, described and not counted, shows the pattern of arxiv:2304.13013 (l.707): out.weight's
+update RMS reached 2.3 or more at 19 of the 30 steps 40,550-40,579 (largest 18.60, step 40,559) while every batch loss
+stayed within its bar (largest z 2.78), and the batch loss rose from step 40,580 on. With the onset step 40,580 there
+are precursors at leads 2-8 (largest 11.31, out.weight, lead 5) and p 0.0410. At that depth hidden layer 7 was
+already 99% dead before the collapse.
+
+Spike batches and the input rows (section 5): of the batches with a loss more than 10 SDs above their bar between
+epoch 2 and the first event, 13 of 20 in E022 s7 hold one of the most extreme input rows of their epoch (top decile
+of the epoch's 9,765 batches by the largest |feature z-score| of a row; median percentile 0.94; binomial p 3.9e-9
+against 0.1), against 0 of 7 in E015 s2 and 0 of 7 in E020 s3 (median percentiles 0.29 and 0.65). The batches are
+rebuilt from the training code's per-epoch permutation; per-row losses are not logged, so which rows carry the loss
+is not known. Hypothesis: late in the 120-epoch run at weight decay 2e-2, rows far in the feature tails give
+outsized logits and so the high-loss batches; the 40-epoch collapses of beds A and C start otherwise.
+
+Limits. Three replays and one depth-8 seed; the lead window, thresholds and look-back are the rule's, and the
+alternative onsets above are descriptive. Whether the large update at a high-loss step (lead 0) causes the loss rise
+after it cannot be separated in these logs: the weights that produced the high-loss batch are the ones that keep
+producing high losses. The update RMS is StableAdamW's measure of g against AdamW's second moment, not the size of
+the step taken.
 
 ## Follow-ups
+- E024-E027 applied against the existing controls (rule 1 holds); their records hold the outcomes.
+- Rule 2's onset definition takes the first group in the look-back, which in a long run can be a single large batch
+  long before the collapse (E022 s7, 20 groups after epoch 1). A rule tied to the collapse would take the group that
+  starts the last rise of the running loss before the first event.
+- Ranks 4-6 of I003 stay set aside by rule 2 and untested. Descriptive leads: the largest updates of each collapse
+  fall on its high-loss batches (lead 0), which per-tensor update clipping would cap; E022 s7's loss spikes come from
+  batches that hold extreme input rows (a per-row loss log, or a replay that saves the weights before a spike, would
+  tell which rows and why).
+- The depth-8 seed 3 is bed B's third control seed (E027).

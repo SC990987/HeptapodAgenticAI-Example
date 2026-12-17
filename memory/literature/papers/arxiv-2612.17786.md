@@ -147,6 +147,7 @@ Not on this project's task (continual image classification, accuracy); no benchm
 - **Adam keeps dead units dead** (l.1329-1332, l.1378-1380): consistent with I003's dead units never recovering at
   weight decay 1e-4; it argues for preventing the death (normalization, smaller steps after a spike) over hoping for a
   return.
+- Result in this project (I003, E027, 2026-12-16): residual connections with LayerNorm at depth 8 left 0 of 3 seeds collapsing where 3 of 3 controls collapsed (card arxiv:1603.05027, Ideas).
 
 ## Citation
 

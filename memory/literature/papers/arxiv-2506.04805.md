@@ -114,6 +114,7 @@ project's task; no benchmarks file.
 - **Larger eps** (config only, `optim.eps`, e.g. 1e-6 to 1e-4): bounds the step of parameters whose sqrt(v) has
   decayed below eps, which covers the dead units of I003 (sqrt(v) at most 8.3e-12 in the dropout runs). The size that
   helps without slowing training is not given by the paper; an inference to test, not a reported result.
+- Result in this project (I003, 2026-12-16): beta2 0.95 inconclusive (E026; see card arxiv:2407.04491). Larger eps set aside with update clipping by E023's rule 2: no update spike 1-8 steps before any of three replayed collapses.
 
 ## Citation
 

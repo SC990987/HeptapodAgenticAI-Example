@@ -96,6 +96,7 @@ project's task; no benchmarks file.
   die adds about 0 to the stream, so the network keeps the representation of the layers below and the gradient keeps a
   path to them. It does not stop units from dying; it limits what a dead layer costs. Cost: an addition per layer.
   Tabular evidence for residual MLPs is in cards arxiv:2106.11959 and arxiv:2407.04491.
+- Result in this project (I003, E027, 2026-12-16), with `model.norm: layer` at depth 8: 0 of 3 seeds collapsed where 3 of 3 controls did; final val AUC 0.86104-0.86243, below the 5-layer network at the same learning rate. LayerNorm and the shortcuts changed together.
 
 ## Citation
 

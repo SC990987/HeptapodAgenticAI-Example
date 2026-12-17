@@ -11,10 +11,12 @@ evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E014-weight-decay-2e-2
   E019-weight-decay-2e-2-at-120-epochs-the-regi, E022-final-model-of-i002-weight-decay-2e-2-at,
   I002-modern-mlp-peaks-early-then-memorizes, 'run:i002-final/e436bf34ef-s4', 'run:i002-final/e436bf34ef-s5',
   'run:i002-final/e436bf34ef-s6', 'run:i002-final/e436bf34ef-s7', 'run:i002-final/e436bf34ef-s8',
-  'script:analysis/i002_final_readout.py', 'script:analysis/i002_final_diagnosis.py']
+  'script:analysis/i002_final_readout.py', 'script:analysis/i002_final_diagnosis.py',
+  E024-layernorm-before-the-activation-against, E025-batchnorm-before-the-activation-against,
+  'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:1711.05101', 'arxiv:2405.13698', 'arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-15'
+updated: '2026-12-16'
 ---
 
 ## Lesson
@@ -54,6 +56,12 @@ EMA, still 2-4 times the DN's.
   largest (5x1024, or lr 2e-3) or on another dataset would validate it.
 - The decay value is bracketed for this recipe only: 1e-2 also helps (E013); 4e-2 collapses the network repeatedly in
   epochs 5-18 and ends below 2e-2 (E020, I003). Networks with normalization layers respond to decay differently.
+- With BatchNorm before each SiLU (E025, 40 epochs, three seeds per decay, validation) the decline comes earlier and
+  larger: at decay 2e-2 the live val AUC peaks at epoch 30 in every seed and loses 0.0042-0.0048 by epoch 40, while
+  the val BCE rises from 0.4127-0.4136 to 0.4286-0.4316 and the fixed-weight gap reaches 0.080-0.086 (E014 0.025-0.027);
+  at 4e-2 it peaks at epochs 35-36 and loses 0.0017-0.0019. The registered issue metric, a one-epoch fall, does not
+  register it. With LayerNorm (E024) there is no decline within 40 epochs (best epochs 38-40) and the gap is
+  0.014.
 - The recipe is not fully stable at 2e-2: 1 of the 5 fresh seeds (1 of 14 runs at this decay) collapsed transiently
   and kept part of two hidden layers dead; its test AUC lies 0.0038 below the mean of the other four (I003).
 - The 120-epoch schedule costs three times the 40-epoch one (1.27-1.32 against 0.41-0.50 active hours per seed).

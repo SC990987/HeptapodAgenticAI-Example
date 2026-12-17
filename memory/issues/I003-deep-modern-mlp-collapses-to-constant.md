@@ -4,16 +4,31 @@ id: I003-deep-modern-mlp-collapses-to-constant
 title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss
   spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout, with weight decay 4e-2,
   or in 1 of 14 runs at 2e-2; 12 runs, the 4 with decay 2e-2 or 4e-2 recovered)
-status: investigating
+status: mitigated
 severity: medium
-phase: testing
+phase: final
 metric: auc_fall_max
-evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-8x512/313046bbf4-s1',
-  'run:modern-mlp-adamw-8x512/313046bbf4-s2', E015-dropout-0-1-on-every-hidden-layer-of-the,
-  E016-dropout-0-2-on-every-hidden-layer-of-the, 'script:analysis/i002_screen_diagnosis.py',
-  E020-weight-decay-4e-2-against-2e-2-for-the-l, 'script:analysis/i002_confirm_diagnosis.py',
-  E022-final-model-of-i002-weight-decay-2e-2-at, 'run:i002-final/e436bf34ef-s7', 'script:analysis/i002_final_diagnosis.py',
-  'script:analysis/i003_evidence.py']
+evidence:
+- E008-depth-8-hidden-layers-of-512-against-5-m
+- run:modern-mlp-adamw-8x512/313046bbf4-s1
+- run:modern-mlp-adamw-8x512/313046bbf4-s2
+- E015-dropout-0-1-on-every-hidden-layer-of-the
+- E016-dropout-0-2-on-every-hidden-layer-of-the
+- script:analysis/i002_screen_diagnosis.py
+- E020-weight-decay-4e-2-against-2e-2-for-the-l
+- script:analysis/i002_confirm_diagnosis.py
+- E022-final-model-of-i002-weight-decay-2e-2-at
+- run:i002-final/e436bf34ef-s7
+- script:analysis/i002_final_diagnosis.py
+- script:analysis/i003_evidence.py
+- E023-i003-screen-controls-three-collapses-rep
+- E024-layernorm-before-the-activation-against
+- E025-batchnorm-before-the-activation-against
+- E026-adam-beta2-0-95-instead-of-0-999-against
+- E027-layernorm-with-residual-connections-at-d
+- script:analysis/i003_screen_readout.py
+- script:analysis/i003_screen_diagnosis.py
+- script:analysis/i003_screen_figures.py
 sources:
 - arxiv:1607.06450
 - arxiv:1502.03167
@@ -36,10 +51,11 @@ sources:
 - arxiv:2405.13698
 experiments: [E023-i003-screen-controls-three-collapses-rep, E024-layernorm-before-the-activation-against,
   E025-batchnorm-before-the-activation-against, E026-adam-beta2-0-95-instead-of-0-999-against,
-  E027-layernorm-with-residual-connections-at-d]
+  E027-layernorm-with-residual-connections-at-d, E028-final-model-of-i003-i002-s-final-configu,
+  E029-batchnorm-at-weight-decay-4e-2-instead-o]
 tags: [modern-mlp, adamw, depth, dead-units, training-instability]
 created: '2026-12-13'
-updated: '2026-12-15'
+updated: '2026-12-16'
 metric_mode: min
 ---
 
@@ -196,6 +212,38 @@ collapsed network outputs the base rate. Input scale: the features are used as r
 a configuration and a seed (E011 s1-2 against E007), so a collapse can be replayed with finer logging (per-step loss,
 gradient and update norms, dead shares per layer) to time each layer's death; no replay has been run.
 
+The collapses at single steps (2026-12-16, E023; `analysis/i003_screen_readout.py`, `analysis/i003_screen_diagnosis.py`
+section 5, figure `i003-screen-steps`). Replays of E015 s2, E020 s3 and E022 s7 with step-level diagnostics equal their
+originals in every logged value. No replayed collapse has an update-RMS spike (2.3 or more in some weight matrix) 1-8
+steps before its onset (E023 rule 2: 3 collapses counted, 0 with a precursor). Each starts instead with batches whose
+own loss lies far above the mean + 3.2 SD of the 10,000 before them and whose own update is large (lead 0): E020 s3 at
+step 40,117 (batch BCE 2.7129, z 134; RMS 15.17-28.33 in all six weight matrices), E015 s2 at 28,872 (0.8290, z 19.9;
+out.weight 15.20), at the start of a rise of the running BCE that lasted 18,188 steps to the first event, and E022 s7
+in six batches of steps 390,054-390,407 (0.5887 to 416.6) after an intact epoch 39 (val AUC 0.86750); E022 s7's onset
+by rule 2, step 380,226, is a single large batch 10,000 steps earlier. 13 of E022 s7's 20 batches more than 10 SDs
+above their bar between epoch 2 and the first event hold one of the epoch's most extreme input rows (top decile of
+batches by the largest |feature z-score| of a row; binomial p 3.9e-9 against 0.1), against 0 of 7 in E015 s2 and 0 of
+7 in E020 s3. The layers die after the spikes: E020 s3's layer 5 is 99.4% dead at the probe 133 steps after its onset
+batch, and E022 s7's 99.6% at the probe 1,446 steps after 390,054 (the run recovered from epoch 42); hidden layer 1
+never reached 50% dead in any replay. Only the depth-8 seed 3 (not counted) shows the precursor pattern of
+arxiv:2304.13013 (l.707): its out.weight update RMS reached 2.3 at 19 of the 30 steps before its loss rose at step
+40,580, while every batch loss stayed within its bar.
+
+What the fixes change (2026-12-16, E024-E027; `analysis/i003_screen_diagnosis.py` sections 1-4 and 7, figures
+`i003-screen-curves` and `i003-screen-auc-fall`). With LayerNorm or BatchNorm before each SiLU, 0 of 6 seeds fail in
+beds A and C where 6 of 6 controls failed (Fisher one-sided p 0.0011 each), auc_fall_max is at most 0.00567 and
+0.00068, and no unit is dead by this issue's criterion in any layer at the final weights. AdamW β2 0.95 prevents the
+collapse at weight decay 4e-2 but brings it forward with dropout 0.1 (val AUC below 0.6 from epoch 4 in all three
+seeds, against epochs 7, 5, 7 in E015's). Under weight decay the normalized networks lose units in another way: the
+norm gain goes to near 0 (absolute value below 1e-3) in 47-58% of BatchNorm layer-1 units and 42-77% of layer 5 at
+decay 2e-2 and 4e-2 (LayerNorm 20-45% and 71-84%). The BatchNorm units of layers 1-4 then sit with gain 0 and shift
+at SiLU's minimum (−1.2785, where SiLU's derivative is zero), and their incoming and outgoing weights receive gradients
+below 1e-8 (AdamW's second moment); the issue's dead criterion (largest pre-activation below −10) does not count
+them. The BatchNorm runs also peak early at bed D (epoch 30) and lose 0.0042-0.0048 val AUC by epoch 40, with a
+train-val BCE gap at the final weights 3.1-3.4 times E014's, and their logged EMA readouts are wrong: the EMA weights
+are read with the live model's running statistics (5-epoch EMA 0.689-0.703 at bed C as logged, 0.896-0.897 with the
+statistics recomputed).
+
 ## Literature
 Phrasings (2026-12-15, fix study step 2), for the search:
 - The symptom: a deep MLP trained by Adam collapses to a constant output (the class prior) after a spike of the
@@ -245,7 +293,8 @@ NeurIPS, so a rendered reference list would print ArXiv rather than the venue.
 
 ## Candidate fixes
 Ranked by expected benefit per unit of cost for the collapse (2026-12-15). Ranks 1-3 are config switches that exist.
-1. Normalization before the activation, `model.norm: layer` (LayerNorm) or `batch` (BatchNorm); the Block already
+1. Tested 2026-12-16: LayerNorm supported (E024), BatchNorm supported and chosen (E025); see the screen's outcome
+   below. Normalization before the activation, `model.norm: layer` (LayerNorm) or `batch` (BatchNorm); the Block already
    puts it between the linear map and SiLU, where arxiv:1502.03167 (l.450) and arxiv:1607.06450 (l.167) place it.
    Fits: it re-centres the pre-activations at every step, and LayerNorm is invariant to a shift of all incoming
    weights (arxiv:1607.06450, l.273), the step that lowers a whole layer at once. Evidence: layer norm with weight
@@ -264,7 +313,8 @@ Ranked by expected benefit per unit of cost for the collapse (2026-12-15). Ranks
    still accumulated under online normalization in continual MNIST (arxiv:2306.13812, l.581, l.635). Cost: config
    only; overhead on MPS unmeasured. BatchNorm's running statistics do not follow a weight EMA (the readout I002
    chose), LayerNorm computes the same at training and test. To screen.
-2. Lower Adam beta2, `optim.betas: [0.9, 0.95]`. Fits: v follows g² within about 20 steps instead of 1,000 (our
+2. Tested 2026-12-16: inconclusive (E026; refuted with dropout, supported with weight decay 4e-2). Lower Adam beta2,
+   `optim.betas: [0.9, 0.95]`. Fits: v follows g² within about 20 steps instead of 1,000 (our
    arithmetic, 1/(1 − β2)), so a weight whose gradient returns after a quiet period does not take an outsized step
    ("stuck-in-the-past" updates, arxiv:2304.13013, l.673-680; arxiv:2506.04805, l.457-469). Evidence: loss spikes "can
    be avoided by reducing the β2" (arxiv:2304.13013, l.616; CLIP, figures); fewer spikes at lower beta2 in a 187M
@@ -278,7 +328,8 @@ Ranked by expected benefit per unit of cost for the collapse (2026-12-15). Ranks
    `tab:wall-exponents` l.797-812; the direct boundary fits are gamma = 2.21 delta^0.92 to 3.84 delta^1.05), and
    periodic spikes were detected at beta1 0.9 with beta2 0.95 in all six panels (Fig. `fig:six-boundaries`, l.626,
    read from the figure). Cost: none. Whether our spikes come from a stale v is not measured. To screen.
-3. Residual connections with normalization, `model.residual: true` with `model.norm`. Fits: a dead branch adds about
+3. Tested 2026-12-16 at depth 8 with LayerNorm: supported (E027; no collapse, val AUC below the 5-layer network's).
+   Residual connections with normalization, `model.residual: true` with `model.norm`. Fits: a dead branch adds about
    zero, so the output still sees the layers below and their gradients flow (arxiv:1603.05027, l.105-115); it lets the
    layers above read around a dead layer rather than preventing it. Evidence: with batch norm, a silent inner layer
    (50-64 of 64 channels) left the head's inputs working through the shortcut and accuracy eroded from 0.78 to 0.75
@@ -288,17 +339,19 @@ Ranked by expected benefit per unit of cost for the collapse (2026-12-15). Ranks
    l.2910; mean over 10 splits ± an approximate 95% CI, l.2882); deeper tabular ResNets easier to train
    (arxiv:2106.11959, l.1798). Cost: config only (hidden layers 2-8 are 512 to 512). Mainly for depth 8. To screen at
    depth 8.
-4. Per-tensor update clipping (Adafactor's d = 1, StableAdamW): divide a tensor's step by max(1, RMS of g/sqrt(v)).
+4. Set aside by E023's rule 2 on 2026-12-16 (no update-RMS spike 1-8 steps before any of the three replayed
+   collapses; untested, not refuted: the RMS spikes on the step of the loss spike). Per-tensor update clipping
+   (Adafactor's d = 1, StableAdamW): divide a tensor's step by max(1, RMS of g/sqrt(v)).
    Evidence: without warm-up and with β1 = 0, d = 1 took the unfactored optimizer from 0.1 to 21.5 BLEU and the
    factored one (Adafactor) from 0.2 to 22.4 (arxiv:1804.04235, `tab:results` rows A, H, C, J; one BLEU per setting);
    "28 out of 30" loss spikes followed an RMS spike of the patch-embedding layer (`visual.conv1.weight`, l.693) by 1-8
    iterations, and "the same predictive relationship does not exist for the RMS in other transformer layers"
    (arxiv:2304.13013, l.707-708). Cost: a custom optimizer step and tests. Only if a replay shows RMS spikes before our
    collapses.
-5. Larger Adam eps, `optim.eps`: caps the step of weights whose sqrt(v) fell below eps; raising eps at spike onset
+5. Set aside with rank 4 (E023, rule 2). Larger Adam eps, `optim.eps`: caps the step of weights whose sqrt(v) fell below eps; raising eps at spike onset
    removed the instability of a two-layer full-batch network (arxiv:2506.04805, l.694). No value known that spares
    live weights. Config only. After the replay.
-6. Global gradient-norm clipping, `train.grad_clip`: under Adam a stale v still lets the step exceed the threshold
+6. Set aside with rank 4 (E023, rule 2). Global gradient-norm clipping, `train.grad_clip`: under Adam a stale v still lets the step exceed the threshold
    (arxiv:1804.04235, l.301); clipping at 1 was stable but worse than update clipping (arxiv:2304.13013, l.742-745);
    TabM clips at 1.0 on tabular MLPs (arxiv:2410.24210, l.1023). Config only. After the replay, with logged gradient
    norms.
@@ -336,6 +389,34 @@ before any run to work at the resolution of single steps (an update RMS of at le
 the loss rise, the onset tied to the collapse), because a smoke run showed that the first version could not be met
 (E023, revision note). Queue `queue/q012-i003-screen.yaml`, 34 runs, about 19.3 h alone on the GPU.
 
+Screen outcome (2026-12-16, step 4; q012 ran 2026-12-15 20:03 to 2026-12-16 15:52 CST, all 34 runs complete;
+`analysis/i003_screen_readout.py`, reproduced by `analysis/i003_screen_diagnosis.py` section 0 and by the rigor
+review, which accepted every claim, seven of eight with caveats). E023: rule 1 holds (the replays equal their
+originals), so the existing runs are the controls; rule 2 is not met (3 collapses counted, 0 with a precursor), so
+ranks 4-6 stay set aside. E024 LayerNorm supported, E025 BatchNorm supported, E026 β2 0.95 inconclusive, E027
+LayerNorm with shortcuts at depth 8 supported. The registered choice is BatchNorm: its mean auc_fall_max over the six
+collapse-bed seeds (0.00029) ties LayerNorm's (0.00194) within 0.005, and its bed-D val AUC is higher (0.88671 against
+0.88418). β2 0.95 is not supported, so no combination. Numbers in Resolution and in the I003 report, section 4.
+
 ## Resolution
-<!-- What fixed it (experiment ids, effect with uncertainty, on the metric that showed the problem and
-on the primary metric), or why it stays open. Resolved: write a troubleshooting lesson. -->
+Mitigated, 2026-12-16 (fix study step 4). Normalization before each SiLU prevents the collapse in the two settings
+that collapsed in every seed at depth 5 (q012; seeds 1-3, 40 epochs, validation, final weights and whole run
+history). With LayerNorm (E024) or BatchNorm (E025), 0 of 6 seeds failed with dropout 0.1 or weight decay 4e-2,
+against 6 of 6 control seeds (E015, E020; Fisher one-sided p = 0.0011 for each arm). auc_fall_max over those six
+seeds: 0.00002-0.00567 with LayerNorm (mean 0.00194) and 0.00003-0.00068 with BatchNorm (mean 0.00029), against
+0.0215-0.3709 in the controls. At weight decay 2e-2, where the controls (E014) did not collapse, the final-weights val
+AUC moved by +0.00044 (95% CI −0.00059 to +0.00146) with LayerNorm and +0.00296 (+0.00135 to +0.00458, paired t p =
+0.016) with BatchNorm, paired by seed. The registered choice is BatchNorm (E025). At depth 8, LayerNorm with identity
+shortcuts (E027) left 0 of 3 seeds failing where 3 of 3 controls collapsed (E008 s1-2, E023's seed 3), at a final val
+AUC of 0.86104-0.86243, below the 5-layer network's at the same learning rate. AdamW β2 0.95 (E026) prevented the
+collapse at weight decay 4e-2 (0 of 3) but not with dropout (3 of 3, earlier than the controls). The replays (E023)
+found no update-RMS spike 1-8 steps before any of three collapses, so update clipping, a larger ε and gradient
+clipping stay set aside, untested rather than refuted. Rigor review (2026-12-16): accept with caveats; nothing shows
+prevention at weight decay 2e-2 over 120 epochs, and the mechanism (pre-activations kept centred) is consistent with
+the diagnosis but not measured.
+
+Mitigated rather than resolved: the fix is screened at 40 epochs only. I003's final model (E028: I002's final
+configuration with BatchNorm, 120 epochs, seeds 4-8, its EMA readout with BatchNorm statistics re-estimated for the
+averaged weights) decides by its rules 1-2 whether the issue is resolved for that configuration. Two effects of
+BatchNorm to watch there (E025): the val AUC declines late in the anneal, and under weight decay many units are
+switched off by a norm gain near 0. Troubleshooting lesson: `deep-unnormalized-silu-mlp-dies-under-adamw`.

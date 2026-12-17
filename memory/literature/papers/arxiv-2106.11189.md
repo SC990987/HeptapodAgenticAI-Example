@@ -98,6 +98,10 @@ file written.
    points) are less likely to be noise, but the paper does not test it.
 3. Cut-mix and cut-out on HIGGS features mix or mask physics quantities (for example a jet's pT without its eta);
    their effect at scale is untested here.
+- Source index (2026-12-16, reference check of the I003 report): `labmind lit sections`, `read` and `tables` for this
+  paper read `Response/rebuttal.tex`, the authors' rebuttal, not the paper. The paper is `regcocktails.tex` with its
+  `Text/` and `Tables/` files in `literature_src/2106.11189v2/source/`, the files this card cites; check claims
+  there.
 
 ## Ideas to test
 

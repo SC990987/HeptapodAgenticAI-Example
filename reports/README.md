@@ -12,18 +12,19 @@ and memory and keeps the rest of the text.
 | [E006-modern-mlp-baseline-5x512-silu-adamw-cos](E006-modern-mlp-baseline-5x512-silu-adamw-cos/README.md) | experiment | Modern MLP baseline: 5x512 SiLU, AdamW, cosine schedule, batch 1024,… | completed, result refuted | A screen of six modern MLP configurations (AdamW, batch 1024, a cosine schedule, SiLU networks of 5 or 8 hidden layers of 512 or 1024 units; two seeds each) te… |
 | [I001-dn-complete-below-table-1](I001-dn-complete-below-table-1/README.md) | issue | Paper-protocol DN/complete is 0.020 test AUC below Table 1 (0.865 vs… | resolved, step 6 of 6 (final report) | The deep network of Baldi et al. with complete features reaches a test AUC of 0.885 ± 0.002 (mean ± SD over five initializations) in their Table 1 [@Baldi2014S… |
 | [I002-modern-mlp-peaks-early-then-memorizes](I002-modern-mlp-peaks-early-then-memorizes/README.md) | issue | Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC… | mitigated, step 6 of 6 (final report) | Modern MLPs trained by AdamW on the full HIGGS data peaked at epochs 11-29 and then lost up to 0.031 val AUC by their final weights; the 5x512 recipe at learni… |
-| [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | investigating, step 3 of 6 (fix experiments) | – |
+| [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | mitigated, step 5 of 6 (final model) | – |
 | [I004-labmind-tables-read-best-epoch-not-final](I004-labmind-tables-read-best-epoch-not-final/README.md) | issue | labmind compare, leaderboard and writeup read metrics at the best-val… | open, step 1 of 6 (problem and evidence) | – |
+| [I005-batchnorm-ema-readouts-use-live-statistics](I005-batchnorm-ema-readouts-use-live-statistics/README.md) | issue | Weight-EMA readouts of BatchNorm networks use the live network's runn… | open, step 1 of 6 (problem and evidence) | – |
 
 The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 14 test-set evaluations in the project so far):
 
 | Rank | Run folder | Config | Seeds | val_auc | test |
 | --: | :-- | :-- | --: | --: | --: |
-| 1 | baldi2014-dn6-all-published | `0e71ceec0f` | 2 | 0.8891 ± 0.0007 | – |
-| 2 | i002-final, i002-wd2e-2-120ep | `e436bf34ef` | 8 | 0.8886 ± 0.0013 | – |
-| 3 | i002-wd2e-2 | `87a97516e5` | 3 | 0.8838 ± 0.0004 | – |
-| 4 | baldi2014-dn-all-published | `21642f2c1e` | 5 | 0.8831 ± 0.0018 | 0.8836 ± 0.0019 |
-| 5 | i002-wd2e-2-symmetry | `5d777b19e9` | 3 | 0.8829 ± 0.0034 | – |
+| 1 | i003-wd4e-2-bn | `66abf80829` | 3 | 0.8934 ± 0.0002 | – |
+| 2 | i003-wd2e-2-bn | `92e932d6a4` | 3 | 0.8913 ± 0.0002 | – |
+| 3 | i002-final, i002-wd2e-2-120ep, i003-replay-final | `e436bf34ef` | 9 | 0.8885 ± 0.0013 | – |
+| 4 | i003-wd2e-2-ln | `489c1e4dce` | 3 | 0.8842 ± 0.0005 | – |
+| 5 | i002-wd2e-2 | `87a97516e5` | 3 | 0.8838 ± 0.0004 | – |
 
 The final models (experiments with `stage: final`):
 
@@ -31,6 +32,7 @@ The final models (experiments with `stage: final`):
 | :-- | :-- | :-- | :-- |
 | [E003](../memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) | Final model: paper-protocol DN trained to the published length, 5 see… | completed | supported |
 | [E022](../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) | Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seed… | completed | supported |
+| [E028](../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchNorm before… | queued | pending |
 
-Updated 2026-12-15 by labmind 0.2.0.
+Updated 2026-12-16 by labmind 0.2.0.
 <!-- labmind:end index -->
