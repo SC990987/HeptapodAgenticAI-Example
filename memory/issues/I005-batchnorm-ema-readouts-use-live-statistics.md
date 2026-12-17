@@ -45,6 +45,23 @@ affected: E025's verdicts read the final weights, and no run before q012 used Ba
 `runtime.ema_keep_best` would keep the wrong EMA at the wrong epoch, and I003's final model E028 chooses its checkpoint
 from these readouts (E028, rule 3).
 
+Post hoc check of the fix (2026-12-17; q013's runs of E028 and E029, seeds 4-8 each, which re-estimate each EMA's
+BatchNorm statistics before every readout and every saved EMA checkpoint on 262,144 training rows from numpy
+default_rng(20261216), batches of 1,024, cumulative averages; `analysis/i003_final_diagnosis.py` section 5;
+validation only). Each kept checkpoint (`checkpoints/ema1_best.pt`) was re-read on the CPU with its stored statistics,
+with statistics re-estimated on the original rows, and with statistics re-estimated on rows the run never used for
+them: draws A and B of 262,144 rows (default_rng(20261221), (20261222)) and draw C of 2,097,152 rows
+(default_rng(20261223)), all from the 9,737,856 training rows outside the original ones (`BatchNormStats.reestimate`).
+The stored statistics and their re-estimation on the original rows reproduce all ten logged readouts to six decimals.
+On the fresh rows the val AUC moves by −0.000013 to +0.000002 (A), −0.000010 to +0.000001 (B) and −0.000002 to
++0.000004 (C), the val BCE by +0.000009 to +0.000040, +0.000001 to +0.000014 and −0.000006 to +0.000009; five-seed
+means E028 0.89878, 0.89878, 0.89879 (logged 0.89878), E029 0.89898, 0.89899, 0.89899 (logged 0.89899). E028's rule-3
+choice and its registered number do not depend on the rows drawn. The old code's readout can be rebuilt only at
+epoch 120, where both the EMAs and the live network are saved: against the re-estimated readouts it would have read
+E028's 1-epoch EMA 0.00095-0.00151 and its 5-epoch EMA 0.01993-0.02438 too low, E029's 0.00227-0.00551 and
+0.06897-0.21132 too low (seed 5's 5-epoch EMA 0.67952 instead of 0.89084). At the kept epochs (E028 70-75, E029 88-93)
+it cannot be rebuilt: no checkpoint holds the live statistics of those epochs.
+
 ## Diagnosis
 `WeightEMA.copy_to(ema_model, i, buffers_from=model)` (`src/higgs/ema.py`, l.108-114 at commit f3c11d9) loads EMA i's
 parameters into the evaluation copy and then copies every buffer from the live model, the BatchNorm running means and

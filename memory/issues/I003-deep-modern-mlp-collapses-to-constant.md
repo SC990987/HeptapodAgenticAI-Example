@@ -4,7 +4,7 @@ id: I003-deep-modern-mlp-collapses-to-constant
 title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss
   spike (8x512 at lr 2e-3; 5x512 at lr 4e-3 with dropout, with weight decay 4e-2,
   or in 1 of 14 runs at 2e-2; 12 runs, the 4 with decay 2e-2 or 4e-2 recovered)
-status: mitigated
+status: resolved
 severity: medium
 phase: final
 metric: auc_fall_max
@@ -55,7 +55,7 @@ experiments: [E023-i003-screen-controls-three-collapses-rep, E024-layernorm-befo
   E029-batchnorm-at-weight-decay-4e-2-instead-o]
 tags: [modern-mlp, adamw, depth, dead-units, training-instability]
 created: '2026-12-13'
-updated: '2026-12-16'
+updated: '2026-12-17'
 metric_mode: min
 ---
 
@@ -420,3 +420,21 @@ configuration with BatchNorm, 120 epochs, seeds 4-8, its EMA readout with BatchN
 averaged weights) decides by its rules 1-2 whether the issue is resolved for that configuration. Two effects of
 BatchNorm to watch there (E025): the val AUC declines late in the anneal, and under weight decay many units are
 switched off by a norm gain near 0. Troubleshooting lesson: `deep-unnormalized-silu-mlp-dies-under-adamw`.
+
+Resolved for its final configuration, 2026-12-17 (fix study step 6), decided on validation by E028's registered rules
+before its test evaluation (`analysis/i003_final_readout.py --validation`, copied into E028's Results). The
+configuration is I002's final one with BatchNorm before each SiLU: 5x512, AdamW lr 4e-3, weight decay 2e-2, batch
+1024, cosine over 120 epochs, seeds 4-8 (E028). 0 of 5 seeds failed (rule 1 supported): auc_fall_max 0.00110-0.00185,
+no val AUC below 0.6 and no running training BCE record at or above 0.68 after epoch 1, where E022 failed in 2 of the
+same seeds (seed 7 collapsed, auc_fall_max 0.2710; seed 8, 0.0760). Over the steps where E022's seed 7 collapsed
+(388,836-392,600), E028's seed 7 had a highest batch BCE of 0.4892 against 416.6, and no dead unit at any probe. The
+kept checkpoint (rule 3: the 1-epoch weight EMA at its best val AUC, epochs 70-75, BatchNorm statistics re-estimated
+for the averaged weights) reads val AUC 0.89878 ± 0.00013, above rule 2's bar of 0.88959, and +0.00740 above E022's
+kept checkpoint paired by seed (95% CI +0.00519 to +0.00960, p = 0.0007; reported beside rule 2, not decisive). Rigor
+review (2026-12-17): accept with caveats. The verdict covers this configuration only. Rule 1 alone would pass with
+probability 0.24 if BatchNorm did nothing, so the evidence that BatchNorm prevents the collapse remains the screen's
+(beds A and C); BatchNorm was not run at depth 8, the title's 8x512 (E027 tested LayerNorm with shortcuts there); the
+kept EMA's val AUC lies above the predicted range of 0.889-0.897. I002's mitigation does not carry over to the final
+weights: the live val AUC falls by 0.0105 from its peak at epochs 80-87 to epoch 120 (E022: under 0.001), and the
+final weights end 0.0067 below E022's (paired), so the final model depends on the EMA kept on validation
+(issue I006-batchnorm-mlp-memorizes-late-in-the-cosi). The test evaluation registered in E028's Test part follows this paragraph's commit.

@@ -415,3 +415,10 @@ Table 3, with the registered disclosures, are in E022's Analysis; objective 2 is
 decline is delayed, not removed; the fixed-weight gap at the kept EMA (0.014-0.019) is still 2-4 times the DN's; the
 fix is untested at the settings where the decline was largest (5x1024, lr 2e-3) and against a 120-epoch control at
 decay 1e-4; and the configuration collapsed transiently in 1 of its 14 runs at decay 2e-2 (I003).
+
+Does not carry over to BatchNorm (2026-12-17, rigor review of I003's final model, finding 5; E028, Analysis). With
+BatchNorm before each SiLU and the same recipe and seeds (E028), the final weights end with a val BCE 0.03055 higher
+than E022's (95% CI +0.02885 to +0.03224, paired by seed) and a val AUC 0.00667 lower; the live val AUC falls by
+0.0105 from its peak at epochs 80-87 to epoch 120 (E022: under 0.001), and the 1-epoch EMA by 0.0173 from epochs
+70-75. The kept EMA still avoids the decline (val AUC 0.89878 ± 0.00013). Followed as its own issue,
+I006-batchnorm-mlp-memorizes-late-in-the-cosi; this issue's configuration and verdict stand.

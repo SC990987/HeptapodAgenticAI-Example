@@ -65,18 +65,17 @@ Reference points below the reproduction (E001, E003, I001):
   (2026-12-16).
 
 ## In flight
-- q013-i003-final (E028, I003's final model, entries 0-4; then E029, entries 5-9) is ready and not started: 10 runs
-  of 120 epochs on the full protocol data, about 16.5 h alone on the GPU (15.9-16.9 h), or 8.1-8.6 h for E028 alone
-  (`--only 0,1,2,3,4`; E029 later with `--only 5,6,7,8,9`). Run it alone: stop q007 with Ctrl-C first. The queue
-  command (in the queue's description) runs the MPS check `tests/test_ema_bn_mps.py`, then q013, then the validation
-  evaluation of each run's kept 1-epoch EMA (`--checkpoint ema1_best`), then resumes q007 whatever happened. Training
-  hashes 1732524321 (E028) and ece0601371 (E029); E028's seed 7 writes the step-level diagnostics. New code, verified
-  2026-12-16 (460 tests pass on the CPU, 6 MPS checks skipped; dry run 10 jobs): `runtime.ema_bn_reestimate_rows`
-  re-estimates the weight EMAs' BatchNorm statistics before every readout and EMA checkpoint (I005), and the probes
-  record `gain_off_share`. E028's rules, its test evaluation and E004's amendment for its ledger entries were written
-  before any run. When it finishes, on the CPU: `analysis/i003_final_readout.py --validation --threads 3` (E028's
-  rules 1-3 and I003's status, E029's rules), the rigor review, the readout committed with the user's approval, then
-  E028's registered test evaluation (E028, Test part) and I003's step 6; I005's check of the kept EMA checkpoints.
+- q013-i003-final (E028, I003's final model; E029, weight decay 4e-2) finished on 2026-12-17: the MPS check passed at
+  18:59 CST on 2026-12-16, the ten runs trained alone from 18:59 CST to 10:52 CST on 2026-12-17 (1.48-1.98 active h
+  each, no resume), the kept EMAs' validation files were written at 10:52 CST, then q007 resumed. Registered
+  validation readout at 12:34 CST (E028 and E029, Results): E028's rules 1-3 pass (0 of 5 seeds fail; kept 1-epoch
+  EMA, epochs 70-75, val AUC 0.89878 ± 0.00013 against the bar 0.88959, +0.00740 over E022 paired by seed; rule 3
+  keeps `ema1_best`), so I003 is resolved for its final configuration; E029 supported, +0.00020 (95% CI +0.00007 to
+  +0.00034) on the kept checkpoint, a practical tie. Rigor review (2026-12-17): accept with caveats; E028 carries
+  objective 2 and any later test of E029 is descriptive (amendments in both records). Analysis
+  (`analysis/i003_final_diagnosis.py`): the BatchNorm network memorizes late in the anneal (I006 opened); I005's
+  check passed. Next: the validation part committed with the user's approval, E028's registered test evaluation, the
+  test readout, and I003's step 6.
 - q012-i003-screen (E023-E027, I003 step 3) finished on 2026-12-16: the 34 runs trained alone from 2026-12-15 20:03 to
   2026-12-16 15:52 CST (MPS check passed before it; no resume), then q007 resumed. Registered readout
   (`analysis/i003_screen_readout.py`) at 16:25 CST, analyzed the same day (I003 step 4; rigor review: accept with
@@ -139,7 +138,8 @@ Reference points below the reproduction (E001, E003, I001):
   Analysis, with its comparisons and disclosures); objective 2 is not claimed. Troubleshooting lesson
   `modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine` (supported). Open: the decline is delayed, not
   removed, and the fix is untested where the decline was largest (5x1024, lr 2e-3).
-- I003-deep-modern-mlp-collapses-to-constant (medium; mitigated 2026-12-16, fix study at step 5; opened 2026-12-13):
+- I003-deep-modern-mlp-collapses-to-constant (medium; resolved for its final configuration on validation 2026-12-17,
+  fix study at step 6; opened 2026-12-13):
   unnormalized SiLU MLPs under AdamW collapse to a constant output after a loss spike (8x512 at lr 2e-3; 5x512 at lr
   4e-3 with dropout, at weight decay 4e-2, and once in 8 runs at 2e-2 over 120 epochs). Issue metric auc_fall_max
   (minimize). Screen q012 (2026-12-16, 40 epochs, seeds 1-3): LayerNorm (E024) and BatchNorm (E025) before each SiLU
@@ -156,6 +156,14 @@ Reference points below the reproduction (E001, E003, I001):
   recomputed (post hoc). No registered result is affected. Fix: re-estimate the statistics before every EMA readout
   and saved EMA checkpoint, part of E028's code. Its study follows I003's step 5 and closes with I003's step 6. Report
   `reports/I005-batchnorm-ema-readouts-use-live-statistics/`.
+- I006-batchnorm-mlp-memorizes-late-in-the-cosi (medium; open, phase evidence, opened 2026-12-17): with BatchNorm,
+  I002's final recipe memorizes late in the 120-epoch cosine: the 1-epoch EMA peaks at epochs 70-75 (lr 0.37 of its
+  peak) and loses 0.01728 ± 0.00055 val AUC by epoch 120 (E022: 0.00352 ± 0.00154; E029 at decay 4e-2: 0.00994 ±
+  0.00048), the live weights 0.0105, with a fixed-weight val-train BCE gap of 0.127 at the final weights. Measured
+  mechanism: under BatchNorm the decay sets the hidden weights' norm instead of shrinking the function, so the
+  effective step anneals more slowly than the lr; the output scale grows 2.2 times. Issue metric auc_ema1_drop
+  (minimize; not logged yet). The registered model (E028's kept EMA) is unaffected. Its study follows I003 and I005.
+  Report `reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`.
 - I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
   `leaderboard`, `status` and `writeup` read every metric at the best-val-AUC epoch, ignoring `train.select: final`;
   for I002's runs the two readings differ by up to 0.35 AUC. Workaround: report text takes registered metrics from

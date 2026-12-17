@@ -15,16 +15,17 @@ and memory and keeps the rest of the text.
 | [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | mitigated, step 5 of 6 (final model) | – |
 | [I004-labmind-tables-read-best-epoch-not-final](I004-labmind-tables-read-best-epoch-not-final/README.md) | issue | labmind compare, leaderboard and writeup read metrics at the best-val… | open, step 1 of 6 (problem and evidence) | – |
 | [I005-batchnorm-ema-readouts-use-live-statistics](I005-batchnorm-ema-readouts-use-live-statistics/README.md) | issue | Weight-EMA readouts of BatchNorm networks use the live network's runn… | open, step 1 of 6 (problem and evidence) | – |
+| [I006-batchnorm-mlp-memorizes-late-in-the-cosi](I006-batchnorm-mlp-memorizes-late-in-the-cosi/README.md) | issue | BatchNorm MLP memorizes late in the cosine anneal: its 1-epoch EMA pe… | open, step 1 of 6 (problem and evidence) | – |
 
 The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 14 test-set evaluations in the project so far):
 
 | Rank | Run folder | Config | Seeds | val_auc | test |
 | --: | :-- | :-- | --: | --: | --: |
 | 1 | i003-wd4e-2-bn | `66abf80829` | 3 | 0.8934 ± 0.0002 | – |
-| 2 | i003-wd2e-2-bn | `92e932d6a4` | 3 | 0.8913 ± 0.0002 | – |
-| 3 | i002-final, i002-wd2e-2-120ep, i003-replay-final | `e436bf34ef` | 9 | 0.8885 ± 0.0013 | – |
-| 4 | i003-wd2e-2-ln | `489c1e4dce` | 3 | 0.8842 ± 0.0005 | – |
-| 5 | i002-wd2e-2 | `87a97516e5` | 3 | 0.8838 ± 0.0004 | – |
+| 2 | i003-final-wd4e-2 | `ece0601371` | 5 | 0.8932 ± 0.0002 | – |
+| 3 | i003-final | `1732524321` | 5 | 0.8916 ± 0.0002 | – |
+| 4 | i003-wd2e-2-bn | `92e932d6a4` | 3 | 0.8913 ± 0.0002 | – |
+| 5 | i002-final, i002-wd2e-2-120ep, i003-replay-final | `e436bf34ef` | 9 | 0.8885 ± 0.0013 | – |
 
 The final models (experiments with `stage: final`):
 
@@ -32,7 +33,7 @@ The final models (experiments with `stage: final`):
 | :-- | :-- | :-- | :-- |
 | [E003](../memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) | Final model: paper-protocol DN trained to the published length, 5 see… | completed | supported |
 | [E022](../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) | Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seed… | completed | supported |
-| [E028](../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchNorm before… | queued | pending |
+| [E028](../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchNorm before… | running | pending |
 
-Updated 2026-12-16 by labmind 0.2.0.
+Updated 2026-12-17 by labmind 0.2.0.
 <!-- labmind:end index -->
