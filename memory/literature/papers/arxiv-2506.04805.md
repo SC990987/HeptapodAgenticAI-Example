@@ -5,7 +5,7 @@ title: Adaptive Preconditioners Trigger Loss Spikes in Adam
 authors: [Zhiwei Bai, Zhangchen Zhou, Jiajie Zhao, Xiaolong Li, Zhiyu Li, Feiyu Xiong,
   Hongkang Yang, Yaoyu Zhang, Zhi-Qin John Xu]
 year: 2025
-venue: null
+venue: ICML 2026 (arXiv comment)
 doi: null
 url: https://arxiv.org/abs/2506.04805v2
 code: null
@@ -17,7 +17,7 @@ ingested: '2026-12-15'
 version: v2
 categories: [cs.LG]
 source_sha256: 6528adf9af41788e9b962a9c9fb27f3cf014370771504d7124af3e503687a352
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -119,12 +119,14 @@ project's task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{Bai2025AdaptivePT,
- author = {Zhiwei Bai and Zhang-Chen Zhou and Jiajie Zhao and Xiaolong Li and Zhi-Yu Li and Fei-Yu Xiong and Hongkang Yang and Yaoyu Zhang and Zhi-qin John Xu},
- booktitle = {arXiv.org},
- journal = {ArXiv},
- title = {Adaptive Preconditioners Trigger Loss Spikes in Adam},
- volume = {abs/2506.04805},
- year = {2025}
+@inproceedings{Bai2025AdaptivePT,
+  title = {Adaptive Preconditioners Trigger Loss Spikes in Adam},
+  author = {Zhiwei Bai and Zhangchen Zhou and Jiajie Zhao and Xiaolong Li and Zhiyu Li and Feiyu Xiong and Hongkang Yang and Yaoyu Zhang and Zhi-Qin John Xu},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year = {2026},
+  eprint = {2506.04805},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article whose booktitle and journal both name arXiv. Authors and title from the arXiv record; venue from the arXiv comment of v2, "Accepted to ICML 2026"; Semantic Scholar lists the paper as arXiv only.

@@ -16,7 +16,7 @@ ingested: '2026-12-13'
 version: v3
 categories: [cs.LG]
 source_sha256: cdcea2ddbe710fa6e9c19b0e611e0c82dd513491aa6ac680368ed5bc3127db8c
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -165,12 +165,14 @@ No benchmarks file written.
 ## Citation
 
 ```bibtex
-@Article{Gorishniy2024TabMAT,
- author = {Yu. V. Gorishniy and A. Kotelnikov and A. Babenko},
- booktitle = {International Conference on Learning Representations},
- journal = {ArXiv},
- title = {TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling},
- volume = {abs/2410.24210},
- year = {2024}
+@inproceedings{Gorishniy2024TabMAT,
+  title = {TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling},
+  author = {Yury Gorishniy and Akim Kotelnikov and Artem Babenko},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year = {2025},
+  eprint = {2410.24210},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv comment "ICLR 2025"; Semantic Scholar agrees (International Conference on Learning Representations).

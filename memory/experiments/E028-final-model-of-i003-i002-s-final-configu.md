@@ -3,8 +3,8 @@ type: experiment
 id: E028-final-model-of-i003-i002-s-final-configu
 title: 'Final model of I003: I002''s final configuration with BatchNorm before each
   SiLU, 120 epochs, five seeds, pre-registered test evaluation'
-status: running
-result: pending
+status: completed
+result: supported
 hypothesis: 'I002''s final configuration (E022: 5x512 SiLU MLP, AdamW lr 4e-3, weight
   decay 2e-2, batch 1024, cosine over 120 epochs) with BatchNorm between each hidden
   layer''s linear map and its SiLU (model.norm: batch, E025) trains seeds 4-8 without
@@ -442,6 +442,88 @@ B vs C: val_auc_ema1 @sel diff +0.00781 (Welch p=0.000475)
 @sel: read at the evaluation where val_auc is best (the checkpoint selection keeps)
 ```
 
+### Test part (2026-12-17, after the registered evaluation)
+The validation part, with the rigor review's fixes and the analysis, was committed as 15ff745 (branch
+i003-final-report) at 20:01:51 UTC with the user's approval, before any test look. The registered evaluation ran once,
+10 s later, from the project root in the venv, exactly as registered (the five explicit run ids, `--checkpoint
+ema1_best`, the registered reason; default device, the MPS GPU, beside q007). The ledger records one access per run at
+20:02:01-20:02:09 UTC, 19 test accesses in the project. Test AUC per seed: 0.89881, 0.89916, 0.89900, 0.89908,
+0.89920. The readout (`analysis/i003_final_readout.py --threads 3`, unchanged since 2bd3a17; exit 0, 20:02 UTC)
+printed, verbatim:
+
+```text
+E028 registered test readout (checkpoint ema1_best, by rule 3 recomputed from the validation files: kept EMA - final val AUC per seed +0.01763, +0.01859, +0.01725, +0.01737, +0.01770, mean +0.01771)
+
+test-set accesses in the ledger: 19 (registered: 19, or 24 with E004's registered evaluation; expected here 19); test rows (n, positive fraction): [(500000, 0.529014)]
+
+| seed | run | checkpoint epoch | test AUC [95% DeLong CI] | val AUC (same checkpoint) | test - val | E022 test AUC | E028 - E022, paired DeLong [95% CI], p | active hours |
+|---|---|---|---|---|---|---|---|---|
+| 4 | i003-final/1732524321-s4 | 70 | 0.8988 [0.8980, 0.8996] | 0.8986 | +0.0003 | 0.8917 | +0.0071 [+0.0068, +0.0074], p 0 | 1.53 |
+| 5 | i003-final/1732524321-s5 | 70 | 0.8992 [0.8983, 0.9000] | 0.8988 | +0.0003 | 0.8927 | +0.0065 [+0.0062, +0.0068], p 0 | 1.51 |
+| 6 | i003-final/1732524321-s6 | 70 | 0.8990 [0.8982, 0.8998] | 0.8989 | +0.0001 | 0.8934 | +0.0056 [+0.0053, +0.0059], p 4.47e-291 | 1.50 |
+| 7 | i003-final/1732524321-s7 | 75 | 0.8991 [0.8982, 0.8999] | 0.8988 | +0.0003 | 0.8886 | +0.0104 [+0.0101, +0.0108], p 0 | 1.98 |
+| 8 | i003-final/1732524321-s8 | 70 | 0.8992 [0.8984, 0.9000] | 0.8989 | +0.0003 | 0.8921 | +0.0071 [+0.0067, +0.0074], p 0 | 1.49 |
+| 5-seed mean ± SD | | | 0.8991 ± 0.0002 | | +0.0003 ± 0.0001 | | | |
+
+Test rule: the paired t-test by seed, two-sided, of the five test AUCs against E022's (seeds 4-8, their eval/test@ema1_best.json)
+   per seed (E028 - E022): s4 +0.00712, s5 +0.00647, s6 +0.00563, s7 +0.01043, s8 +0.00706; mean paired difference +0.00734, 95% CI [+0.00508, +0.00961]; t = 9.00, df = 4, two-sided p = 0.000845
+   TEST RULE -> "Above E022 on test"
+
+Table 1 DN/complete, 0.885 ± 0.002 over five initializations (descriptive, Welch's t as in E003): difference +0.01405, 95% CI [+0.01157, +0.01653]; t = 15.66, df = 4.05, two-sided p = 8.94e-05
+Suppl. Table 3, "DN 6 layers" on complete features, 0.893 (one value, treated as exact): one-sample t = 86.28, df = 4, two-sided p = 1.08e-07; difference +0.00605, 95% CI [+0.00586, +0.00624]
+   WORDING (binding) -> "above 0.893"
+
+E004's registered evaluation does not exist yet.
+OBJECTIVE 2 (TASK.md) -> the claim waits for E004's registered evaluation (our own five-seed measurement of the "DN 6 layers"), which does not exist yet.
+   The claim needs the rigor review.
+
+Disclosed with the result (E028 record, verbatim):
+  - Checkpoint, if rule 3 keeps the EMA: the final model is the 1-epoch weight EMA kept at its best validation AUC, with BatchNorm statistics re-estimated on 262,144 training rows (checkpoint ema1_best), a weight average within one run selected on validation, not an ensemble; E003's DN and the paper's networks are evaluated at their final weights.
+  - Compute: 1,071,105 parameters against 1,065,985 for E022, 279,901 for E003's DN and 370,201 for the "DN 6 layers" of Suppl. Table 3; 120 epochs at batch 1024; the active hours per seed as measured.
+  - Selection: BatchNorm was chosen on seeds 1-3 at 40 epochs by the screen's rule, fixed before its runs, among three fixes (E024-E026); seeds 4-8 chose nothing but the checkpoint, by rule 3 on validation, before the test look.
+  - Test history: E022's configuration, this experiment's baseline, was evaluated on test on 2026-12-15 (five ledger entries) before I003's screen was designed, so its test AUCs were known when the screen's rules were written; BatchNorm was chosen by a rule on validation fixed before the screen's runs.
+  - Weight decay 2e-2 was tuned without normalization (I002) and kept to isolate BatchNorm; with BatchNorm at 40 epochs, 4e-2 gave a higher val AUC than 2e-2 on seeds 1-3 (+0.0050, paired p = 0.0009), an observation the screen did not register (E029).
+  - Suppl. Table 3 gives no spread or run count for 0.893; it is treated as exact.
+  Measured beside them: active hours per seed s4 1.53, s5 1.51, s6 1.50, s7 1.98, s8 1.49.
+  Test history, as the ledger records it: 14 test accesses before this evaluation (E001 4: baldi2014-dn-all-200/e5ba492053-s1 (final and es_trigger), baldi2014-dn-all-200/e5ba492053-s2 (final and es_trigger); E003 5: baldi2014-dn-all-published/21642f2c1e-s1 (final), baldi2014-dn-all-published/21642f2c1e-s2 (final), baldi2014-dn-all-published/21642f2c1e-s3 (final), baldi2014-dn-all-published/21642f2c1e-s4 (final), baldi2014-dn-all-published/21642f2c1e-s5 (final); E022 5: i002-final/e436bf34ef-s4 (ema1_best), i002-final/e436bf34ef-s5 (ema1_best), i002-final/e436bf34ef-s6 (ema1_best), i002-final/e436bf34ef-s7 (ema1_best), i002-final/e436bf34ef-s8 (ema1_best)); this evaluation adds 5 (checkpoint ema1_best of i003-final/1732524321-s4 to -s8, with the registered reason).
+
+wrote /private/tmp/claude-501/s/086045295082/scratchpad/i003final/readout_test.json
+```
+
+Evaluation noise beside the p-values, as the amendment of 2026-12-17 requires (the readout predates the amendment and
+does not print it). Post hoc, from `python analysis/i003_final_test_noise.py --threads 3`, which reads the score files
+of the registered evaluations (E028's and E022's `eval/test@ema1_best_scores.npz`; no model evaluated, no test access)
+and computes DeLong's covariance from sorted scores, independently of the rigor review's rank-based code, with the same
+results. The t-tests above use the variance between seeds only. The five runs are scored on the same 500,000 test rows
+and their DeLong errors correlate at 0.961 to 0.965 between seeds, so the evaluation SE of the five-seed mean test AUC
+is 0.000417 (bound, the mean per-seed SE: 0.000423), 5.9 times the seed SE of the mean, 0.000070; more seeds would not
+reduce it. The margin over 0.893, +0.00605, is 14.5 evaluation SEs, above the registered threshold of two (0.00085 on
+test), so by the registration it is robust to the draw of test rows. For the paired comparison with E022 the
+evaluation SE of the mean paired difference is 0.000112, against a seed SE of 0.000816. The per-seed DeLong p-values
+printed as `p 0` underflow double precision: z = 36.5 to 57.4, log10 p = −290.3 to −716.1, so p < 1e-290.
+
+Further post hoc readings from the same script, asked for by the rigor review of the test claims. The comparison with
+E022 holds at the checkpoints the two experiments keep, the 1-epoch EMA at epochs 70-75 for E028 and 87-99 for E022
+(summary.json and the test files agree); at the final weights E028 lies 0.00667 below E022 on validation (0.88108 ±
+0.00054 against 0.88775 ± 0.00059). E022's collapsed seed 7 gives the largest difference, +0.01043; without it the mean
+is +0.00657 (+0.00563 to +0.00712; t = 19.02, df 3, p = 0.00032). The p = 1.08e-7 against 0.893 measures the distance
+from that number and leaves out the spread of the paper's network between initializations; if 0.893 carried the
+spread of Table 1's DN (SD 0.002 over five), Welch's test would give t = 6.74, df 4.05, p = 0.0024. Compute: E028
+trained 1,071,105 parameters for 120 epochs, E003's DN 279,901 for 843-893 epochs and E004's 6-layer DN 370,201 for
+903 and 804 epochs (its two finished seeds); counted as parameters times rows seen, E028 used 0.51-0.54 of E003's
+training arithmetic and 0.38-0.43 of E004's, in 1.49-1.53 active hours per seed (seed 7, with diagnostics, 1.98)
+against E003's 9.81-13.89, whose batch of 100 rows is overhead-bound on this GPU.
+
+Rigor review of the test claims (2026-12-17, after the evaluation): ACCEPT WITH CAVEATS. Hygiene passes: one access
+per run, with the registered reason and checkpoint; the five checkpoints' SHA-256s equal those recorded before the test
+look; the same 500,000 test rows (positive fraction 0.529014) in all ten files of E028 and E022; 15ff745 committed 10 s
+before the first access; no change to the readout, `src/` or `configs/` since 2bd3a17; no test file outside E001, E003,
+E022 and these five runs. All statistics reproduce with the reviewer's own code. Required: this evaluation-noise
+statement, and in the report the compute comparison, what the p-value against 0.893 measures, the checkpoint qualifier
+of the comparison with E022, and objective 2 written as not yet claimed (report section 5 and Summary). It also found
+that labmind writes no ledger entry when `labmind delong` or `labmind ensemble` reads a `test@<checkpoint>` split
+(agenda, Open questions 6); it found no such read in the project.
+
 ## Analysis
 *2026-12-17, validation only; no test file was read. Every number below is printed by
 `analysis/i003_final_diagnosis.py` (its section in brackets), which re-reads the logs and checkpoints of E028, E029
@@ -526,3 +608,14 @@ too low.
 back by `min_epochs: 120`, fired at the last epoch, so every run trained the full schedule.
 
 ## Follow-ups
+- Test (2026-12-17, the registered evaluation, Results): test AUC 0.89905 ± 0.00016 at the kept EMA; "above E022 on
+  test" (+0.00734, 95% CI +0.00508 to +0.00961, paired t p = 0.0008) and "above 0.893" (+0.00605, 95% CI +0.00586 to
+  +0.00624); the margin over 0.893 is 14.5 evaluation standard errors of the five-seed mean (0.000417), and the
+  comparison with E022 holds at the kept checkpoints (Results, post hoc readings). Rigor review of the test claims:
+  accept with caveats. Objective 2 is not yet claimed: it waits for E004's registered evaluation (q007), the Welch
+  comparison with it, and a rigor review.
+- The late decline of the BatchNorm network (Analysis): issue I006-batchnorm-mlp-memorizes-late-in-the-cosi, with its
+  metric auc_ema1_drop (E028 0.01728 ± 0.00055).
+- The 5-epoch EMA's best validation reading lies 0.00033 above the kept 1-epoch EMA (0.89911 against 0.89878); a
+  later final model can register it as its checkpoint before its runs.
+- BatchNorm at depth 8 (the title of I003) and LayerNorm over 120 epochs are untested.

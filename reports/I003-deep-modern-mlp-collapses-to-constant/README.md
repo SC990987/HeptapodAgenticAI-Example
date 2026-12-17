@@ -1,17 +1,30 @@
 # Unnormalized SiLU MLPs trained by AdamW collapse to a constant output
 
 <!-- labmind:begin facts -->
-This report documents issue [I003-deep-modern-mlp-collapses-to-constant](../../memory/issues/I003-deep-modern-mlp-collapses-to-constant.md), which has status mitigated and severity medium. The study is at step 5 of 6 of the fix workflow (final model). Steps 1 to 4 are done (problem and evidence; fixes from the literature; fix experiments; best fix and memory update), and step 6 remains (final report).
+This report documents issue [I003-deep-modern-mlp-collapses-to-constant](../../memory/issues/I003-deep-modern-mlp-collapses-to-constant.md), which has status resolved and severity medium. All 6 steps of the fix workflow are done, so this is the final report.
 
-The problem is measured by `val_auc_fall_max` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) (screening, completed), [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) (screening, completed), [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) (screening, completed), [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) (screening, completed), [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) (screening, completed), [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) (final, queued), [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) (confirmation, queued), and [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (final, completed). The runs in this report have been evaluated on the test set 5 times.
+The problem is measured by `val_auc_fall_max` (lower is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E023](../../memory/experiments/E023-i003-screen-controls-three-collapses-rep.md) (screening, completed), [E024](../../memory/experiments/E024-layernorm-before-the-activation-against.md) (screening, completed), [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) (screening, completed), [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) (screening, completed), [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) (screening, completed), [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) (final, completed), [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) (confirmation, completed), and [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (final, completed). The runs in this report have been evaluated on the test set 10 times.
 
-The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I003-deep-modern-mlp-collapses-to-constant` (labmind 0.2.0, 2026-12-16); the rest of the text is kept when they are refreshed.
+The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I003-deep-modern-mlp-collapses-to-constant` (labmind 0.2.0, 2026-12-17); the rest of the text is kept when they are refreshed.
 <!-- labmind:end facts -->
 
-## Summary
-<!-- Written last, three to six sentences, for a reader who opens nothing else: the problem and its size, its
-cause, the fix and the paper it came from, its effect with uncertainty on the issue metric and on the primary
-metric, and the final model's result. This paragraph becomes the abstract. Delete this comment when done. -->
+## Summary Unnormalized SiLU MLPs trained by AdamW on the 10 million HIGGS training rows collapsed to a constant output
+in 12 runs: every seed at depth 8, with dropout and at weight decay 4e-2, and 1 of the 8 runs of I002's final 120-epoch
+recipe; a few batches of very large loss left whole hidden layers dead, and only the runs at strong weight decay
+recovered. In a 40-epoch screen of four fixes from the literature, BatchNorm between each hidden layer's linear map and
+its SiLU [@Ioffe2015BatchNA] left 0 of 6 seeds failing in the two collapsing settings where all 6 controls failed
+(Fisher one-sided p = 0.0011), with the largest fall of val AUC between two epochs (auc_fall_max) at most 0.00068
+against 0.0215 to 0.3709. In I003's final model, I002's recipe with BatchNorm trained for 120 epochs with seeds 4 to 8,
+no seed failed (auc_fall_max 0.0011 to 0.0019, where I002's final model failed in two of the same seeds), and the
+1-epoch weight EMA kept at its best val AUC, with BatchNorm statistics re-estimated for the averaged weights, reached
+val AUC 0.89878 ± 0.00013. Its registered test evaluation gave AUC 0.89905 ± 0.00016. That is 0.00734 above I002's final
+model, paired by seed at the checkpoints each keeps (95% CI +0.00508 to +0.00961; at the final weights it lies 0.0067
+below I002's on validation), and 0.00605 above the 0.893 that the paper reports without a spread for its 6-layer network
+[@Baldi2014Searching], reached with 2.9 times that network's parameters in our count and about half the training
+arithmetic of our reproduction of the paper's Table 1 network. Whether it lies above our own five-seed measurement of
+the 6-layer network waits for E004. BatchNorm brings a cost that the kept EMA avoids: under weight decay the network
+memorizes late in the anneal and its live val AUC falls by 0.0105 from its peak by epoch 120, a problem that issue I006
+follows.
 
 ## 1. Problem and evidence
 <!-- labmind:begin evidence -->
@@ -196,8 +209,8 @@ the time of one network [@Gorishniy2024TabMAT].
 | [E025](../../memory/experiments/E025-batchnorm-before-the-activation-against.md) | BatchNorm before the activation against the collapse to a c… | screening | completed | supported | 9 runs | `queue/q012-i003-screen.yaml` | BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 c… |
 | [E026](../../memory/experiments/E026-adam-beta2-0-95-instead-of-0-999-against.md) | Adam beta2 0.95 instead of 0.999 against the collapse to a… | screening | completed | inconclusive | 9 runs | `queue/q012-i003-screen.yaml` | AdamW with beta2 0.95 instead of 0.999 (optim.betas: [0.9, 0.95]) prevents the collapse: none of 3 seeds collapses or loses 0.05 val AUC between two epochs with dropout 0.1 (bed A; control E015, 3 of 3 collapsed) or wit… |
 | [E027](../../memory/experiments/E027-layernorm-with-residual-connections-at-d.md) | LayerNorm with residual connections at depth 8 against the… | screening | completed | supported | 3 runs | `queue/q012-i003-screen.yaml` | At depth 8 (8x512, lr 2e-3, weight decay 1e-4; bed B), LayerNorm before each SiLU with identity shortcuts around hidden layers 2-8 (model.norm: layer, model.residual: true) prevents the collapse: none of 3 seeds collaps… |
-| [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchN… | final | queued | pending | 0 runs | `queue/q013-i003-final.yaml` | I002's final configuration (E022: 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 120 epochs) with BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch, E025) trains… |
-| [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) | BatchNorm at weight decay 4e-2 instead of 2e-2 in I003's fi… | confirmation | queued | pending | 0 runs | `queue/q013-i003-final.yaml` | With BatchNorm before each SiLU, AdamW weight decay 4e-2 instead of 2e-2 in I003's final configuration (E028: 5x512, lr 4e-3, batch 1024, cosine over 120 epochs, seeds 4-8) raises the validation AUC of the checkpoint E0… |
+| [E028](../../memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) | Final model of I003: I002's final configuration with BatchN… | final | completed | supported | 5 runs | `queue/q013-i003-final.yaml` | I002's final configuration (E022: 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 120 epochs) with BatchNorm between each hidden layer's linear map and its SiLU (model.norm: batch, E025) trains… |
+| [E029](../../memory/experiments/E029-batchnorm-at-weight-decay-4e-2-instead-o.md) | BatchNorm at weight decay 4e-2 instead of 2e-2 in I003's fi… | confirmation | completed | supported | 5 runs | `queue/q013-i003-final.yaml` | With BatchNorm before each SiLU, AdamW weight decay 4e-2 instead of 2e-2 in I003's final configuration (E028: 5x512, lr 4e-3, batch 1024, cosine over 120 epochs, seeds 4-8) raises the validation AUC of the checkpoint E0… |
 | [E022](../../memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) (baseline) | Final model of I002: weight decay 2e-2 at 120 epochs, five… | final | completed | supported | 5 runs | `queue/q011-i002-final.yaml` | Weight decay 2e-2 trained for 120 epochs (E019's configuration), retrained with five fresh seeds, keeps its I002 gain: the five-seed mean final-weights val BCE lies more than two of the control's seed SDs below E011's (… |
 
 Each decision rule is written in the experiment record (linked above), before the runs.
@@ -329,17 +342,53 @@ The table is also available as [CSV](tables/screening.csv), [Markdown](tables/sc
 
 ### Confirmation
 
-No runs yet: E029 (queued).
+The baseline is E028 (Final model of I003: I002's final configuration with BatchNorm before each SiLU…). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps; `val_auc_fall_max` is read at that same checkpoint. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_auc_fall_max | Δ vs. baseline | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
+| E028 (baseline) | Final model of I003: I002's final configuration… | 5 completed | 0.8916 ± 0.0002 | – | 0.0014 ± 0.0003 | – | 120 | 1h36m |
+| E029 | BatchNorm at weight decay 4e-2 instead of 2e-2… | 5 completed | 0.8932 ± 0.0002 | +0.0017 (p < 0.001) | 0.0051 ± 0.0021 | +0.0037 (p = 0.017) | 120 | 1h34m |
+
+E029 differs from the baseline E028 in `optim.weight_decay` (`0.04` instead of `0.02`).
+
+![Confirmation: val_auc by epoch](figures/confirmation-auc-curves.png)
+
+Confirmation: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/confirmation-auc-curves.pdf)
+
+![Confirmation: val_auc_fall_max by epoch](figures/confirmation-auc_fall_max-curves.png)
+
+Confirmation: `val_auc_fall_max` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/confirmation-auc_fall_max-curves.pdf)
+
+![Confirmation: comparison of configurations](figures/confirmation-comparison.png)
+
+Confirmation: `val_auc` and `val_auc_fall_max` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/confirmation-comparison.pdf)
+
+The table is also available as [CSV](tables/confirmation.csv), [Markdown](tables/confirmation.md) and [LaTeX](tables/confirmation.tex).
 
 ### Final model
 
-E022 (Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seeds, pre-reg…; 5 completed) reaches a best `val_auc` of 0.8882 ± 0.0008 over 5 seeds, with `val_auc_fall_max` – at the same checkpoint. Values are the mean ± sample standard deviation over seeds of each run's best validation value, the checkpoint that model selection keeps.
+The baseline is E022 (Final model of I002: weight decay 2e-2 at 120 epochs, five fresh seeds, pre-reg…). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps; `val_auc_fall_max` is read at that same checkpoint. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_auc_fall_max | Δ vs. baseline | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
+| E022 (baseline) | Final model of I002: weight decay 2e-2 at 120 e… | 5 completed | 0.8882 ± 0.0008 | – | – | – | 120 | 1h17m |
+| E028 | Final model of I003: I002's final configuration… | 5 completed | 0.8916 ± 0.0002 | +0.0034 (p < 0.001) | 0.0014 ± 0.0003 | – | 120 | 1h36m |
+
+E028 differs from the baseline E022 in `model.norm` (`batch` instead of `none`).
 
 ![Final model: val_auc by epoch](figures/final-auc-curves.png)
 
 Final model: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/final-auc-curves.pdf)
 
-These numbers are also available as [CSV](tables/final.csv), [Markdown](tables/final.md) and [LaTeX](tables/final.tex).
+![Final model: val_auc_fall_max by epoch](figures/final-auc_fall_max-curves.png)
+
+Final model: `val_auc_fall_max` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/final-auc_fall_max-curves.pdf)
+
+![Final model: comparison of configurations](figures/final-comparison.png)
+
+Final model: `val_auc` and `val_auc_fall_max` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/final-comparison.pdf)
+
+The table is also available as [CSV](tables/final.csv), [Markdown](tables/final.md) and [LaTeX](tables/final.tex).
 <!-- labmind:end results -->
 
 ### Registered readouts
@@ -351,8 +400,9 @@ comes before the collapse, and the auc_fall_max read there is a running maximum 
 weights instead, through `analysis/i003_screen_readout.py`, which was written and tested on fake runs before the screen
 ran; independent code (`analysis/i003_screen_diagnosis.py`, section 0) and the rigor review reproduced its deciding
 numbers. Every number below comes from these two scripts, the run files they read, or the records E023-E027.
-Until I003's final model E028 has runs (section 5), the generated Final model part above shows only its baseline,
-E022, I002's final model, read at each run's best epoch; it is not a result of this study.
+The generated Confirmation and Final model parts read E028, E029 and E022 the same way, at each run's best live val
+AUC, which is neither the final weights nor the checkpoint the final model keeps; the registered readings of the final
+model, on validation and on test, are in section 5.
 
 The controls stand (E023, rule 1). The three replays reproduce their originals exactly: all 160 training records and
 40 validation evaluations of E015's seed 2 and of E020's seed 3, all 480 records and 120 evaluations of E022's seed 7,
@@ -514,18 +564,173 @@ keeps the EMA at its best val AUC if it exceeds the final weights by at least 0.
 0.002 on the mean, and the final weights otherwise. I003 is resolved for this configuration if rules 1 and 2 pass and
 mitigated if rule 1 is inconclusive; otherwise the study returns to step 4 with LayerNorm.
 
-The test evaluation is registered with the rules (E028, Test part). Once the validation readout is committed, the five
-runs are evaluated once on the test split at the checkpoint that rule 3 keeps. They are compared with E022 on the same
-seeds by a paired t-test, and by a one-sample t-test with the 0.893 that Suppl. Table 3 gives for "DN 6 layers" on the
-complete features (five hidden layers of 300 in our count), without a spread or a run count [@Baldi2014Searching].
-The queue q013 runs
-E028's five seeds and then E029's five, 94 to 99 minutes per run alone on the GPU (seed 7 111 to 121 minutes with the
-diagnostics): 8.1 to 8.6 hours for E028 and about 16.5 hours for both. Each run is 1.215 to 1.228 times as long as E022's
-4,574 to 4,744 seconds, the cost of BatchNorm in the screen's beds C and D, plus the re-estimations.
+The test evaluation was registered with the rules (E028, Test part): once the validation readout was committed, the
+five runs were to be evaluated once on the test split at the checkpoint that rule 3 keeps, and compared with E022 on the
+same seeds by a paired t-test, and by a one-sample t-test with the 0.893 that Suppl. Table 3 gives for "DN 6 layers" on
+the complete features (five hidden layers of 300 in our count), without a spread or a run count [@Baldi2014Searching].
+The queue q013 was budgeted at 94 to 99 minutes per run alone on the GPU (111 to 121 minutes for seed 7 with the
+diagnostics): 1.215 to 1.228 times E022's 4,574 to 4,744 seconds, the cost of BatchNorm in the screen's beds C and D,
+plus the re-estimations.
+
+### Final model on validation and test
+q013 ran alone on the GPU on 2026-12-17, from 00:59 to 16:52 UTC, after the GPU check of the new code had passed. All
+ten runs completed 120 epochs without a resume. E028's runs took 1.49 to 1.53 active hours each, and seed 7 with the
+diagnostics 1.98; the 240 re-estimations of a run took 77.5 to 88.1 seconds in all. The registered readout
+(`analysis/i003_final_readout.py`) applied the rules to validation files only, and its output, with the rigor review's
+amendments, was committed before the test evaluation (E028, Results).
+
+No seed of E028 failed, so rule 1 is supported. auc_fall_max lies between 0.00110 and 0.00185, and after epoch 1 the
+val AUC never fell below 0.8569 nor did a running training BCE record exceed 0.4833. With the same initializations and
+order of training rows, E022 failed in seeds 7 and 8 (auc_fall_max 0.2710 and 0.0760). Seed 7 went through the steps on
+which E022's seed 7 collapsed (388,836 to 392,600) with a highest batch BCE of 0.4892, against 416.6 in E023's replay of
+E022, a largest gradient norm over 25-step windows of 0.249 against 2,356, and no dead unit at any of the 15 probes,
+where the replay's last probe found 46% of hidden layer 3, 92% of layer 4 and 99.6% of layer 5 dead. Update RMS values
+of 2.3 or more still occurred, at 49 of these 3,765 steps (65 in the replay), without any rise of the loss.
+
+Rule 3 kept the 1-epoch EMA at its best val AUC in every seed, at epoch 70 (seeds 4, 5, 6 and 8) or 75 (seed 7), where
+it read 0.01725 to 0.01859 above the final weights. Its five-seed mean val AUC, 0.89878 ± 0.00013, clears rule 2's bar
+of 0.88959, and paired by seed it lies 0.00740 above E022's kept EMA (95% CI +0.00519 to +0.00960; reported beside rule
+2, not decisive). I003 is therefore resolved for its final configuration: a 5x512 SiLU MLP with BatchNorm before each
+SiLU, trained by AdamW at lr 4e-3 and weight decay 2e-2 with batch 1024 for 120 epochs. The prediction placed the kept
+EMA between 0.889 and 0.897; it ended above that range. Re-estimated on training rows the run never used for them (two
+draws of 262,144 rows and one of 2,097,152), the statistics of the kept checkpoints move their val AUC by at most
+0.000013, so the result does not depend on the rows drawn (issue I005). The optimism measure registered with rule 3, a
+quartic fit to the EMA's val AUC over epochs 61 to 120, puts its maximum at the window's lower edge in every seed,
+because the EMA peaks 9 to 14 epochs into the window, so it does not measure optimism here; fits centred on each peak
+give between −0.000013 and +0.000037 per seed (post hoc, rigor review).
+
+![Validation AUC by epoch of the final model](figures/i003-final-curves.png)
+
+Validation AUC by epoch for I003's final model (E028: BatchNorm before each SiLU, weight decay 2e-2, blue), the same
+configuration at weight decay 4e-2 (E029, orange) and I002's final model without normalization (E022, grey), seeds 4
+to 8 each, 120-epoch cosine schedule. Left: live weights; middle: 1-epoch weight EMA; right: 5-epoch weight EMA, each
+EMA read with BatchNorm statistics re-estimated for its weights. Lines are means over seeds and bands ± 1 standard
+deviation; markers give each seed's best epoch for that readout (open: live weights; filled: EMA; the filled markers
+of the middle panel are the kept checkpoints). The grey band's spike near epoch 41 is the collapse and recovery of
+E022's seed 7. The y axis is cut at 0.870. Made by `analysis/i003_final_diagnosis.py`, section 6.
+[PDF](figures/i003-final-curves.pdf)
+
+The registered test evaluation ran once, 10 seconds after that commit, on the five kept checkpoints, as the project's
+test accesses 15 to 19: test AUC 0.89881, 0.89916, 0.89900, 0.89908 and 0.89920, a mean of 0.89905 ± 0.00016, and
+0.0001 to 0.0003 above the val AUC of the same checkpoints. Paired by seed with E022's test AUCs, the difference is
++0.00734 (95% CI +0.00508 to +0.00961, t = 9.00 with 4 degrees of freedom, p = 0.0008): "above E022 on test" by the
+registered rule. The comparison holds at the checkpoints the two experiments keep, the 1-epoch EMA at epochs 70 to 75
+for E028 and 87 to 99 for E022; at the final weights E028 lies 0.0067 below E022 on validation (0.88108 against
+0.88775; section 6). E022's seed 7, the one that collapsed, gives the largest difference, +0.0104, and the other four
+seeds +0.0056 to +0.0071 (without seed 7, post hoc: +0.0066, p = 0.0003 with 3 degrees of freedom). On the shared test
+rows, DeLong's paired test puts each seed's difference 36 to 57 standard errors above zero.
+
+Against the 0.893 of "DN 6 layers" in Suppl. Table 3 [@Baldi2014Searching] the one-sample t-test gives +0.00605 (95% CI
++0.00586 to +0.00624, p = 1.1e-7), "above 0.893" by the registered wording. The p-value measures the distance from the
+number 0.893, which Suppl. Table 3 gives without a spread or a run count and which is treated as exact; it leaves out
+how much the paper's network varies between initializations. If 0.893 carried the spread of Table 1's DN, 0.002 over
+five initializations, Welch's test would give p = 0.0024 (post hoc). Against Table 1's DN on the complete features,
+0.885 ± 0.002 [@Baldi2014Searching], the difference is +0.01405 (95% CI +0.01157 to +0.01653; descriptive), and our
+reproduction of that network under the authors' 2014 stopping rule, E003, gave 0.8836 ± 0.0019 on the same test rows.
+Both comparisons set a larger network trained by another recipe against networks trained for longer. E028 has 1,071,105
+parameters (E022: 1,065,985), 3.8 times the 279,901 of Table 1's DN and 2.9 times the 370,201 we count for "DN 6 layers"
+(28-300×5-1; the paper gives no count), and trained for 120 epochs at batch 1024; E003's runs stopped at epochs 843 to
+893, and the paper reports "200-1000 epochs" for its networks [@Baldi2014Searching, Methods]. Counted as parameters
+times rows seen, E028 used 0.51 to 0.54 of E003's training arithmetic, in 1.5 active hours per seed against E003's 9.8
+to 13.9 on the same machine, where E003's batch of 100 rows is overhead-bound (lesson
+`batch-100-sgd-is-overhead-bound-on-apple-m5`; `analysis/i003_final_test_noise.py`, section 5).
+
+These tests use the variance between seeds only. The five runs are scored on the same 500,000 test rows, and their
+DeLong errors correlate at 0.96 between seeds, so the evaluation error of the five-seed mean is 0.00042, close to one
+run's DeLong standard error and 5.9 times the error between seeds, 0.00007; more seeds would not reduce it. The margin
+over 0.893 is 14.5 such errors, where the registration counts a margin below two of them, 0.0008, as one that another
+draw of test rows could erase. For the paired comparison with E022 the evaluation error of the mean difference is
+0.00011, against 0.00082 between seeds (post hoc, `analysis/i003_final_test_noise.py`). TASK.md objective 2 is not yet
+claimed: it waits for E004's registered evaluation (queue q007, still training), the comparison with it by Welch's
+test, and a rigor review. The rigor review of the test claims accepted them with the caveats this section states.
+
+The registration states these conditions with the result. The final model is the 1-epoch weight EMA kept at its best val
+AUC, with BatchNorm statistics re-estimated on 262,144 training rows, a weight average within one run selected on
+validation, not an ensemble; E003's DN, and in the authors' released code the paper's networks (paper card
+arxiv:1402.4735, Training protocol), are read at their final weights. BatchNorm was chosen on seeds 1 to 3 at 40 epochs
+by the screen's rule, fixed before its runs, among three fixes, and seeds 4 to 8 chose nothing but the checkpoint, on
+validation. E022 was evaluated on test before the screen was designed, so its test AUCs were known when the screen's
+rules were written. Weight decay 2e-2 was tuned without normalization (I002). Every selection in the project used the
+same 500,000 validation rows; only the test reading is free of selection.
+
+E029, the same configuration at weight decay 4e-2 with the same seeds, passes its rules: no seed fails (auc_fall_max
+0.0028 to 0.0080), and its kept EMA, at epochs 88 to 93, lies 0.00020 above E028's on validation (95% CI +0.00007 to
++0.00034, paired t p = 0.013). The difference is below the +0.001 to +0.006 predicted and about half the evaluation
+error of a five-seed mean, so the two decays tie at the kept checkpoint. E029 has no test evaluation: E028 carries
+objective 2 as registered, by an amendment written before the test look, and a later test of E029 would be
+descriptive. The higher decay acts on the late phase instead: E029's final weights end 0.00751 above E028's (p =
+2.7e-7), and its live val AUC falls by 0.0047 from its peak instead of 0.0105 (section 6).
 
 ## 6. Discussion and limitations
-<!-- Why the fix works (the mechanism), when it should not be expected to, the largest threat to validity and what
-would remove it, open questions. Delete this comment when done. -->
+BatchNorm acts where section 1 located the collapse. Each collapse began with a few batches of very large loss whose
+updates moved the pre-activations of whole hidden layers into SiLU's flat negative region; AdamW's second-moment
+estimates of those layers then decayed, and nothing in an unnormalized network moved them back. The paper that
+introduced the transform places it "immediately before the nonlinearity" [@Ioffe2015BatchNA, Sec. 3.2] and argues
+that, by normalizing activations throughout the network, it "prevents the training from getting stuck in the saturated
+regimes of nonlinearities" [@Ioffe2015BatchNA, Sec. 3.3]. The runs agree with it: no unit is dead by this issue's criterion in any BatchNorm run of the screen or of E028,
+and in E028's seed 7 the update RMS reached 2.3 or more at 49 of the 3,765 steps on which E022's seed 7 collapsed,
+without a rise of the loss. The normalization changes what a large update does to the next layer's inputs, not whether
+such updates occur. This reading is consistent with the step-level records but was not tested by an experiment that
+removes the re-centring alone.
+
+The evidence that BatchNorm prevents the collapse comes from the screen: 0 of 6 seeds against 6 of 6 in two settings at
+40 epochs (section 4). At 120 epochs and weight decay 2e-2, five seeds without a failure would occur with probability
+0.24 at the failure rate of E019 and E022 if BatchNorm did nothing, so E028 shows that BatchNorm brings no failure of its
+own over the long schedule, and adds only weak evidence of prevention there. BatchNorm was run at depth 5 only: the
+depth-8 collapse in this issue's title was prevented by LayerNorm with identity shortcuts (E027), at a val AUC below the
+5-layer network's. All runs used AdamW at lr 4e-3 (2e-3 at depth 8) and batches of 1,024 rows, over which BatchNorm
+computes its statistics; no other batch size or optimizer was tested.
+
+BatchNorm also changes the late phase of training, which the final model avoids only through its checkpoint. With E022's
+schedule and decay, the live val AUC peaks at epochs 80 to 87 and falls by 0.0105 ± 0.0004 by epoch 120 (E022: 0.0004 ±
+0.0004), the 1-epoch EMA by 0.0173 ± 0.0006 from its peak at epochs 70 to 75, and at the final weights the val BCE
+exceeds the BCE of 500,000 training rows by 0.127, against 0.037 for E022; the final weights end 0.0067 below E022's on
+validation. The measurements point to how the decay acts on weights whose scale BatchNorm removes. With BatchNorm,
+"backpropagation through a layer is unaffected by the scale of its parameters" [@Ioffe2015BatchNA, Sec. 3.3], so AdamW's
+decoupled decay, which multiplies the weights by 1 − η_t λ at every step [@Wang2024HowTS, Sec. "AdamW as an EMA"], no
+longer shrinks the function computed by the hidden layers, as it does in E022; it sets the norm of their weights against
+the updates. A norm recursion for scale-invariant weights under AdamW, which we derived for this analysis (issue I006,
+Diagnosis), ‖W‖² ← (1 − ηλ)² ‖W‖² + η² D ρ², with learning rate η, decay λ, D weights in the matrix and ρ the root mean
+square of the normalized update (measured at every step of E028's seed 7 and scaled to each run), reproduces the norms
+of hidden layers 2 to 4 at every saved checkpoint of the live weights, up to factors of 1.04 to 1.29 that are nearly
+constant within each layer, in E028 and E029 (`analysis/i003_final_diagnosis.py`, section 4). Between the kept EMA and
+the final weights the hidden norms fall to 0.40 to 0.45 of their value (E022: 0.81 to 0.85 in layers 2 to 4). The angle
+a layer turns per update, η √D ρ / ‖W‖, therefore decays more slowly than the learning rate: in layer 3 it is at 0.38 of
+its epoch-30 value at epoch 90, where the learning rate is at 0.18 of its own, and layers 2 to 4 still turn by 28 to 32
+degrees between the live peak and epoch 120 (E022: 5 to 7 degrees, from its later peak). The output layer, decayed but
+not scale-invariant, grows 1.76 times in norm from the kept EMA to epoch 120, and the calibration part of the rise in
+val BCE, 39% of it, comes with that growth. At weight decay 4e-2 (E029) the decline is halved and starts later. These
+runs do not separate the slow decay of the angular step from the two other differences to E022, the loss of the decay's
+shrinking of the hidden function and the growth of the output scale; issue I006-batchnorm-mlp-memorizes-late-in-the-cosi
+follows the problem with its own metric and fixes.
+
+![Weight norms, angular step and memorization in the final runs](figures/i003-final-mechanism.png)
+
+(a) Frobenius norm of hidden layer 3's weights, which feed the third BatchNorm: the norm recursion with seed 7's
+measured update RMS (lines; E028 solid, E029 dashed) and the measured norms of each seed's checkpoints (open squares:
+kept 1-epoch EMA; dots: live peak; triangles: the first early-stopping signal; diamonds: epoch 120). (b) Layer 3's
+angle per update, η √D ρ / ‖W‖, from the recursion (log scale), with seed 7's update RMS for both runs; dotted, E028's
+step if ‖W‖ kept its epoch-30 value, the decay of the learning rate alone; each seed's 1-epoch EMA peak (filled) and
+live peak (open) on the curves. (c) Running training BCE in training mode, mean ± 1 standard deviation over seeds 4 to
+8, from epoch 50. (d) Val BCE minus the BCE of 500,000 training rows read in evaluation mode, at each seed's kept EMA,
+live peak, first early-stopping signal and epoch 120; E022 seed 7's first signal, at epoch 49, lies off the axis.
+Colours: E022 grey, E028 blue, E029 orange. Made by `analysis/i003_final_diagnosis.py`, sections 4 and 6.
+[PDF](figures/i003-final-mechanism.pdf)
+
+The final model's result therefore rests on selecting the EMA on validation, the largest threat to its validity. The
+EMA was read after each of the 120 epochs on the same 500,000 validation rows that every earlier selection in the
+project used. Two checks bound the cost: fits centred on each peak put the selection's optimism at no more than 0.00004
+per seed, and the test AUCs came out 0.0001 to 0.0003 above the val AUCs of the same checkpoints. A schedule whose
+final weights do not decline, so that no epoch has to be selected, would remove the threat; that is the aim of I006.
+
+Two further limits bear on the comparisons. Under weight decay many BatchNorm gains go to nearly zero: at the kept
+checkpoints 52 to 55% of hidden layer 1 and 51 to 58% of layer 5 have a gain below 1e-3 in absolute value, so the
+network is narrower than its 1,071,105 parameters suggest; whether that costs accuracy was not measured. The
+comparison with 0.893 is with one published value without a spread; our own five-seed measurement of that 6-layer
+network under the paper's protocol (E004) is still training. Open questions: whether BatchNorm prevents the collapse at
+depth 8; whether LayerNorm, which keeps no running statistics and showed no late decline within 40 epochs (section 4), matches BatchNorm over 120
+epochs; and whether the 5-epoch EMA, whose best validation reading lies 0.00033 above the kept 1-epoch EMA's in E028,
+should be the registered checkpoint of the next final model.
 
 ## 7. What changed in memory
 At steps 1 to 3 (2026-12-15), I003-deep-modern-mlp-collapses-to-constant gained its issue metric `auc_fall_max`
@@ -563,6 +768,20 @@ runs with their decision rules, E028 with its registered test evaluation. The ag
 Current best as a screen result on validation, records q012 as finished and q013 as in preparation under In flight,
 gives I003 and I005 under Open issues, records the step-4 decisions and E028's registration in its Decision log, and
 puts I003's step 5 first under Next up.
+
+At step 6 (2026-12-17), E028 and E029 were completed as supported, each with the registered readout copied verbatim
+into its Results and with the amendments written after the validation readout and before the test look: E028 carries
+objective 2, a later test of E029 would be descriptive, and E028's p-values are read beside the evaluation noise of a
+five-seed mean. E028's Results also hold its test part. I003-deep-modern-mlp-collapses-to-constant moved to resolved,
+with a Resolution paragraph that gives the validation verdict, committed before the test look, and the test result.
+I005-batchnorm-ema-readouts-use-live-statistics gained the post hoc check of the kept EMA checkpoints in its Symptom.
+The new issue I006-batchnorm-mlp-memorizes-late-in-the-cosi records the late memorization of the BatchNorm network,
+its measured mechanism and its metric auc_ema1_drop, and I002-modern-mlp-peaks-early-then-memorizes notes that its
+mitigation does not carry over to BatchNorm networks. The lessons deep-unnormalized-silu-mlp-dies-under-adamw,
+modern-adamw-mlp-on-full-higgs-memorizes-late-in-the-cosine and read-annealed-adamw-decline-on-a-weight-ema, the
+technique note batchnorm-between-the-linear-map-and-the-activation-of-each and the cards arxiv:1502.03167,
+arxiv:1803.05407 and arxiv:2411.18704 record the final results. The agenda lists E028 under Current best, records the
+decisions of step 6 in its Decision log and puts I005 and I006 next.
 
 ## Reproducibility
 <!-- labmind:begin provenance -->
@@ -606,6 +825,16 @@ Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact con
 | `i003-8x512-ln-res/a21b1de519-s1` | 1 | completed | 40 | 58m14s | `f3c11d9de8` with uncommitted changes | mps |
 | `i003-8x512-ln-res/a21b1de519-s2` | 2 | completed | 40 | 53m59s | `f3c11d9de8` with uncommitted changes | mps |
 | `i003-8x512-ln-res/a21b1de519-s3` | 3 | completed | 40 | 53m51s | `f3c11d9de8` with uncommitted changes | mps |
+| `i003-final/1732524321-s4` | 4 | completed | 120 | 1h31m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final/1732524321-s5` | 5 | completed | 120 | 1h30m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final/1732524321-s6` | 6 | completed | 120 | 1h30m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final/1732524321-s7` | 7 | completed | 120 | 1h58m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final/1732524321-s8` | 8 | completed | 120 | 1h29m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final-wd4e-2/ece0601371-s4` | 4 | completed | 120 | 1h28m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final-wd4e-2/ece0601371-s5` | 5 | completed | 120 | 1h28m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final-wd4e-2/ece0601371-s6` | 6 | completed | 120 | 1h37m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final-wd4e-2/ece0601371-s7` | 7 | completed | 120 | 1h40m | `0e0b100c9f` with uncommitted changes | mps |
+| `i003-final-wd4e-2/ece0601371-s8` | 8 | completed | 120 | 1h36m | `0e0b100c9f` with uncommitted changes | mps |
 | `i002-final/e436bf34ef-s4` | 4 | completed | 120 | 1h19m | `a01ba07e71` with uncommitted changes | mps |
 | `i002-final/e436bf34ef-s5` | 5 | completed | 120 | 1h16m | `a01ba07e71` with uncommitted changes | mps |
 | `i002-final/e436bf34ef-s6` | 6 | completed | 120 | 1h17m | `a01ba07e71` with uncommitted changes | mps |
@@ -630,6 +859,9 @@ Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact con
 | `d496aa2a64` | `configs/modern/i003_wd4e-2_b2.yaml` | none |
 | `5cbf7157a0` | `configs/modern/i003_wd2e-2_b2.yaml` | none |
 | `a21b1de519` | `configs/modern/i003_8x512_ln_res.yaml` | none |
+| `1732524321` | `configs/modern/i003_final.yaml` | none |
+| `1732524321` | `configs/modern/i003_final.yaml` | `+runtime.diagnostics=true` `+runtime.diag_window_steps=25` `+runtime.diag_probe_every_steps=250` |
+| `ece0601371` | `configs/modern/i003_final_wd4e-2.yaml` | none |
 | `e436bf34ef` | `configs/modern/i002_final.yaml` | none |
 
 ### Re-running the experiments
@@ -644,11 +876,11 @@ labmind queue run queue/q011-i002-final.yaml
 
 ### Software and hardware
 
-Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (39 runs). Hardware: Apple M5, Apple GPU (MPS) (39 runs). 39 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
+Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (49 runs). Hardware: Apple M5, Apple GPU (MPS) (49 runs). 49 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
 
 ### Test-set evaluations
 
-These runs account for 5 of the project's 14 test-set evaluations, recorded in `memory/experiments/test_ledger.jsonl`:
+These runs account for 10 of the project's 19 test-set evaluations, recorded in `memory/experiments/test_ledger.jsonl`:
 
 | When (UTC) | Run | Split | Reason | Metrics |
 | :-- | :-- | :-- | :-- | :-- |
@@ -657,33 +889,41 @@ These runs account for 5 of the project's 14 test-set evaluations, recorded in `
 | 2026-12-15 21:43 | `i002-final/e436bf34ef-s6` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8934, discovery_z 6.8791 |
 | 2026-12-15 21:43 | `i002-final/e436bf34ef-s7` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8886, discovery_z 6.6631 |
 | 2026-12-15 21:43 | `i002-final/e436bf34ef-s8` | test | E022 (I002 final model): pre-registered 5-seed test evaluat… | auc 0.8921, discovery_z 6.8536 |
+| 2026-12-17 20:02 | `i003-final/1732524321-s4` | test | E028 (I003 final model): pre-registered 5-seed test evaluat… | auc 0.8988, discovery_z 7.1667 |
+| 2026-12-17 20:02 | `i003-final/1732524321-s5` | test | E028 (I003 final model): pre-registered 5-seed test evaluat… | auc 0.8992, discovery_z 7.1713 |
+| 2026-12-17 20:02 | `i003-final/1732524321-s6` | test | E028 (I003 final model): pre-registered 5-seed test evaluat… | auc 0.8990, discovery_z 7.1714 |
+| 2026-12-17 20:02 | `i003-final/1732524321-s7` | test | E028 (I003 final model): pre-registered 5-seed test evaluat… | auc 0.8991, discovery_z 7.1900 |
+| 2026-12-17 20:02 | `i003-final/1732524321-s8` | test | E028 (I003 final model): pre-registered 5-seed test evaluat… | auc 0.8992, discovery_z 7.1350 |
 <!-- labmind:end provenance -->
+
+The discovery_z column of the test-set table is the project's Asimov significance, which is not comparable with the
+paper's σ values: the paper does not give its formula (paper card arxiv:1402.4735, Ambiguities 4).
 
 ## References
 <!-- labmind:begin references -->
 The text cites 23 papers, listed in order of first citation; every entry comes from a paper card, and the BibTeX entries are in [references.bib](references.bib).
 
-- Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro, et al. (2023). *The Dormant Neuron Phenomenon in Deep Reinforcement Learning*. [arXiv:2302.12902](https://arxiv.org/abs/2302.12902). BibTeX key `Sokar2023TheDN`; paper card [arxiv:2302.12902](../../memory/literature/papers/arxiv-2302.12902.md).
-- Mitchell Wortsman, Tim Dettmers, Luke Zettlemoyer, et al. (2023). *Stable and low-precision training for large-scale vision-language models*. [arXiv:2304.13013](https://arxiv.org/abs/2304.13013). BibTeX key `Wortsman2023StableAL`; paper card [arxiv:2304.13013](../../memory/literature/papers/arxiv-2304.13013.md).
+- Sergey Ioffe and Christian Szegedy (2015). *Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift*. ICML 2015 (Semantic Scholar). [arXiv:1502.03167](https://arxiv.org/abs/1502.03167). BibTeX key `Ioffe2015BatchNA`; paper card [arxiv:1502.03167](../../memory/literature/papers/arxiv-1502.03167.md).
+- Pierre Baldi, Peter Sadowski, and Daniel Whiteson (2014). *Searching for Exotic Particles in High-Energy Physics with Deep Learning*. Nature Communications 5, 4308 (2014). [arXiv:1402.4735](https://arxiv.org/abs/1402.4735). [doi:10.1038/ncomms5308](https://doi.org/10.1038/ncomms5308). BibTeX key `Baldi2014Searching`; paper card [arxiv:1402.4735](../../memory/literature/papers/arxiv-1402.4735.md).
+- Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro, et al. (2023). *The Dormant Neuron Phenomenon in Deep Reinforcement Learning*. ICML 2023 (arXiv comment). [arXiv:2302.12902](https://arxiv.org/abs/2302.12902). BibTeX key `Sokar2023TheDN`; paper card [arxiv:2302.12902](../../memory/literature/papers/arxiv-2302.12902.md).
+- Mitchell Wortsman, Tim Dettmers, Luke Zettlemoyer, et al. (2023). *Stable and low-precision training for large-scale vision-language models*. NeurIPS 2023 (arXiv comment). [arXiv:2304.13013](https://arxiv.org/abs/2304.13013). BibTeX key `Wortsman2023StableAL`; paper card [arxiv:2304.13013](../../memory/literature/papers/arxiv-2304.13013.md).
 - Yury Gorishniy, Ivan Rubachev, Valentin Khrulkov, et al. (2021). *Revisiting Deep Learning Models for Tabular Data*. NeurIPS 2021 (arXiv comment). [arXiv:2106.11959](https://arxiv.org/abs/2106.11959). BibTeX key `Gorishniy2021Revisiting`; paper card [arxiv:2106.11959](../../memory/literature/papers/arxiv-2106.11959.md).
 - Yury Gorishniy, Akim Kotelnikov, and Artem Babenko (2024). *TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling*. ICLR 2025 (arXiv comment). [arXiv:2410.24210](https://arxiv.org/abs/2410.24210). BibTeX key `Gorishniy2024TabMAT`; paper card [arxiv:2410.24210](../../memory/literature/papers/arxiv-2410.24210.md).
 - David Holzmüller, Léo Grinsztajn, and Ingo Steinwart (2024). *Better by Default: Strong Pre-Tuned MLPs and Boosted Trees on Tabular Data*. NeurIPS 2024 (arXiv comment). [arXiv:2407.04491](https://arxiv.org/abs/2407.04491). BibTeX key `Holzmller2024Better`; paper card [arxiv:2407.04491](../../memory/literature/papers/arxiv-2407.04491.md).
 - Günter Klambauer, Thomas Unterthiner, Andreas Mayr, et al. (2017). *Self-Normalizing Neural Networks*. Advances in Neural Information Processing Systems 30 (NIPS 2017). [arXiv:1706.02515](https://arxiv.org/abs/1706.02515). BibTeX key `Klambauer2017SelfNormalizingNN`; paper card [arxiv:1706.02515](../../memory/literature/papers/arxiv-1706.02515.md).
 - Yating Fang, Hao Wang, and Ahmed Aziz Ezzat (2026). *Do Dead Units Stay Dead? A Unit-Level Study of Loss of Plasticity*. [arXiv:2612.17786](https://arxiv.org/abs/2612.17786). BibTeX key `Fang2026Do`; paper card [arxiv:2612.17786](../../memory/literature/papers/arxiv-2612.17786.md).
 - Jimmy Lei Ba, Jamie Ryan Kiros, and Geoffrey E. Hinton (2016). *Layer Normalization*. [arXiv:1607.06450](https://arxiv.org/abs/1607.06450). BibTeX key `Ba2016LayerN`; paper card [arxiv:1607.06450](../../memory/literature/papers/arxiv-1607.06450.md).
-- Sergey Ioffe and Christian Szegedy (2015). *Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift*. [arXiv:1502.03167](https://arxiv.org/abs/1502.03167). BibTeX key `Ioffe2015BatchNA`; paper card [arxiv:1502.03167](../../memory/literature/papers/arxiv-1502.03167.md).
-- Clare Lyle, Zeyu Zheng, Khimya Khetarpal, et al. (2024). *Disentangling the Causes of Plasticity Loss in Neural Networks*. [arXiv:2402.18762](https://arxiv.org/abs/2402.18762). BibTeX key `Lyle2024DisentanglingTC`; paper card [arxiv:2402.18762](../../memory/literature/papers/arxiv-2402.18762.md).
+- Clare Lyle, Zeyu Zheng, Khimya Khetarpal, et al. (2024). *Disentangling the Causes of Plasticity Loss in Neural Networks*. CoLLAs 2024 (PMLR 274). [arXiv:2402.18762](https://arxiv.org/abs/2402.18762). BibTeX key `Lyle2024DisentanglingTC`; paper card [arxiv:2402.18762](../../memory/literature/papers/arxiv-2402.18762.md).
 - Arlind Kadra, Marius Lindauer, Frank Hutter, et al. (2021). *Well-tuned Simple Nets Excel on Tabular Datasets*. NeurIPS 2021. [arXiv:2106.11189](https://arxiv.org/abs/2106.11189). BibTeX key `Kadra2021Welltuned`; paper card [arxiv:2106.11189](../../memory/literature/papers/arxiv-2106.11189.md).
 - Shibhansh Dohare, J. Fernando Hernandez-Garcia, Parash Rahman, et al. (2023). *Maintaining Plasticity in Deep Continual Learning*. [arXiv:2306.13812](https://arxiv.org/abs/2306.13812). BibTeX key `Dohare2023MaintainingPI`; paper card [arxiv:2306.13812](../../memory/literature/papers/arxiv-2306.13812.md).
-- Zhiwei Bai, Zhangchen Zhou, Jiajie Zhao, et al. (2025). *Adaptive Preconditioners Trigger Loss Spikes in Adam*. [arXiv:2506.04805](https://arxiv.org/abs/2506.04805). BibTeX key `Bai2025AdaptivePT`; paper card [arxiv:2506.04805](../../memory/literature/papers/arxiv-2506.04805.md).
-- Noam Shazeer and Mitchell Stern (2018). *Adafactor: Adaptive Learning Rates with Sublinear Memory Cost*. [arXiv:1804.04235](https://arxiv.org/abs/1804.04235). BibTeX key `Shazeer2018AdafactorAL`; paper card [arxiv:1804.04235](../../memory/literature/papers/arxiv-1804.04235.md).
+- Zhiwei Bai, Zhangchen Zhou, Jiajie Zhao, et al. (2025). *Adaptive Preconditioners Trigger Loss Spikes in Adam*. ICML 2026 (arXiv comment). [arXiv:2506.04805](https://arxiv.org/abs/2506.04805). BibTeX key `Bai2025AdaptivePT`; paper card [arxiv:2506.04805](../../memory/literature/papers/arxiv-2506.04805.md).
+- Noam Shazeer and Mitchell Stern (2018). *Adafactor: Adaptive Learning Rates with Sublinear Memory Cost*. ICML 2018 (Semantic Scholar). [arXiv:1804.04235](https://arxiv.org/abs/1804.04235). BibTeX key `Shazeer2018AdafactorAL`; paper card [arxiv:1804.04235](../../memory/literature/papers/arxiv-1804.04235.md).
 - Gaoxiang Tang, Huanran Chen, and Ziming Liu (2026). *Beyond Quadratic Loss: The Stability Phase Diagram of Adam*. [arXiv:2609.18314](https://arxiv.org/abs/2609.18314). BibTeX key `Tang2026BeyondQL`; paper card [arxiv:2609.18314](../../memory/literature/papers/arxiv-2609.18314.md).
-- Kaiming He, Xiangyu Zhang, Shaoqing Ren, et al. (2016). *Identity Mappings in Deep Residual Networks*. [arXiv:1603.05027](https://arxiv.org/abs/1603.05027). BibTeX key `He2016IdentityMI`; paper card [arxiv:1603.05027](../../memory/literature/papers/arxiv-1603.05027.md).
-- Andrew Brock, Soham De, Samuel L. Smith, et al. (2021). *High-Performance Large-Scale Image Recognition Without Normalization*. [arXiv:2102.06171](https://arxiv.org/abs/2102.06171). BibTeX key `Brock2021HighPerformanceLI`; paper card [arxiv:2102.06171](../../memory/literature/papers/arxiv-2102.06171.md).
+- Kaiming He, Xiangyu Zhang, Shaoqing Ren, et al. (2016). *Identity Mappings in Deep Residual Networks*. ECCV 2016 (arXiv comment). [arXiv:1603.05027](https://arxiv.org/abs/1603.05027). BibTeX key `He2016IdentityMI`; paper card [arxiv:1603.05027](../../memory/literature/papers/arxiv-1603.05027.md).
+- Andrew Brock, Soham De, Samuel L. Smith, et al. (2021). *High-Performance Large-Scale Image Recognition Without Normalization*. ICML 2021 (Semantic Scholar). [arXiv:2102.06171](https://arxiv.org/abs/2102.06171). BibTeX key `Brock2021HighPerformanceLI`; paper card [arxiv:2102.06171](../../memory/literature/papers/arxiv-2102.06171.md).
 - Xi Wang and Laurence Aitchison (2024). *How to set AdamW's weight decay as you scale model and dataset size*. ICML 2025. [arXiv:2405.13698](https://arxiv.org/abs/2405.13698). BibTeX key `Wang2024HowTS`; paper card [arxiv:2405.13698](../../memory/literature/papers/arxiv-2405.13698.md).
-- Biao Zhang and Rico Sennrich (2019). *Root Mean Square Layer Normalization*. [arXiv:1910.07467](https://arxiv.org/abs/1910.07467). BibTeX key `Zhang2019RootMS`; paper card [arxiv:1910.07467](../../memory/literature/papers/arxiv-1910.07467.md).
+- Biao Zhang and Rico Sennrich (2019). *Root Mean Square Layer Normalization*. NeurIPS 2019 (arXiv comment). [arXiv:1910.07467](https://arxiv.org/abs/1910.07467). BibTeX key `Zhang2019RootMS`; paper card [arxiv:1910.07467](../../memory/literature/papers/arxiv-1910.07467.md).
 - Konwoo Kim, Suhas Kotha, Percy Liang, et al. (2025). *Pre-training under infinite compute*. ICLR 2026. [arXiv:2509.14786](https://arxiv.org/abs/2509.14786). BibTeX key `Kim2025PretrainingUI`; paper card [arxiv:2509.14786](../../memory/literature/papers/arxiv-2509.14786.md).
 - Pavel Izmailov, Dmitrii Podoprikhin, Timur Garipov, et al. (2018). *Averaging Weights Leads to Wider Optima and Better Generalization*. UAI 2018. [arXiv:1803.05407](https://arxiv.org/abs/1803.05407). BibTeX key `Izmailov2018Averaging`; paper card [arxiv:1803.05407](../../memory/literature/papers/arxiv-1803.05407.md).
 - Daniel Morales-Brotons, Thijs Vogels, and Hadrien Hendrikx (2024). *Exponential Moving Average of Weights in Deep Learning: Dynamics and Benefits*. Transactions on Machine Learning Research 2024. [arXiv:2411.18704](https://arxiv.org/abs/2411.18704). BibTeX key `MoralesBrotons2024Exponential`; paper card [arxiv:2411.18704](../../memory/literature/papers/arxiv-2411.18704.md).
-- Pierre Baldi, Peter Sadowski, and Daniel Whiteson (2014). *Searching for Exotic Particles in High-Energy Physics with Deep Learning*. Nature Communications 5, 4308 (2014). [arXiv:1402.4735](https://arxiv.org/abs/1402.4735). [doi:10.1038/ncomms5308](https://doi.org/10.1038/ncomms5308). BibTeX key `Baldi2014Searching`; paper card [arxiv:1402.4735](../../memory/literature/papers/arxiv-1402.4735.md).
 <!-- labmind:end references -->

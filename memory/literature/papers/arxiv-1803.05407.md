@@ -106,6 +106,7 @@ Not on this project's task.
   no new code (`train.ema_windows_epochs`), so it is tested first; SWA adds nothing distinct for I002 unless the EMA
   helps.
 - The BatchNorm pass for averaged weights (I003, 2026-12-16): the project's EMA readout copied the live network's BatchNorm statistics; recomputed for the averaged weights, the 5-epoch EMA of E025 read val AUC 0.89630-0.89661 instead of 0.68858-0.70287 (post hoc). E028 re-estimates them on 262,144 training rows before every EMA readout, this paper's extra pass on a subset.
+- Checked (I005, 2026-12-17): with the BatchNorm pass run before every EMA readout and EMA checkpoint (262,144 training rows, cumulative averages), the kept EMAs of E028 and E029 read within 0.000013 val AUC of a re-estimation on fresh rows (2,097,152 rows included), so one pass over a quarter-million rows suffices here.
 
 ## Citation
 

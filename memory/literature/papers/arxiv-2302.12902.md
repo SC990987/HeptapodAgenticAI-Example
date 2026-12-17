@@ -4,7 +4,7 @@ id: arxiv:2302.12902
 title: The Dormant Neuron Phenomenon in Deep Reinforcement Learning
 authors: [Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro, Utku Evci]
 year: 2023
-venue: null
+venue: ICML 2023 (arXiv comment)
 doi: null
 url: https://arxiv.org/abs/2302.12902v2
 code: null
@@ -17,7 +17,7 @@ ingested: '2026-12-15'
 version: v2
 categories: [cs.LG]
 source_sha256: 021e095dd51776875afcc16667875d75802014f8138bf7d3d52c4f6cd026610c
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -114,11 +114,17 @@ itself. Not on this project's task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{Sokar2023TheDN,
- author = {Ghada Sokar and Rishabh Agarwal and P. S. Castro and Utku Evci},
- booktitle = {International Conference on Machine Learning},
- pages = {32145-32168},
- title = {The Dormant Neuron Phenomenon in Deep Reinforcement Learning},
- year = {2023}
+@inproceedings{Sokar2023TheDN,
+  title = {The Dormant Neuron Phenomenon in Deep Reinforcement Learning},
+  author = {Ghada Sokar and Rishabh Agarwal and Pablo Samuel Castro and Utku Evci},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {202},
+  pages = {32145--32168},
+  year = {2023},
+  eprint = {2302.12902},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv comment "Oral at ICML 2023"; pages 32145-32168 from Semantic Scholar, confirmed with the volume on the PMLR page proceedings.mlr.press/v202/sokar23a.html (PMLR 202:32145-32168).

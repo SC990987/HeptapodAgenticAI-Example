@@ -7,8 +7,9 @@ tags: [normalization, batchnorm, mlp, adamw, training-instability, dead-units, w
 sources: ['arxiv:1502.03167', 'arxiv:2106.11189', 'arxiv:1706.02515', 'arxiv:2612.17786',
   'arxiv:2402.18762', 'arxiv:1803.05407', 'arxiv:2411.18704']
 status: helps
-evidence: [E025-batchnorm-before-the-activation-against, I003-deep-modern-mlp-collapses-to-constant]
-updated: '2026-12-16'
+evidence: [E025-batchnorm-before-the-activation-against, E028-final-model-of-i003-i002-s-final-configu,
+  E029-batchnorm-at-weight-decay-4e-2-instead-o, I003-deep-modern-mlp-collapses-to-constant]
+updated: '2026-12-17'
 ---
 
 ## What it is
@@ -88,3 +89,17 @@ training BCE reaches 0.68, or its `auc_fall_max` (the largest fall of the val AU
 - Status `helps` against the collapse to a constant output of I003, in these settings. That it works by keeping
   units from dying is consistent with I003's diagnosis but not measured: the arms ran without step-level
   diagnostics. Not tested at depth 8 without shortcuts, over 120 epochs, or on the collapse at weight decay 2e-2.
+- At 120 epochs, I003's final model (E028, 2026-12-17; runs `i003-final/1732524321-s4` to `-s8`; registered readout
+  `analysis/i003_final_readout.py`; rigor reviews of the validation and of the test claims, both accept with
+  caveats). I002's final recipe (weight decay 2e-2, cosine
+  over 120 epochs, the 1-epoch weight EMA kept at its best val AUC with BN statistics re-estimated for the averaged
+  weights on 262,144 training rows) with BN before each SiLU: 0 of 5 seeds fail (auc_fall_max 0.00110-0.00185;
+  E022 without BN failed in 2 of the same seeds); kept EMA val AUC 0.89878 ± 0.00013, +0.00740 over E022 paired by
+  seed (95% CI +0.00519 to +0.00960); registered test AUC 0.89905 ± 0.00016, +0.00734 over E022's test AUCs at the
+  checkpoints each keeps (95% CI +0.00508 to +0.00961, paired t p = 0.0008), above the 0.893 of Baldi et al.'s "DN 6
+  layers" by +0.00605, with 0.893 treated as exact (it has no published spread), a network with 2.9 times its
+  parameters in our count, and our own measurement of it (E004) still training. The cost:
+  the final weights decline late in the anneal (live val AUC −0.0105 from epochs 80-87 to 120; 0.0067 below E022's
+  final weights), so the EMA must be kept at its peak (issue I006); 1.49-1.53 active h per seed on the M5 GPU, 1.14-1.19
+  times E022's (seeds 4, 5, 6, 8). At weight decay 4e-2 (E029): kept EMA +0.00020 over E028 (p = 0.013, a tie in practice), a decline
+  halved (0.0047), more units switched off by their gain (layer 1 63-66%, layer 5 55-81% at the final weights).

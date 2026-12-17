@@ -3,8 +3,8 @@ type: experiment
 id: E029-batchnorm-at-weight-decay-4e-2-instead-o
 title: BatchNorm at weight decay 4e-2 instead of 2e-2 in I003's final configuration,
   120 epochs
-status: running
-result: pending
+status: completed
+result: supported
 hypothesis: 'With BatchNorm before each SiLU, AdamW weight decay 4e-2 instead of 2e-2
   in I003''s final configuration (E028: 5x512, lr 4e-3, batch 1024, cosine over 120
   epochs, seeds 4-8) raises the validation AUC of the checkpoint E028''s rule 3 keeps:
@@ -155,3 +155,8 @@ by +0.00020 but changed the late phase far more:
   epoch 120 the old code would have read the 1-epoch EMA 0.0023-0.0055 and the 5-epoch EMA 0.069-0.211 too low.
 
 ## Follow-ups
+- Supported, but the gain at the kept checkpoint (+0.00020) is about half the evaluation error of a five-seed mean;
+  no test evaluation (E028 carries objective 2; amendment of 2026-12-17).
+- Weight decay 4e-2 halves the late decline of the BatchNorm network (live 0.00465 against 0.01050; EMA-1 0.00994
+  against 0.01728) and lifts the final weights by +0.00751: a lead for I006-batchnorm-mlp-memorizes-late-in-the-cosi,
+  with more units switched off by their gain as its risk.

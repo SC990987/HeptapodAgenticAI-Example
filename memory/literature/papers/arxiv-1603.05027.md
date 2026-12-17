@@ -4,7 +4,7 @@ id: arxiv:1603.05027
 title: Identity Mappings in Deep Residual Networks
 authors: [Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun]
 year: 2016
-venue: null
+venue: ECCV 2016 (arXiv comment)
 doi: null
 url: https://arxiv.org/abs/1603.05027v3
 code: null
@@ -16,7 +16,7 @@ ingested: '2026-12-15'
 version: v3
 categories: [cs.CV, cs.LG]
 source_sha256: c1a745bb63ecd661cd1d905cd522dc323ebddb0f1b3987d59d3928a2a137b5fb
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -101,12 +101,14 @@ project's task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{He2016IdentityMI,
- author = {Kaiming He and X. Zhang and Shaoqing Ren and Jian Sun},
- booktitle = {European Conference on Computer Vision},
- journal = {ArXiv},
- title = {Identity Mappings in Deep Residual Networks},
- volume = {abs/1603.05027},
- year = {2016}
+@inproceedings{He2016IdentityMI,
+  title = {Identity Mappings in Deep Residual Networks},
+  author = {Kaiming He and Xiangyu Zhang and Shaoqing Ren and Jian Sun},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year = {2016},
+  eprint = {1603.05027},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv comment "ECCV 2016 camera-ready"; Semantic Scholar agrees (European Conference on Computer Vision, 2016).

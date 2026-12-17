@@ -13,6 +13,20 @@ updated: '2026-12-16'
    selection on validation only and pre-registered test evaluations.
 
 ## Current best
+- E028, I003's final model (2026-12-17): test AUC 0.89905 ± 0.00016 over five seeds (0.89881, 0.89916, 0.89900,
+  0.89908, 0.89920), checkpoint ema1_best (the 1-epoch weight EMA kept at its best validation AUC, epochs 70-75, with
+  BatchNorm statistics re-estimated on 262,144 training rows), 1,071,105 parameters. Configuration
+  `configs/modern/i003_final.yaml` [17325243] (5x512 SiLU MLP with BatchNorm before each SiLU, AdamW lr 4e-3, weight
+  decay 2e-2, batch 1024, cosine over 120 epochs); runs run:i003-final/1732524321-s4 to -s8; val AUC 0.89878 ±
+  0.00013 at the kept EMA (0.88108 ± 0.00054 at the final weights, which decline late in the anneal, I006). Registered
+  readout: "above E022 on test" (+0.00734, 95% CI +0.00508 to +0.00961) and "above 0.893" (+0.00605, 95% CI +0.00586
+  to +0.00624); objective 2 waits for E004 (q007). Checkpoints: `runs/i003-final/1732524321-sN/checkpoints/ema1_best.pt`.
+  Rigor reviews (2026-12-17): validation and test claims, both accept with caveats. The comparison with E022 holds at
+  the kept checkpoints only; 0.893 is one number without a spread (post hoc, with Table 1's DN spread: p = 0.0024),
+  beaten with 2.9 times the parameters of "DN 6 layers" (our count) at 0.51-0.54 of E003's training arithmetic; the evaluation SE
+  of the five-seed mean is 0.00042 (E028, Results). E029 (weight decay 4e-2,
+  [ece06013]) is 0.00020 higher on validation (0.89899 ± 0.00007), a tie in practice, with no test evaluation.
+  `labmind leaderboard` reads live weights at their best epoch (I004).
 - E022, I002's final model (2026-12-15): test AUC 0.8917 ± 0.0018 over five seeds, checkpoint ema1_best (the 1-epoch
   weight EMA kept at its best validation AUC), 1,065,985 parameters; comparisons and disclosures in E022 Results and
   Analysis. Configuration `configs/modern/i002_final.yaml` [e436bf34] (5x512 SiLU MLP, AdamW lr 4e-3, weight decay
@@ -74,8 +88,9 @@ Reference points below the reproduction (E001, E003, I001):
   +0.00034) on the kept checkpoint, a practical tie. Rigor review (2026-12-17): accept with caveats; E028 carries
   objective 2 and any later test of E029 is descriptive (amendments in both records). Analysis
   (`analysis/i003_final_diagnosis.py`): the BatchNorm network memorizes late in the anneal (I006 opened); I005's
-  check passed. Next: the validation part committed with the user's approval, E028's registered test evaluation, the
-  test readout, and I003's step 6.
+  check passed. The validation part was committed with the user's approval (15ff745, 14:01 CST), and E028's registered
+  test evaluation ran 10 s later (ledger: 19 accesses): test AUC 0.89905 ± 0.00016 (E028, Results). I003's step 6
+  follows.
 - q012-i003-screen (E023-E027, I003 step 3) finished on 2026-12-16: the 34 runs trained alone from 2026-12-15 20:03 to
   2026-12-16 15:52 CST (MPS check passed before it; no resume), then q007 resumed. Registered readout
   (`analysis/i003_screen_readout.py`) at 16:25 CST, analyzed the same day (I003 step 4; rigor review: accept with
@@ -172,16 +187,13 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I003 (fix-issue step 5, the final model, since 2026-12-16): q013 (E028, then E029 if the user runs it) once the
-   ml-engineer's code passes its CPU tests and the queue's dry run; the user decides when it runs against q007. Then
-   step 6: E028's registered validation readout (`analysis/i003_final_readout.py --validation`), the rigor review, the
-   readout committed with the user's approval, the registered test evaluation, memory and the report's sections 5, 6
-   and the Summary, with the reference check. E029 is read against E028 on validation; a test evaluation of it is
-   registered only if it is supported. Objective 2 needs a five-seed test mean above about 0.8953 (0.893 with p < 0.05)
-   and E004's registered evaluation (q007). After I003: a schedule that keeps the EMA's advantage without selecting on
-   validation (card arxiv:2411.18704, l.1814-1830), and width, depth and ensembles (Next up 2).
-   I005 (opened 2026-12-16) runs beside it without training runs of its own: steps 1 and 2 from the evidence and
-   cards in hand while q013 runs, then a post hoc check of E028's kept EMA checkpoints.
+1. I003 step 6 (2026-12-17): finish the report (sections 5-7 and the Summary), the reference check, update 6, and
+   the commit with the user's approval. Then I005 (fix-issue steps 1-6 without training runs: its fix is in E028's
+   code and its post hoc check passed), then I006 (BatchNorm memorizes late in the anneal; step 1, then a literature
+   search on weight decay with scale-invariant weights, then a 40-epoch screen: decay on the BatchNorm gains, hidden
+   weights at a fixed norm, a bounded output scale, decay 8e-2, a shorter schedule). Objective 2 waits for E004's
+   registered evaluation (q007, seeds 3-5, about 1.5-2 days) and E028's comparison with it. Later: width, depth and
+   ensembles (Next up 2).
 2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
    full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
    subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
@@ -254,6 +266,12 @@ Reference points below the reproduction (E001, E003, I001):
    mirrored copies of each event, or augmenting training with them (Next up 2b, 2e), encodes physics knowledge
    but adds no input feature; the models still see the 28 features, so the task's rule against new
    hand-engineered features does not apply.
+6. **labmind's test ledger and `test@<checkpoint>` reads.** `labmind delong` and `labmind ensemble` write a ledger
+   entry only when the split is `test` (labmind `src/labmind/api.py`, `_ledger_if_test`); reading a checkpoint's test
+   scores as `--split test@<checkpoint>` leaves none, although an ensemble of test scores is a new model scored on
+   test. Found by the rigor review of E028's test claims (2026-12-17), which found no such read in the project. The fix
+   belongs in labmind; the user decides. Until then, test@ scores are read only by a registered readout, and any other
+   read is registered first and recorded in its experiment record.
 
 ## Decision log
 - 2026-12-09: Splits follow the UCI convention and the authors' code: train [0, 10M), val [10M, 10.5M), test
@@ -459,3 +477,13 @@ Reference points below the reproduction (E001, E003, I001):
   seed SD), rule 3 the checkpoint (E022's rule 4); one pre-registered test evaluation. Weight decay stays 2e-2 to
   isolate the fix; E029 tests 4e-2 with BatchNorm against E028 on validation, after the screen's unregistered
   observation of +0.0050 at 40 epochs.
+- 2026-12-17: q013 analyzed (E028, E029). E028's registered rules pass on validation, so I003 is resolved for its final
+  configuration (5x512, BatchNorm, weight decay 2e-2, 120 epochs); rigor review accept with caveats. Before the test
+  look (amendments committed in 15ff745): E028 carries objective 2; E029, 0.00020 higher on validation, gets no test
+  evaluation (any later one would be registered first and be descriptive; the user asked about one and can still
+  choose it); the evaluation noise of a five-seed mean (about 0.0004)
+  is stated beside the p-values. E028's registered test evaluation ran once (19 test accesses): 0.89905 ± 0.00016,
+  above E022 and above 0.893 by the registered wording; rigor review of the test claims accept with caveats (the
+  comparison with E022 holds at the kept checkpoints; 0.893 has no spread; a larger network at about half E003's
+  training arithmetic). I006 opened for the late memorization of the BatchNorm
+  network, recorded apart from I002, whose configuration and verdict stand.

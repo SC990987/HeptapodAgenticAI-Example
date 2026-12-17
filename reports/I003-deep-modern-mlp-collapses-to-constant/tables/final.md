@@ -3,4 +3,5 @@ Final model. Mean ± sample standard deviation over seeds of each run's best val
 
 | Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_auc_fall_max | Δ vs. baseline | Epochs | Time per run |
 | :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
-| E022 | Final model of I002: weight decay 2e-2 at 120 e… | 5 completed | 0.8882 ± 0.0008 | – | – | – | 120 | 1h17m |
+| E022 (baseline) | Final model of I002: weight decay 2e-2 at 120 e… | 5 completed | 0.8882 ± 0.0008 | – | – | – | 120 | 1h17m |
+| E028 | Final model of I003: I002's final configuration… | 5 completed | 0.8916 ± 0.0002 | +0.0034 (p < 0.001) | 0.0014 ± 0.0003 | – | 120 | 1h36m |

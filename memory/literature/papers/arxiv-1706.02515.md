@@ -16,7 +16,7 @@ ingested: '2026-12-15'
 version: v5
 categories: [cs.LG, stat.ML]
 source_sha256: 7e78d81c5b93adfeb1ccd2c3b0d2fe0bacc1d1d2bd7673d274714a6ff032feba
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -117,11 +117,14 @@ WeightNorm 0.9272, LayerNorm 0.9313. One split, no uncertainty. Not on this proj
 ## Citation
 
 ```bibtex
-@Article{Klambauer2017SelfNormalizingNN,
- author = {G. Klambauer and T. Unterthiner and Andreas Mayr and S. Hochreiter},
- booktitle = {Neural Information Processing Systems},
- pages = {971-980},
- title = {Self-Normalizing Neural Networks},
- year = {2017}
+@inproceedings{Klambauer2017SelfNormalizingNN,
+  title = {Self-Normalizing Neural Networks},
+  author = {Günter Klambauer and Thomas Unterthiner and Andreas Mayr and Sepp Hochreiter},
+  booktitle = {Advances in Neural Information Processing Systems 30 (NIPS 2017)},
+  year = {2017},
+  eprint = {1706.02515},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv journal reference "Advances in Neural Information Processing Systems 30 (NIPS 2017)"; the NeurIPS proceedings' own BibTeX gives volume 30 and no pages, so Semantic Scholar's pages 971-980 are left out.

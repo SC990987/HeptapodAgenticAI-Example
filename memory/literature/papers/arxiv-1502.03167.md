@@ -5,7 +5,7 @@ title: 'Batch Normalization: Accelerating Deep Network Training by Reducing Inte
   Covariate Shift'
 authors: [Sergey Ioffe, Christian Szegedy]
 year: 2015
-venue: null
+venue: ICML 2015 (Semantic Scholar)
 doi: null
 url: https://arxiv.org/abs/1502.03167v3
 code: null
@@ -17,7 +17,7 @@ ingested: '2026-12-15'
 version: v3
 categories: [cs.LG]
 source_sha256: 85cef6b37735cb1e60654d3090149c6253fb6d4fe9598c3166e0797001007249
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -107,15 +107,22 @@ Single runs. Not on this project's task; no benchmarks file.
   below -10 for every row", unless the learned shift beta and scale gamma move there. The paper's own reading suggests
   dropout can then be dropped. Cost: small; BatchNorm1d at batch 1024 on MPS to be timed.
 - Result in this project (I003, E025, 2026-12-16): `model.norm: batch` prevented the collapse in 6 of 6 seeds and raised the final-weights val AUC at weight decay 2e-2 by +0.00296 (95% CI +0.00135 to +0.00458); chosen for I003's final model (E028). Under weight decay many units ended with a gain near 0 and the shift at SiLU's minimum, and the project's EMA readouts need the statistics re-estimated for the averaged weights. Technique note `batchnorm-between-the-linear-map-and-the-activation-of-each`.
+- Result at 120 epochs (I003's final model E028, 2026-12-17): BatchNorm before each SiLU in I002's final recipe gave 0 of 5 failures (E022 without it: 2 of 5) and a kept 1-epoch EMA at test AUC 0.89905 ± 0.00016, +0.00734 over E022 (paired, at the checkpoints each keeps); but under decoupled weight decay the scale-invariant hidden weights shrink and the network memorizes late in the anneal (live val AUC -0.0105 by epoch 120), followed as I006. The scale invariance of l.479-481 is the starting point of I006's diagnosis.
 
 ## Citation
 
 ```bibtex
-@Article{Ioffe2015BatchNA,
- author = {S. Ioffe and C. Szegedy},
- booktitle = {International Conference on Machine Learning},
- pages = {448-456},
- title = {Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift},
- year = {2015}
+@inproceedings{Ioffe2015BatchNA,
+  title = {Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift},
+  author = {Sergey Ioffe and Christian Szegedy},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {37},
+  pages = {448--456},
+  year = {2015},
+  eprint = {1502.03167},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue and pages from Semantic Scholar (International Conference on Machine Learning, 2015, pages 448-456), confirmed with the volume on the PMLR page proceedings.mlr.press/v37/ioffe15.html (PMLR 37:448-456); the arXiv record has no comment or journal reference.

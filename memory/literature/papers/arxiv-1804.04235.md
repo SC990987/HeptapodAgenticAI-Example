@@ -4,7 +4,7 @@ id: arxiv:1804.04235
 title: 'Adafactor: Adaptive Learning Rates with Sublinear Memory Cost'
 authors: [Noam Shazeer, Mitchell Stern]
 year: 2018
-venue: null
+venue: ICML 2018 (Semantic Scholar)
 doi: null
 url: https://arxiv.org/abs/1804.04235v1
 code: null
@@ -16,7 +16,7 @@ ingested: '2026-12-15'
 version: v1
 categories: [cs.LG, cs.AI, stat.ML]
 source_sha256: 216bcc3193c90a4b7b8d5f618fa794661e9d3827a0326a2d9fbf6be5be8c8f3f
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -129,11 +129,17 @@ Not on this project's task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{Shazeer2018AdafactorAL,
- author = {Noam Shazeer and Mitchell Stern},
- booktitle = {International Conference on Machine Learning},
- pages = {4603-4611},
- title = {Adafactor: Adaptive Learning Rates with Sublinear Memory Cost},
- year = {2018}
+@inproceedings{Shazeer2018AdafactorAL,
+  title = {Adafactor: Adaptive Learning Rates with Sublinear Memory Cost},
+  author = {Noam Shazeer and Mitchell Stern},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {80},
+  pages = {4596--4604},
+  year = {2018},
+  eprint = {1804.04235},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from Semantic Scholar (International Conference on Machine Learning, 2018); volume and pages from the PMLR page proceedings.mlr.press/v80/shazeer18a.html (PMLR 80:4596-4604), where Semantic Scholar gives 4603-4611 (corrected after the second reference check); the arXiv record has no comment or journal reference.

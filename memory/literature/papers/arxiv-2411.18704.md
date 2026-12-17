@@ -146,6 +146,7 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   selection is at most about 0.0006 AUC (E022, Analysis). Use (b), keeping the advantage without selecting on
   validation, is still open (agenda, Next up).
 - BatchNorm statistics for EMA weights (I003, 2026-12-16): copying the live network's statistics made E025's EMA readouts wrong (5-epoch EMA 0.68858-0.70287 against 0.89630-0.89661 recomputed, post hoc). E028 re-estimates them before every EMA readout and keeps the 1-epoch EMA at its best val AUC, as E022 did.
+- Result (I003's final model E028, 2026-12-17): the 1-epoch EMA, re-estimated BatchNorm statistics, kept at its best val AUC (epochs 70-75 of 120), led the live weights' own peak by 0.0072 and the final weights by 0.0177, because the BatchNorm network memorizes late in the anneal (I006); use (b), an EMA that needs no selection on validation, is the open alternative.
 
 ## Citation
 

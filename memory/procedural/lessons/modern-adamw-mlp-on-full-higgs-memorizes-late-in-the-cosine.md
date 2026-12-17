@@ -16,7 +16,7 @@ evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E014-weight-decay-2e-2
   'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:1711.05101', 'arxiv:2405.13698', 'arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 ## Lesson
@@ -83,6 +83,17 @@ EMA, still 2-4 times the DN's.
   CI −0.00673 to −0.00266, Welch p 0.0013), rule 3 delay on the EMA (+0.00352 val AUC and +0.00908 val BCE from the
   EMA's best to epoch 120), rule 4 kept the EMA (+0.00364 val AUC over the final weights, every seed at least +0.001).
   Test AUC of the kept EMA 0.89171 ± 0.00182 (seeds 0.89169, 0.89269, 0.89337, 0.88865, 0.89214).
+
+- With BatchNorm the decline returns and grows at 120 epochs (E028, E029, 2026-12-17;
+  `analysis/i003_final_diagnosis.py`; validation only). The same recipe as E022 with BatchNorm before each SiLU: the
+  live val AUC peaks at epochs 80-87 and falls 0.01050 ± 0.00036 by epoch 120 (E022: 0.00042 ± 0.00035), the 1-epoch
+  EMA 0.01728 ± 0.00055 from epochs 70-75 (E022: 0.00352 ± 0.00154); the fixed-weight val-train BCE gap at the final
+  weights is 0.127 (E022: 0.037), and the final weights end 0.0067 below E022's (paired). At weight decay 4e-2 (E029)
+  the falls are 0.00465 and 0.00994, from later peaks. Measured with it: under BatchNorm the hidden weights are
+  scale-invariant, the decay sets their norm instead of shrinking the function, and their angular step anneals more
+  slowly than the learning rate; the output scale grows 2.2 times. The kept EMA avoids the decline (val AUC 0.89878).
+  The weight-decay mitigation of this lesson does not carry over to BatchNorm networks; followed as issue
+  I006-batchnorm-mlp-memorizes-late-in-the-cosi.
 
 ## How to apply
 - Configuration: `configs/modern/i002_final.yaml` (it extends `configs/modern/i002_wd2e-2_120ep.yaml`):

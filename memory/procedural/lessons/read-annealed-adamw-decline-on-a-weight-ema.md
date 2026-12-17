@@ -12,7 +12,7 @@ evidence: [E019-weight-decay-2e-2-at-120-epochs-the-regi, E014-weight-decay-2e-2
   'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 ## Lesson
@@ -81,6 +81,13 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   decayed, and not due to continued training". On CIFAR-100N with about 40% label noise the EMA at its best epoch
   reached 65.15 ± 0.20 test accuracy against 55.47 ± 0.35 for its SGD baseline (best epochs 91, 82 and 85, the same
   as a 20% hold-out selects; appendix tables, l.1656-1688), and fell back to 55.5% by the end of training (l.1111).
+
+- With BatchNorm statistics re-estimated for the averaged weights (`runtime.ema_bn_reestimate_rows: 262144`, I005's
+  fix; q013, 2026-12-17), the EMA readouts are sound: re-estimated on training rows the run never used (two draws of
+  262,144 rows, one of 2,097,152), the kept EMA checkpoints of E028 and E029 read within 0.000013 val AUC of their
+  logged readouts (`analysis/i003_final_diagnosis.py`, section 5). At epoch 120, the live network's statistics would
+  have read E028's 5-epoch EMA 0.020-0.024 too low. With the re-estimation the 1-epoch EMA shows a decline of 0.0173
+  from its peak where the live weights show 0.0105 (E028), as this lesson expects.
 
 ## How to apply
 - Log the EMA at every validation pass (`runtime.ema_eval_every_epochs: 1`, `train.ema_windows_epochs: [1, 5]`); its

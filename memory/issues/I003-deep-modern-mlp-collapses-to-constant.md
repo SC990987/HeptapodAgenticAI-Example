@@ -6,7 +6,7 @@ title: Unnormalized SiLU MLPs under AdamW collapse to a constant output after a 
   or in 1 of 14 runs at 2e-2; 12 runs, the 4 with decay 2e-2 or 4e-2 recovered)
 status: resolved
 severity: medium
-phase: final
+phase: done
 metric: auc_fall_max
 evidence:
 - E008-depth-8-hidden-layers-of-512-against-5-m
@@ -437,4 +437,12 @@ probability 0.24 if BatchNorm did nothing, so the evidence that BatchNorm preven
 kept EMA's val AUC lies above the predicted range of 0.889-0.897. I002's mitigation does not carry over to the final
 weights: the live val AUC falls by 0.0105 from its peak at epochs 80-87 to epoch 120 (E022: under 0.001), and the
 final weights end 0.0067 below E022's (paired), so the final model depends on the EMA kept on validation
-(issue I006-batchnorm-mlp-memorizes-late-in-the-cosi). The test evaluation registered in E028's Test part follows this paragraph's commit.
+(issue I006-batchnorm-mlp-memorizes-late-in-the-cosi). This paragraph was committed (15ff745) before E028's
+registered test evaluation, which ran once at 20:02 UTC: test AUC 0.89905 ± 0.00016 at the kept EMA, "above E022 on
+test" (+0.00734, 95% CI +0.00508 to +0.00961, paired t p = 0.0008) and "above 0.893" (+0.00605, 95% CI +0.00586 to
++0.00624; 14.5 evaluation standard errors of the five-seed mean, 0.000417), with objective 2 waiting for E004 (E028,
+Results). The rigor review of the test claims accepted them with caveats: the comparison with E022 holds at the
+checkpoints each keeps (at the final weights E028 lies 0.0067 below E022 on validation), and the p-value against 0.893
+measures the distance from one number without a spread, reached by a network with 2.9 times the parameters of "DN 6
+layers" in our count (the paper gives none) at 0.51-0.54 of E003's training arithmetic (`analysis/i003_final_test_noise.py`). Report:
+`reports/I003-deep-modern-mlp-collapses-to-constant/`.

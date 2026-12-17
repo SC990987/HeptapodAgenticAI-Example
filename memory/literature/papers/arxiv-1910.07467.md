@@ -4,7 +4,7 @@ id: arxiv:1910.07467
 title: Root Mean Square Layer Normalization
 authors: [Biao Zhang, Rico Sennrich]
 year: 2019
-venue: null
+venue: NeurIPS 2019 (arXiv comment)
 doi: null
 url: https://arxiv.org/abs/1910.07467v1
 code: null
@@ -16,7 +16,7 @@ ingested: '2026-12-15'
 version: v1
 categories: [cs.LG, cs.CL, stat.ML]
 source_sha256: c61d33a48a5d4637962c133569d1853786458699c9bf2edeb4d1eb2bdda86cc8
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -87,11 +87,15 @@ Not on this project's task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{Zhang2019RootMS,
- author = {Biao Zhang and R. Sennrich},
- booktitle = {Neural Information Processing Systems},
- pages = {12360-12371},
- title = {Root Mean Square Layer Normalization},
- year = {2019}
+@inproceedings{Zhang2019RootMS,
+  title = {Root Mean Square Layer Normalization},
+  author = {Biao Zhang and Rico Sennrich},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {32},
+  year = {2019},
+  eprint = {1910.07467},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv comment "NeurIPS 2019"; volume 32 from the NeurIPS proceedings' own BibTeX, which gives no pages, so Semantic Scholar's pages 12360-12371 are left out.

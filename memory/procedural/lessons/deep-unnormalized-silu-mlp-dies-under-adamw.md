@@ -16,7 +16,7 @@ evidence: [E008-depth-8-hidden-layers-of-512-against-5-m, 'run:modern-mlp-adamw-
   'script:analysis/i003_screen_readout.py', 'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:2106.11959']
 created: '2026-12-13'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 ## Lesson
@@ -121,6 +121,18 @@ forward with dropout 0.1 (E026). Untested: a lower learning rate, gradient or up
   against 7, 5, 7), 0 of 3 at weight decay 4e-2. LayerNorm with shortcuts at depth 8: 0 of 3 fail against 3 of 3, final
   val AUC 0.86192 ± 0.00076 (5x512 at the same lr, E006: 0.86403, 0.86494). No unit dead (largest pre-activation
   below −10) in any normalized run at the final weights (`analysis/i003_screen_diagnosis.py` sections 2 and 7).
+
+- I003's final model (E028, 2026-12-17; registered readout `analysis/i003_final_readout.py`, rigor review accept with
+  caveats): I002's final recipe (5x512, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 120 epochs) with
+  BatchNorm before each SiLU, seeds 4-8, has 0 of 5 failures (auc_fall_max 0.00110-0.00185), where the same recipe
+  without normalization failed in 2 of the same seeds (E022: seed 7 collapsed, 0.2710; seed 8, 0.0760). Over the steps
+  where E022's seed 7 collapsed, E028's seed 7 had a highest batch BCE of 0.4892 (replay 416.6), no dead unit at any
+  probe, and 49 steps with an update RMS of 2.3 or more without a loss rise. The kept 1-epoch EMA reads val AUC
+  0.89878 ± 0.00013 and test AUC 0.89905 ± 0.00016 (+0.00734 over E022 on test, paired, at the checkpoints each
+  keeps). Five seeds without a failure
+  would occur with probability 0.24 if BatchNorm did nothing at E022's failure rate, so the evidence of prevention is
+  still the screen's (beds A and C); depth 8 was not run with BatchNorm. New with BatchNorm: a late decline in the
+  anneal (issue I006).
 
 ## How to apply
 - Detect: a final val AUC of 0.5, or `eval/val_scores.npz` with one distinct value, means a constant output. Then

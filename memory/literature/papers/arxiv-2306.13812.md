@@ -19,7 +19,7 @@ ingested: '2026-12-15'
 version: v3
 categories: [cs.LG]
 source_sha256: 012b5762628c304f4a02e576b8fe846449470bbc4236972aa27da6437717e292
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -115,7 +115,7 @@ methods (l.581, l.600-635). Not on this project's task; no benchmarks file.
 
 ```bibtex
 @Article{Dohare2023MaintainingPI,
- author = {Shibhansh Dohare and J. Hernandez-Garcia and Parash Rahman and A. Mahmood and Richard S. Sutton},
+ author = {Shibhansh Dohare and J. Fernando Hernandez-Garcia and Parash Rahman and A. Rupam Mahmood and Richard S. Sutton},
  booktitle = {arXiv.org},
  journal = {ArXiv},
  title = {Maintaining Plasticity in Deep Continual Learning},
@@ -123,3 +123,5 @@ methods (l.581, l.600-635). Not on this project's task; no benchmarks file.
  year = {2023}
 }
 ```
+
+Author names corrected by hand on 2026-12-17 (reference check of I003's report) to the arXiv record's; the rest of the entry is Semantic Scholar's.

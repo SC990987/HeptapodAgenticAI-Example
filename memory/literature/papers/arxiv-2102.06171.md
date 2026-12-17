@@ -4,7 +4,7 @@ id: arxiv:2102.06171
 title: High-Performance Large-Scale Image Recognition Without Normalization
 authors: [Andrew Brock, Soham De, Samuel L. Smith, Karen Simonyan]
 year: 2021
-venue: null
+venue: ICML 2021 (Semantic Scholar)
 doi: null
 url: https://arxiv.org/abs/2102.06171v1
 code: null
@@ -16,7 +16,7 @@ ingested: '2026-12-15'
 version: v1
 categories: [cs.CV, cs.LG, stat.ML]
 source_sha256: 5302f49c9a4cc1295e4283e30b83615ef9d37192f1d2a938ddf23bf585f34ba6
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -91,12 +91,17 @@ text reports their direction only (l.324-327). Not on this project's task; no be
 ## Citation
 
 ```bibtex
-@Article{Brock2021HighPerformanceLI,
- author = {Andy Brock and Soham De and Samuel L. Smith and K. Simonyan},
- booktitle = {International Conference on Machine Learning},
- journal = {ArXiv},
- title = {High-Performance Large-Scale Image Recognition Without Normalization},
- volume = {abs/2102.06171},
- year = {2021}
+@inproceedings{Brock2021HighPerformanceLI,
+  title = {High-Performance Large-Scale Image Recognition Without Normalization},
+  author = {Andrew Brock and Soham De and Samuel L. Smith and Karen Simonyan},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {139},
+  pages = {1059--1071},
+  year = {2021},
+  eprint = {2102.06171},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from Semantic Scholar (International Conference on Machine Learning, 2021); volume and pages from the PMLR page proceedings.mlr.press/v139/brock21a.html (PMLR 139:1059-1071), which names the first author Andy Brock; the arXiv record has no comment or journal reference.

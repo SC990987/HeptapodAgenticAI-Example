@@ -17,7 +17,7 @@ ingested: '2026-12-14'
 version: v1
 categories: [cs.LG]
 source_sha256: f3015ed1501cd5efc3e393aed812e2a5cb316cb76009b1a9482cc26697bef9e6
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR

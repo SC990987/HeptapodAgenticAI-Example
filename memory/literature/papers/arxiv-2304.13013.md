@@ -5,7 +5,7 @@ title: Stable and low-precision training for large-scale vision-language models
 authors: [Mitchell Wortsman, Tim Dettmers, Luke Zettlemoyer, Ari Morcos, Ali Farhadi,
   Ludwig Schmidt]
 year: 2023
-venue: null
+venue: NeurIPS 2023 (arXiv comment)
 doi: null
 url: https://arxiv.org/abs/2304.13013v2
 code: null
@@ -17,7 +17,7 @@ ingested: '2026-12-15'
 version: v2
 categories: [cs.LG, cs.CV]
 source_sha256: 52a3c7d67069fa56eb3eec2bebbf9f24f2e07c009570ef7cba6446d969a028a8
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -152,12 +152,14 @@ task; no benchmarks file.
 ## Citation
 
 ```bibtex
-@Article{Wortsman2023StableAL,
- author = {M. Wortsman and Tim Dettmers and Luke Zettlemoyer and Ari S. Morcos and Ali Farhadi and Ludwig Schmidt},
- booktitle = {Neural Information Processing Systems},
- journal = {ArXiv},
- title = {Stable and low-precision training for large-scale vision-language models},
- volume = {abs/2304.13013},
- year = {2023}
+@inproceedings{Wortsman2023StableAL,
+  title = {Stable and low-precision training for large-scale vision-language models},
+  author = {Mitchell Wortsman and Tim Dettmers and Luke Zettlemoyer and Ari Morcos and Ali Farhadi and Ludwig Schmidt},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year = {2023},
+  eprint = {2304.13013},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the arXiv comment "NeurIPS 2023"; Semantic Scholar agrees (Neural Information Processing Systems).

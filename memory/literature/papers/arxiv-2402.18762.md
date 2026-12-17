@@ -5,7 +5,7 @@ title: Disentangling the Causes of Plasticity Loss in Neural Networks
 authors: [Clare Lyle, Zeyu Zheng, Khimya Khetarpal, Hado van Hasselt, Razvan Pascanu,
   James Martens, Will Dabney]
 year: 2024
-venue: null
+venue: CoLLAs 2024 (PMLR 274)
 doi: null
 url: https://arxiv.org/abs/2402.18762v1
 code: null
@@ -19,7 +19,7 @@ ingested: '2026-12-15'
 version: v1
 categories: [cs.LG]
 source_sha256: ffc94c7970f5be1930da3a4f485ef8895876980ca64e00aae23d1bc36da2f30a
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -131,12 +131,17 @@ units" reading of the Adam reset (l.1001). No tabular data, no AUC. Not on this 
 ## Citation
 
 ```bibtex
-@Article{Lyle2024DisentanglingTC,
- author = {Clare Lyle and Ze-Yu Zheng and Khimya Khetarpal and H. V. Hasselt and Razvan Pascanu and James Martens and Will Dabney},
- booktitle = {CoLLAs},
- journal = {ArXiv},
- title = {Disentangling the Causes of Plasticity Loss in Neural Networks},
- volume = {abs/2402.18762},
- year = {2024}
+@inproceedings{Lyle2024DisentanglingTC,
+  title = {Disentangling the Causes of Plasticity Loss in Neural Networks},
+  author = {Clare Lyle and Zeyu Zheng and Khimya Khetarpal and Hado van Hasselt and Razvan Pascanu and James Martens and Will Dabney},
+  booktitle = {Conference on Lifelong Learning Agents (CoLLAs)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {274},
+  pages = {750--783},
+  year = {2024},
+  eprint = {2402.18762},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-17 (reference check of I003's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores. Authors and title from the arXiv record; venue from the PMLR page proceedings.mlr.press/v274/lyle25a.html (PMLR 274:750-783, CoLLAs 2024, held 29 July to 1 August 2024; found by web search on 2026-12-17; the volume was published on 2025-02-17 and PMLR cites it with year 2025, while the entry gives the conference year) and Semantic Scholar (booktitle CoLLAs, 2024); the arXiv record has no comment or journal reference.

@@ -17,7 +17,7 @@ ingested: '2026-12-15'
 version: v2
 categories: [cs.LG, math.OC, stat.ML]
 source_sha256: 25aa4248fc1b31176fc93239a2a00394304916848e56d8bafd3a1dfb38aef393
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -105,7 +105,7 @@ file.
 
 ```bibtex
 @Article{Tang2026BeyondQL,
- author = {Gao-Xiang Tang and Huan-Ran Chen and Zi-Ming Liu},
+ author = {Gaoxiang Tang and Huanran Chen and Ziming Liu},
  booktitle = {arXiv.org},
  journal = {ArXiv},
  title = {Beyond Quadratic Loss: The Stability Phase Diagram of Adam},
@@ -113,3 +113,5 @@ file.
  year = {2026}
 }
 ```
+
+Author names corrected by hand on 2026-12-17 (reference check of I003's report) to the arXiv record's; the rest of the entry is Semantic Scholar's.
