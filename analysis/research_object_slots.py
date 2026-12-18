@@ -9,6 +9,11 @@ training range [0, 10M)); CPU, seconds. Prints:
 3. the half-range of each azimuthal column (one shared scale if they agree);
 4. whether m_lv equals the lepton-MET transverse mass up to one constant above the W peak, with that shared scale.
 
+Note (2026-12-18): check 1's jet eta scale (each slot's largest |x| read as |eta| = 2.5) is superseded by
+analysis/e041_eta_scale_check.py, which measures the jets' edge at 3.0. Check 1's ordering conclusion holds with the
+measured units: the jets are not in pT order, as only 31.8% of events have jets 1-4 in descending pT (that script's
+check 4). The computations here are left as they were: records quote the numbers this script prints.
+
     python analysis/research_object_slots.py
 """
 from __future__ import annotations

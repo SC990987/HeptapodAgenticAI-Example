@@ -1,0 +1,20 @@
+# E041 (its screen, stage 2): E034's object transformer (e034_objformer.yaml) with ParT's pair features as attention
+# biases (model.pair_bias, higgs.objformer): for each of the 15 pairs of the six objects, ln Delta R, ln k_T, ln z and
+# ln m^2 of their massless four-vectors rebuilt from the scaled columns (azimuth in radians from each column's range;
+# eta with each column's largest |x| at its object's edge, 3.0 for the jets and 2.5 for the lepton; the jets' pT in
+# m_bb's unit, the lepton's and the missing energy's as given, so that pairs with them carry a constant of their own on
+# the log scale; units measured by analysis/e041_eta_scale_check.py; pairs with the missing energy use |Delta phi| and
+# the transverse mass), standardized with fixed constants measured on training rows
+# [0, 1M) (analysis/e041_pair_units.py reproduces them), mapped by a pointwise network (4 -> 64 -> 64 -> 4, GELU) to one
+# bias per head and pair, added to the attention logits of every block in both directions; pairs with the event or
+# class token, and a token with itself, get no bias. 206,597 parameters, 1.68M multiply-adds per event. The model builds
+# physics formulas in (TASK.md): its reports say so. optim.lr is a placeholder: E041 uses the rate E034's check selects
+# (queue q016), fixed before either screen runs, and higgs.train refuses a null rate.
+extends: e034_objformer.yaml
+experiment:
+  name: e041-objformer-pairs
+model:
+  pair_bias:
+    widths: [64, 64]   # the pointwise network's hidden widths
+optim:
+  lr: null             # PLACEHOLDER: E034's check selects it (queue q016); the same rate as E034's screen

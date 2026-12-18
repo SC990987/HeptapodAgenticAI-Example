@@ -65,4 +65,7 @@ ambiguities: paper card `memory/literature/papers/arxiv-1402.4735.md`.
 - The SUSY benchmark of the same paper.
 - Claims against the paper from the hackathon split or the screening protocol.
 - Any use of test data for selection, tuning or early stopping.
-- New hand-engineered input features: comparisons use the paper's 21, 7 and 28-feature sets.
+- New hand-engineered input features: comparisons use the paper's 21, 7 and 28-feature sets. Models that
+  compute physics quantities from these features inside the network (pair masses, ΔR or Δφ, Minkowski products,
+  boosts) are allowed (the user's decision of 2026-12-18): they add no input column, and reports say when a
+  model does this.

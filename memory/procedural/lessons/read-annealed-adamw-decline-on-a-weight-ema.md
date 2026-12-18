@@ -9,10 +9,12 @@ scope: [higgs, mlp, adamw, cosine-schedule, weight-ema]
 evidence: [E019-weight-decay-2e-2-at-120-epochs-the-regi, E014-weight-decay-2e-2-against-1e-4-for-the-l,
   E011-i002-screen-control-the-lr-4e-3-modern-m, E022-final-model-of-i002-weight-decay-2e-2-at,
   'script:analysis/i002_final_readout.py', E025-batchnorm-before-the-activation-against,
-  'script:analysis/i003_screen_diagnosis.py']
+  'script:analysis/i003_screen_diagnosis.py', E035-i006-screen-control-batchnorm-mlp-weight,
+  E036-i006-screen-weight-decay-8e-2-on-all-six, E037-i006-screen-weight-decay-8e-2-on-the-hid,
+  'script:analysis/i006_screen_diagnosis.py']
 sources: ['arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 ## Lesson
@@ -39,6 +41,14 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   review, 2026-12-15); about three quarters of the val BCE rise is ranking and one quarter calibration
   (`analysis/i002_final_diagnosis.py`, section 2). Seed 7, whose training collapsed transiently (I003), declined
   least (+0.00091 val AUC).
+- The split can be read directly at the EMA's peak epoch: the drop equals the live weights' decline from that epoch
+  plus the EMA's lead over the live weights there, minus the lead left at the end. In I006's 40-epoch control (E035,
+  BatchNorm, decay 2e-2; `analysis/i006_screen_diagnosis.py`, section 2d) the 1-epoch EMA's drop of 0.00932 is 0.00316
+  of live decline and 0.00616 of lost lead (+0.00681 at the peak, +0.00065 at epoch 40). The lead is lost at any peak
+  before the end of the anneal, memorization or not; memorization is shown separately by the fixed weights (the
+  val-train BCE gap grows from +0.0216 at the kept EMA-1 to +0.0829 at the final weights, two thirds of the val BCE rise
+  being ranking). For a peak late in the anneal the lost lead is the whole drop (E036, E037: 1.46 and 1.63 times the
+  drop, the live weights still gaining after the EMA's peak), so a small drop there says little about the cause.
 - One configuration and eight seeds (a 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, cosine over 120 epochs,
   batch 1024, HIGGS only; E019's seeds 1-3, read post hoc, and E022's fresh seeds 4-8, pre-registered); the size of
   the effect elsewhere is unknown. Supported, not validated: validating it needs a second pre-registered confirmation
@@ -95,6 +105,10 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   smooth enough curves on E019 (63-74 readouts).
 - In a decision rule about the decline, name which curve it reads. Report both: the EMA for the size of the decline,
   the live weights for what the final checkpoint will score.
+- Guard such a rule against censoring with the share of the schedule's learning-rate integral left after the peak, not
+  with a fixed number of final epochs: I006's guard (a peak in the last two epochs reads inconclusive) let EMA-1 peaks
+  at epochs 35-36 of 40 pass with 0.34% of the integral left while the live and 5-epoch EMA peaks sat at epochs 38-40
+  (E036, E037; the arms were refuted on another clause, so no verdict changed).
 - To keep the model from before the decline, keep the EMA at its best validation reading and register that choice
   before the runs it applies to (I002's final model, E022).
 - With BatchNorm, recompute the BatchNorm statistics for the EMA weights at every readout (as `torch.optim.swa_utils`

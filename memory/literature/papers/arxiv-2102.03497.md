@@ -143,6 +143,9 @@ Not on this project's task; nothing added to `benchmarks/`.
 - **I006, decay switched off for the hidden matrices after epoch X** ("WD init", Fig. `fig:wd_overfitting`): the
   cheapest variant; with no decay the norm stays nearly fixed and the angle anneals like the lr. X before the EMA-1
   peak (E028: epoch 70), for example 50 at 120 epochs. Key (illustrative): `optim.weight_decay_hidden_until_epoch`.
+- **I006 outcome (2026-12-18).** Not tested; I006 was closed as wontfix. Its expected effect assumed that the slow
+  anneal causes the memorization; AdamC, which also kept the hidden norms nearly fixed (layer 3 within 158.6-162.5 from
+  epoch 10 to 40), brought the onset earlier and enlarged the drop instead (E039).
 
 ## Citation
 

@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-16'
+updated: '2026-12-18'
 ---
 
 ## Objective
@@ -79,17 +79,42 @@ Reference points below the reproduction (E001, E003, I001):
   (2026-12-16).
 
 ## In flight
-- q014-i006-screen (E035-E039, I006 step 3) written on 2026-12-17, not started: 15 runs of the BatchNorm MLP, 40
-  epochs on the full protocol data, seeds 1-3, seed-major (control 2e-2 on all six weight matrices; 8e-2 on all six;
-  8e-2 hidden / 2e-2 output; 2e-2 hidden / 8e-2 output; AdamC-corrected decay on the hidden matrices). About 7.7 h
-  alone (7.4-8.4 h; E028/E029's per-epoch times with the same EMA readouts), about 11.5 h beside q007, so stop q007
-  first; the MPS check `tests/test_weight_decay_groups_mps.py` runs before it and q007 resumes after it (the command is
-  in the queue's description). Code: `optim.weight_decay_hidden`, `optim.weight_decay_output` and
-  `optim.weight_decay_schedule` (AdamW only; without them the optimizer and every run id are as before), and two
-  readings always on: I006's issue metric `auc_ema<k>_drop` (with `_peak`, `_peak_epoch`) at every EMA readout and
-  `weight_norm_h<i>`/`weight_norm_out` at every epoch. q007's next session runs this code: the same training (CPU tests;
-  the MPS check covers the readings), plus these fields in its records. Readout `analysis/i006_screen_readout.py`,
-  checked on fake runs (`--selftest`, `tests/test_i006_screen_readout.py`). Not committed yet.
+- q015-e032-distill (E032: one 5x512 network trained on the mean probability of E028's five seeds; seeds 1-3, 120
+  epochs; ready 2026-12-18, not started): about 4.6 h alone on the GPU, q007 stopped first (it resumes exactly). Seed
+  1 computes the teachers' targets first. When it finishes: evaluate the students' kept 1-epoch EMA on validation (the
+  command is in the queue's description), apply E032's rule, and read `auc_nodup` beside it (I007).
+- q016-tabm-objformer-check (E040's seed 1, then E034's three 10-epoch learning-rate checks; ready 2026-12-18, not
+  started): about 3.6 h alone on the GPU (1.8-5.2 h, not measured there), after the MPS check
+  `tests/test_models_mps.py`; the command in the queue's description runs q015 first if it has not run. When it
+  finishes: TabM's kept EMA-1 val AUC (summary.json ema.best.ema1.auc) against 0.89808 (E040's sequential rule: seeds
+  2-3 only at or above it), with each member's AUC and the logit spread (summary.json `tabm`); E034's rate (the
+  highest kept EMA-1 of the three, a difference below 0.0003 going to the lower rate), written into
+  `e034_objformer.yaml` and `e041_objformer_pairs.yaml` with the three tests that assert the null rate; the checks'
+  time per epoch against 270 s (the screens run only below it); then the four runs' kept EMA-1 on validation
+  (`higgs.evaluate ... --split val --checkpoint ema1_best`, command in the description) for `auc_nodup` (I007). E041's
+  units were checked on 2026-12-18 and `higgs.objformer` was corrected before any run (E041 Setup); E034's network is
+  bit-identical before and after (`tests/test_objformer.py`), so this queue is unaffected.
+- q017-i007-screen (E042-E044, I007 step 3; ready 2026-12-18, not started): six 40-epoch runs, seed-major, of E035's
+  recipe with I007's readouts (E042, the control: `i007-control/92e932d6a4-s1` to `-s3`, E035's training hash under a
+  new name) and of F3, the same recipe without the 23,276 training rows that have a validation twin (E043:
+  `i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`); E044 has no runs of its own and reads E042's logs. About 3.1 h alone on
+  the GPU (31 min a run from E035's 1,835-1,899 s, plus 0.45 s an epoch for the readouts), q007 stopped first, after
+  q015 and q016, with the MPS check `tests/test_i007_readouts_mps.py` chained before it with && (both commands are in
+  the queue's description). The first run builds the twin index from the training and validation rows (about 7 s) and
+  caches it in `data/processed/twins/`. When it finishes: the registered readout `.venv.nosync/bin/python
+  analysis/i007_screen_readout.py` (self-test passed on fake runs, 55 checks), which applies E042's control rule (each
+  seed's logged `auc_ema1_nodup` at the kept 1-epoch EMA against an independent CPU readout of the same checkpoint,
+  within 1e-5), then E043's and E044's rules; no test evaluation.
+- q014-i006-screen (E035-E039, I006 step 3) finished on 2026-12-18: q007 was stopped with Ctrl-C at seed 3's epoch 578
+  (21:03 CST on 2026-12-17), the MPS check `tests/test_weight_decay_groups_mps.py` ran first (the command chains it
+  with &&), and the 15 runs trained alone from 21:03 CST to 04:44 CST on 2026-12-18 (7.7 h, 30-32 min each, no resume);
+  q007 resumed at 04:44 CST. Registered readout (`analysis/i006_screen_readout.py`), reproduced from the raw records by
+  the analyst (`analysis/i006_screen_diagnosis.py`) and by the rigor review (accept with caveats). The control E035 is
+  informative (`auc_ema1_drop` 0.00932 ± 0.00045, EMA-1 peaks at epochs 26-27); all four arms are refuted: 8e-2 on all
+  six or on the hidden five (E036, E037) cut the drop to 0.0018 and move the peak 9 epochs later but lower the kept
+  EMA-1 by 0.00119 and 0.00101 (Welch p 0.14 and 0.13), 8e-2 on the output matrix (E038) shows no detectable change,
+  and AdamC on the hidden matrices (E039) brings the onset 4 epochs earlier with a larger drop (0.01195). I006 was
+  closed as wontfix (Decision log, 2026-12-18).
 - q013-i003-final (E028, I003's final model; E029, weight decay 4e-2) finished on 2026-12-17: the MPS check passed at
   18:59 CST on 2026-12-16, the ten runs trained alone from 18:59 CST to 10:52 CST on 2026-12-17 (1.48-1.98 active h
   each, no resume), the kept EMAs' validation files were written at 10:52 CST, then q007 resumed. Registered
@@ -148,6 +173,19 @@ Reference points below the reproduction (E001, E003, I001):
   2026-12-10.
 
 ## Open issues
+- I007-uci-higgs-repeats-background-events-acro (medium; opened 2026-12-18, step 3: testing): the source file repeats
+  background events verbatim, copies placed uniformly at random (250,626 groups in rows [0, 10.5M), pairs and triples
+  only); 22,837 validation rows (4.57%, all background) have a training twin. Step 1 (2026-12-18,
+  `analysis/i007_duplicates.py`, report section 1): the twins raise each network's val AUC in proportion to its
+  memorization of training rows (134 checkpoints, correlation 0.999; E028 0.00067, of which 0.00058 memorization); no
+  project decision flips on the rows without twins (`auc_nodup`), but the twins favour memorizing checkpoints and make
+  I006's decline look smaller (E028 kept EMA minus final 0.0177 with them, 0.0200 without). Step 2 (report section 2,
+  reference-checker PASS): no paper reports the HIGGS twins; F1 (read `auc_nodup` beside the AUC on all rows) and F5
+  (disclose) adopted; F2 (select on `auc_nodup`) and F3 (train without the 23,276 training copies of validation rows,
+  diagnostic only) to test; F4 (deduplicate within training) set aside. Step 3: E042 (control), E043 (F3) and E044
+  (F2, on E042's logs) queued as q017 (In flight). Counting the test split's twins needs a registered access (the
+  user's decision), proposed together with the final model's test evaluation; about 22,919 test rows (4.58%) are
+  predicted.
 - I002-modern-mlp-peaks-early-then-memorizes (high; mitigated 2026-12-15, study done, report
   `reports/I002-modern-mlp-peaks-early-then-memorizes/`; opened 2026-12-13): the modern AdamW
   MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights. Issue metric: val BCE (`loss`) at
@@ -175,17 +213,13 @@ Reference points below the reproduction (E001, E003, I001):
   Chosen: BatchNorm. Final model E028 registered (I002's final configuration with BatchNorm, 120 epochs). Watch: a
   late val-AUC decline with BatchNorm, units switched off by a norm gain near 0, and the EMA readout, which needs
   BatchNorm statistics re-estimated for the averaged weights. Report `reports/I003-deep-modern-mlp-collapses-to-constant/`.
-- I006-batchnorm-mlp-memorizes-late-in-the-cosi (medium; open, phase literature, opened 2026-12-17): with BatchNorm,
-  I002's final recipe memorizes late in the 120-epoch cosine: the 1-epoch EMA peaks at epochs 70-75 (lr 0.37 of its
-  peak) and loses 0.01728 ± 0.00055 val AUC by epoch 120 (E022: 0.00352 ± 0.00154; E029 at decay 4e-2: 0.00994 ±
-  0.00048). Measured mechanism: under BatchNorm the decay sets the hidden weights' norm instead of shrinking the
-  function, so their angular step anneals with the square root of the lr; the output scale grows 2.22 times. Step 2
-  (2026-12-17, eight cards): more decay enlarges the late angle yet shrank the decline in every comparison (40 epochs:
-  0.00457 ± 0.00034 at 2e-2, 0.00176 ± 0.00014 at 4e-2; LayerNorm does not decline; `analysis/i006_screen_basis.py`),
-  so the slow anneal probably times the memorization or the decay acts through the output layer. Screen planned (40
-  epochs, seeds 1-3): control, decay 8e-2, 8e-2 on the hidden matrices or on the output layer only, and AdamC (decay
-  following the lr on the hidden matrices). The registered model (E028's kept EMA) is unaffected. Report
-  `reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`.
+- I006-batchnorm-mlp-memorizes-late-in-the-cosi was closed as wontfix on 2026-12-18 (medium; study done, report
+  `reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`): with BatchNorm, I002's final recipe memorizes late in the
+  120-epoch cosine (E028: the 1-epoch EMA peaks at epochs 70-75 and loses 0.01728 ± 0.00055 val AUC by epoch 120). The
+  40-epoch screen (q014, E035-E039) refuted every decay change: they moved the onset (later with 8e-2 on the hidden
+  matrices, earlier with AdamC) or changed nothing (8e-2 on the output matrix, offset by layer 5's BatchNorm gains),
+  and none raised the kept EMA-1. The kept 1-epoch EMA (E028's rule 3) precedes the decline; the accepted costs and
+  the open questions are in the issue. Lesson `batchnorm-mlp-memorizes-late-decay-moves-the-onset-keep-the-ema`.
 - I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
   `leaderboard`, `status` and `writeup` read every metric at the best-val-AUC epoch, ignoring `train.select: final`;
   for I002's runs the two readings differ by up to 0.35 AUC. Workaround: report text takes registered metrics from
@@ -198,14 +232,21 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I005 is done (2026-12-17): report finished, reference check PASS, final model E028; the commit waits for the
-   user's approval. I006 (BatchNorm memorizes late in the anneal): step 2 (literature of 2026-12-17: eight cards;
-   ranked fixes are corrected decay that follows the learning rate on the hidden matrices, hidden rows at a fixed norm
-   or decay switched off late, decay on the BatchNorm gains, output-layer decay, with stronger decay as a diagnostic
-   arm; the report's reference check is in progress), then a 40-epoch screen on the full data (step 3: a control at
-   2e-2 and 8e-2 on all, the hidden or the output weights, and AdamC on the hidden weights; seeds 1-3, about 8 h
-   alone). Objective 2 waits for E004's registered evaluation (q007, seeds 3-5) and E028's comparison with it. Then
-   Next up 2, in the order its header gives.
+1. The batch the user asked for on 2026-12-18 (Decision log): E033 done on the CPU (validation only; supported, eight
+   copies +0.00094 ± 0.00009 over five seeds, rigor review accept with caveats; E033 record), with the two- and
+   three-seed ensembles of E035 that E040's rule needs; E032 as q015 (teacher pass and three 120-epoch students, about
+   4.6 h); then TabM (E040: seed 1 first, about 2 h, stopping if it reads below 0.89808), E034's three-point
+   learning-rate check with its timing (q016 stage 1), and the 40-epoch screens of E034 and E041 (E034 with ParT's
+   pair features), all against the MLP control E035. `higgs.objformer` took the checked units on 2026-12-18, before
+   any run: the jets' η edge 3.0 (not 2.5), the lepton's 2.5, the jets' pT in one unit, and recomputed standardization
+   constants (E041 Setup; `analysis/e041_pair_units.py` checks them). The final model (E028, E031's ensemble, the
+   eight copies, E032's student, or a combination) is chosen on validation once E032 is in, on all rows and on the
+   rows without a training twin (I007), so that one registered test evaluation covers it. That registration says that
+   it re-reads E028 networks whose test AUCs were seen on 2026-12-17 (five ledger entries) if the candidate contains
+   them, that the choice was made on validation only, and fixes in advance whether the readout uses all test rows, the
+   rows without a training twin, or both; finding the test split's twins is part of that same access (E033 rigor
+   review, fix 12). I006 is done (wontfix, report finished); I004 stays at step 1; E004 (q007, seeds 3-5) still trains
+   for objective 2's comparison.
 2. Candidates from the literature searches of 2026-12-13 (16 new cards) and 2026-12-17 (14 new cards: transfer
    hypotheses from collider event classification and from large tabular data). No published result reaches 0.893 on
    the full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
@@ -270,16 +311,17 @@ Reference points below the reproduction (E001, E003, I001):
    i. Object models from collider physics (research of 2026-12-17; transfer hypotheses, none shown on HIGGS). Without
       computed pair quantities, gains over a network on the same flattened inputs were modest and came from small
       data: a message-passing network reached 0.7794 AUC against 0.7632 for an MLP that lost to XGBoost (ttH
-      multilepton, about 475k events, arxiv:2607.18022, `tab:scaling`(a)); plain ParticleNet and ParT were 0 to
-      +0.015 above a fully connected network (four-top, 48k events, arxiv:2211.05143, `table:1`). HIGGS has six
-      objects in slots that are not exchangeable (zero b-tag share 0.490 in slot 1 to 0.649 in slot 4; slots not in pT
-      order; `analysis/research_object_slots.py`). E034 screens a transformer over the six objects with the high-level
-      features as an event token, timed first. Flagged because they compute physics quantities from the inputs (Open
-      questions 8): azimuthal angles taken relative to the lepton's; pairwise physics biases (ln ΔR, ln kT, ln z,
-      ln m², or m_ij and ΔR_ij), which gave the largest published gains (ParT 0.8236 to 0.8469 on four-top,
-      arxiv:2211.05143, `table:3_50k`); Lorentz-equivariant networks (LorentzNet, PELICAN, L-GATr: Minkowski
-      products); the Lorentz Boost Network (boosts and masses, arxiv:1812.09722). Not applicable: SPA-NET's assignment
-      heads, which need truth jet-parton labels the UCI data lacks (arxiv:2309.01886).
+      multilepton, about 475k events, arxiv:2607.18022, `tab:scaling`(a)); plain ParticleNet and ParT were 0 to +0.015
+      above a fully connected network (four-top, 48k events, arxiv:2211.05143, `table:1`). HIGGS has six objects in
+      slots that are not exchangeable (zero b-tag share 0.490 in slot 1 to 0.649 in slot 4; slots not in pT order;
+      `analysis/research_object_slots.py`). E034 screens a transformer over the six objects with the high-level
+      features as an event token, timed first. In scope since 2026-12-18 (Open questions 8; E041 screens ParT's pair
+      features on top of E034), these compute physics quantities from the inputs: azimuthal angles taken relative to
+      the lepton's; pairwise physics biases (ln ΔR, ln kT, ln z, ln m², or m_ij and ΔR_ij), which gave the largest
+      published gains (ParT 0.8236 to 0.8469 on four-top, arxiv:2211.05143, `table:3_50k`); Lorentz-equivariant
+      networks (LorentzNet, PELICAN, L-GATr: Minkowski products); the Lorentz Boost Network (boosts and masses,
+      arxiv:1812.09722). Not applicable: SPA-NET's assignment heads, which need truth jet-parton labels the UCI data
+      lacks (arxiv:2309.01886).
    Not recommended: retrieval models such as TabR (more than 18 h on one A100 for a 3M-row dataset, arxiv:2307.14338,
    l.1084) and pretraining on HIGGS itself (its gain vanished on the largest datasets, Covertype 0.963 to 0.965,
    arxiv:2207.03208); on time-split industrial data both mostly lost their benchmark gains (arxiv:2406.19380,
@@ -328,14 +370,14 @@ Reference points below the reproduction (E001, E003, I001):
    model changes, shown at total batch 8,192 with BatchNorm over 32 images per GPU). Until decided, live weights keep
    the running statistics and reports state the bias (raised 2026-12-17 by the rigor review of I005's fix).
 
-8. **Object models that compute physics quantities.** TASK.md excludes new hand-engineered features. Models that
-   compute pair masses, ΔR or Δφ, Minkowski products or boosts from the inputs inside the network (Next up 2i) add no
-   input column but build physics formulas into the model, unlike the symmetry averaging ruled in scope (Open
-   questions 5). Which side they fall on is the user's decision (raised 2026-12-17). They also need physical units:
-   the six angle columns share one scale (half-ranges 1.7413-1.7436), and above the W peak m_lν equals the lepton and
-   missing-energy transverse mass up to one constant (interquartile range of the log ratio 0.0011), but the jet pT
-   scales can only be bounded (minimum scaled pT 0.139-0.365 per slot against the 20 GeV threshold) and the data has
-   no jet masses (`analysis/research_object_slots.py`, training rows 0-1M).
+8. **Object models that compute physics quantities.** Resolved 2026-12-18 by the user: allowed. Models that compute
+   pair masses, ΔR or Δφ, Minkowski products or boosts from the inputs inside the network (Next up 2i) add no input
+   column; TASK.md's rule against new hand-engineered input features still holds, and reports say when a model builds
+   physics formulas in (raised 2026-12-17). They need physical units: the six angle columns share one scale
+   (half-ranges 1.7413-1.7436), and above the W peak m_lν equals the lepton and missing-energy transverse mass up to
+   one constant (interquartile range of the log ratio 0.0011), but the jet pT scales can only be bounded (minimum
+   scaled pT 0.139-0.365 per slot against the 20 GeV threshold) and the data has no jet masses
+   (`analysis/research_object_slots.py`, training rows 0-1M).
 
 ## Decision log
 - 2026-12-09: Splits follow the UCI convention and the authors' code: train [0, 10M), val [10M, 10.5M), test
@@ -569,3 +611,47 @@ Reference points below the reproduction (E001, E003, I001):
   inference cost reported beside it. Models that compute physics quantities wait for the user's decision (Open
   questions 8). I005 done: report finished, reference
   check PASS.
+- 2026-12-18: q014 analyzed (I006 step 4). The control is informative and E036-E039 are refuted by their registered
+  rules (readout reproduced independently by the analyst and by the rigor review; review accept with caveats: the 8e-2
+  arms' kept-EMA shortfall is not significant, their small drops are nearly automatic with 0.34% of the learning-rate
+  integral left after the peak, and the hidden decay "moves" rather than "sets" the onset). Decided: close I006 as
+  wontfix rather than run a second literature round or a registered 120-epoch confirmation of decay 4e-2 (about 6 h,
+  whose peak also moved later in E029). The remaining candidates were conditional on outcomes that did not occur or
+  act only on the logit scale. Accepted costs: the final weights end 0.0177 below the kept EMA, about 40% of the
+  120-epoch schedule follows the EMA-1 peak, and the model depends on validation-selected EMA readouts; E031's
+  ensemble is a post hoc diagnostic, not a mitigation. Post hoc, the EMA-1 peaks where the running training BCE
+  reaches about the run's best validation BCE in all 15 screen runs (within 0.0045); at 120 epochs the tie is looser
+  (E028 and E029 peak 3-11 epochs before it, E022 1-7 after). Rule design: guard decline rules with the share of the
+  learning-rate integral left after the peak, not a fixed count of final epochs.
+- 2026-12-18: The user ruled that models computing physics quantities from the inputs are allowed (Open questions 8;
+  TASK.md updated) and asked to move on to E031-E034 and TabM. Records E040 (TabM, k = 4) and E041 (E034 with ParT's
+  pair features) were written before any code, each with a 40-epoch rule against E035 and the compute bar of
+  2026-12-17 for adoption. Order by expected gain per hour: E033 (CPU, minutes), E032 (q015, about 5 h), then E040 and
+  E034's learning-rate check, then the E034 and E041 screens. E031's ensemble as a model waits for E033 and E032, so
+  that a single registered test evaluation covers the final model chosen on validation.
+- 2026-12-18: E033 completed (validation only): the eight-copy mean of E028 gains +0.00094 ± 0.00009 (rule 1,
+  supported; rigor review accept with caveats, fixes 7-14 applied; report
+  `reports/E033-eight-copy-symmetry-averaging-of-e028-at/`). Issue I007 opened from its duplicate check and taken to
+  step 2. From now on every validation comparison is read on all rows and on the rows without a training twin
+  (`auc_nodup`), and a final model's registration fixes in advance which test slice its readout uses. E029 leads E028
+  on validation by +0.00020 [+0.00007, +0.00034] (paired t over seeds, p 0.013) and +0.00027 [+0.00015, +0.00038]
+  without the twins (p 0.003; I007 section d), which bears on the final-model choice. TabM (E040) decays its four
+  output rows like E035's output matrix (setup amended before any run). E041 waits for a check of its η scales against
+  a given mass. q015 and q016 were handed to the user as one command (about 8.2 h, then q007).
+- 2026-12-18: E041's η scales checked before any run (`analysis/e041_eta_scale_check.py`, training rows 0-1M). The UCI
+  columns put the jets' |η| edge at 3.0, not 2.5: with η = x·3.0/max|x| the massless mass of the known b-jet pair
+  equals m_bb up to one constant per pair (IQR of the log ratio 0.0002-0.0003 in all six pair classes, 0.058-0.100 at
+  2.5), and the lepton-jet isolation floor at ΔR 0.4 holds exactly (0-3 per million below it, 2,183-2,655 with the
+  jets at 2.5). The lepton's scale (edge 2.5) is right. The fit also gives the jets' pT units in one unit (0.86241,
+  0.62746, 0.44982, 0.32459 of the mass unit; one shared threshold, 0.1186-0.1195). E041's module is corrected before
+  its screen; E034 does not use these constants, so q016 is unaffected; the jets are in pT order in 31.8% of events,
+  so E034's slot embeddings stand. I007 step 2 finished (reference-checker PASS after three rounds); step 3 opened
+  E042-E044 and went to the ml-engineer (q017).
+- 2026-12-18: `higgs.objformer` takes the measured units, before any run (E041 Setup, amendment): per-column η edges
+  (jets 3.0, lepton 2.5), the jets' pT in m_bb's unit (`PT_UNIT`) and new standardization constants;
+  `analysis/e041_pair_units.py` reproduces every constant (exit 0). The pairs with the lepton or the missing energy
+  still carry a constant of their own on the log scale, since those two objects' pT units are not known. E034's
+  network is bit-identical under the former and the corrected module (initial weights, weights after five AdamW steps
+  and logits, on the CPU), and `tests/test_objformer.py` pins it, so q016 is unaffected. Tests: 1034 passed, 13
+  skipped. q017 was checked (tests, dry run of six runs, about 3.1 h) and handed to the user with q015 and q016 as one
+  command, about 11.3 h before q007 resumes; I007's report section 3 holds the screen's design.

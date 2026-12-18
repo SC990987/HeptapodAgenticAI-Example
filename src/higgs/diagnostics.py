@@ -169,7 +169,12 @@ def ema_drop_summary(states: dict[str, dict[str, Any]], names: Iterable[str]) ->
 # ---------------------------------------------------------------- weight norms (always on)
 def weight_norm_names(model) -> list[str]:
     """The val-record field of each linear layer's weight norm, in ``model.weight_matrices()`` order:
-    ``weight_norm_h<i>`` for ``blocks.<i-1>.linear``, ``weight_norm_out`` for ``out``."""
+    ``weight_norm_h<i>`` for ``blocks.<i-1>.linear``, ``weight_norm_out`` for ``out``. A network whose weight
+    matrices are not all ``nn.Linear`` layers names them itself (``weight_matrix_names``; TabM, whose members' output
+    layer is one matrix: ``h1`` ... ``out``)."""
+    own = getattr(model, "weight_matrix_names", None)
+    if own is not None:
+        return [f"weight_norm_{name}" for name in own()]
     names = []
     for name, module in model.named_modules():
         if not isinstance(module, torch.nn.Linear):
@@ -189,8 +194,11 @@ def weight_norms(model) -> dict[str, float]:
     """``{"weight_norm_h1": ..., ..., "weight_norm_out": ...}``: the Frobenius norm of each linear layer's weight
     matrix, float32 on the model's device, read in one synchronization. Reads the weights only."""
     weights = model.weight_matrices()
+    names = weight_norm_names(model)
+    if len(names) != len(weights):
+        raise RuntimeError(f"{len(weights)} weight matrices but {len(names)} weight-norm names: {names}")
     values = torch.stack([torch.linalg.vector_norm(w.detach().float()) for w in weights]).tolist()
-    return dict(zip(weight_norm_names(model), values))
+    return dict(zip(names, values))
 
 
 # ---------------------------------------------------------------- step-level diagnostics

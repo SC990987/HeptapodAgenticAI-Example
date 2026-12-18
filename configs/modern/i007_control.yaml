@@ -1,0 +1,17 @@
+# E042 (I007 screen, queue q017), the control: the I006 screen's control (i006_control.yaml, E035: bed D of I003's
+# screen, a 5x512 SiLU MLP with BatchNorm before each SiLU, AdamW lr 4e-3, weight decay 2e-2 on all six weight matrices,
+# batch 1024, cosine over 40 epochs with 1 warm-up epoch to 1e-5, weight EMAs of 1 and 5 epochs read at every epoch on
+# BatchNorm statistics re-estimated on 262,144 training rows and kept at their best val AUC) with I007's readouts: at
+# every validation evaluation, for the live weights and each EMA, the AUC on the 477,163 validation rows without a
+# byte-identical training row (auc_nodup, auc_ema1_nodup, auc_ema5_nodup) and on two fixed halves of the validation rows
+# (auc_half_a, auc_nodup_half_a, ...; E044), and each EMA also kept at its best auc_<ema>_nodup
+# (checkpoints/ema<k>_best_nodup.pt). Only runtime keys change, so the run id keeps E035's training hash (92e932d6a4);
+# the new experiment.name gives the runs their own folder (runs/i007-control/): under E035's name a queue would find
+# q014's completed runs and train nothing. The arm of the screen (i007_drop_val_twins.yaml) extends this file and
+# changes only its own key (tests/test_configs.py).
+extends: i006_control.yaml
+experiment:
+  name: i007-control
+runtime:
+  twin_readouts: true          # auc_nodup and the halves at every readout, from the scores already computed (higgs.twins)
+  ema_keep_best_nodup: true    # also keep each EMA at its best auc_<ema>_nodup (the first epoch with the highest)

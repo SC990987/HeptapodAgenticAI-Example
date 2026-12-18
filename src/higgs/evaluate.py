@@ -24,6 +24,17 @@ of the averaged weights, a warning goes to stderr and the output carries
 Non-final checkpoints write ``eval/<split>@<checkpoint>.json`` and
 ``..._scores.npz`` (address them as ``--split test@best`` in ``labmind delong``
 and ``labmind ensemble``), so they never overwrite the final model's results.
+For a TabM network (``model.kind: tabm``, E040) the scores are the members' mean
+probability, and the output also carries ``members``: each member's own AUC on the
+split and the spread of their logits (``higgs.tabm.member_report``).
+
+``ema<k>_best_nodup`` (``runtime.ema_keep_best_nodup``, I007) is that EMA at its best
+``auc_<ema>_nodup`` readout. On the validation split (I007) the output also carries
+``auc_nodup``, the AUC on the validation rows without a byte-identical training row (the
+twin index of the run's protocol, ``higgs.twins``), its row count ``n_nodup`` and the
+index's key ``twin_index``; for a protocol without contiguous rows (hackathon) they are
+left out with a note on stderr. A test-split evaluation computes nothing of the kind: the
+test rows' twins are counted only under a registered test access.
 """
 
 from __future__ import annotations
@@ -44,8 +55,9 @@ from labmind.util import read_json, utcnow_iso, write_json
 
 
 CHECKPOINT_FILES = {"final": "last", "best": "best", "es_trigger": "es_trigger", "post2015": "post2015"}
-# ema1, ema5, ema20, ema0p5 (train.ema_windows_epochs) and ema1_best, ... (runtime.ema_keep_best)
-_EMA_CHECKPOINT = re.compile(r"^ema\d+(p\d+)?(_best)?$")
+# ema1, ema5, ema20, ema0p5 (train.ema_windows_epochs), ema1_best, ... (runtime.ema_keep_best) and ema1_best_nodup, ...
+# (runtime.ema_keep_best_nodup, I007)
+_EMA_CHECKPOINT = re.compile(r"^ema\d+(p\d+)?(_best(_nodup)?)?$")
 
 
 def checkpoint_file(checkpoint: str) -> str:
@@ -54,8 +66,22 @@ def checkpoint_file(checkpoint: str) -> str:
         return CHECKPOINT_FILES[checkpoint]
     if _EMA_CHECKPOINT.match(checkpoint):
         return checkpoint
-    raise ValueError(f"unknown checkpoint {checkpoint!r}; use one of {sorted(CHECKPOINT_FILES)}, ema<k> or "
-                     "ema<k>_best")
+    raise ValueError(f"unknown checkpoint {checkpoint!r}; use one of {sorted(CHECKPOINT_FILES)}, ema<k>, "
+                     "ema<k>_best or ema<k>_best_nodup")
+
+
+def _nodup_fields(cfg_data: dict, y: np.ndarray, scores: np.ndarray, run_id: str) -> dict[str, Any]:
+    """``auc_nodup``, ``n_nodup`` and ``twin_index`` of a validation evaluation (I007, ``higgs.twins``); nothing, with a
+    note, for a protocol the twin index does not cover."""
+    from higgs import twins
+
+    try:
+        twins.protocol_rows(cfg_data, 2 ** 62)
+    except ValueError as exc:
+        print(f"[higgs] {run_id}: no auc_nodup ({exc})", file=sys.stderr, flush=True)
+        return {}
+    index = twins.load_index(cfg_data, log=lambda m: print(m, file=sys.stderr, flush=True))
+    return {**index.val_fields(y, scores), "twin_index": index.key}
 
 
 def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "final", reason: str | None = None,
@@ -65,6 +91,7 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
     from higgs.data import load_split
     from higgs.ema import batchnorm_layers
     from higgs.model import build_model
+    from higgs.tabm import TabM, member_report
     from higgs.train import evaluation_record, pick_device, predict
 
     run_dir = Path(run_dir)
@@ -80,6 +107,7 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
                     checkpoint, "")
         if checkpoint.startswith("ema"):
             hint = (" (runtime.ema_keep_best not set?)" if checkpoint.endswith("_best")
+                    else " (runtime.ema_keep_best_nodup not set?)" if checkpoint.endswith("_best_nodup")
                     else " (train.ema_windows_epochs not set?)")
         raise ValueError(f"{rec.run_id} has no {checkpoint} checkpoint{hint}")
     cfg = load_yaml(run_dir / "config.yaml")
@@ -96,9 +124,12 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
               "checkpoint are the live network's, not statistics of the averaged weights (issue I005: the run did not "
               "re-estimate them, runtime.ema_bn_reestimate_rows absent or null), so this readout is not one of the "
               "averaged weights", file=sys.stderr, flush=True)
-    loss, scores = predict(model, torch.from_numpy(x).to(dev), torch.from_numpy(y).to(dev),
-                           int((cfg.get("runtime") or {}).get("eval_batch_size", 65536)))
+    xt = torch.from_numpy(x).to(dev)
+    batch_size = int((cfg.get("runtime") or {}).get("eval_batch_size", 65536))
+    loss, scores = predict(model, xt, torch.from_numpy(y).to(dev), batch_size)
     out = evaluation_record(y, scores, loss, cfg)
+    if isinstance(model, TabM):  # E040: each member's own AUC on this split and the spread of their logits
+        out["members"] = member_report(model, xt, y, batch_size)
     out.update(checkpoint=checkpoint, evaluated_at=utcnow_iso(), split=split,
                epoch=(read_json(run_dir / "summary.json", {}) or {}).get("epochs_completed")
                if checkpoint == "final" else saved.get("epoch"))
@@ -106,6 +137,8 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
         out["bn_reestimate"] = saved["bn_reestimate"]
     elif live_bn:  # an EMA read with the live network's BatchNorm statistics (I005)
         out["bn_live_statistics"] = True
+    if split == "val":  # I007: the AUC without the rows that have a byte-identical training row (never on test)
+        out.update(_nodup_fields(cfg["data"], y, scores, rec.run_id))
     stem = split if checkpoint == "final" else f"{split}@{checkpoint}"
     (run_dir / "eval").mkdir(exist_ok=True)
     write_json(run_dir / "eval" / f"{stem}.json", out)

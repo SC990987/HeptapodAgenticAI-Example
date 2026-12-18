@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,epochs_min,epochs_max,active_seconds_mean
+E028/E033,"Final model of I003: I002's final configuration with BatchNorm before each SiLU, 120 epochs, five seeds, pre-registered test evaluation",True,1732524321,5,5,0.8915782862662278,0.0002459269859467945,0.8912729275815909,0.8918836449508647,,,120,120,5764.88

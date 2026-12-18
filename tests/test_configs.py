@@ -3,8 +3,13 @@ the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queu
 queue q011), of I003's screen (E023-E027, queue q012): resolved values, the keys each differs in from its parent,
 run-id hashes, and the cosine schedule over a whole run; I003's final model (E028) and its weight-decay arm (E029),
 queue q013; I006's screen (E035-E039, queue q014): the control's training hash, the decay keys each arm sets, the
-optimizer groups they build, the queue's order and the readout's runs; every config loads, and those of BatchNorm
-networks with weight EMAs state how the EMAs are read (I005) (CPU, no data, no training)."""
+optimizer groups they build, the queue's order and the readout's runs; E032's distillation config (queue q015): E028's
+with the three train.distill keys, its teachers E028's runs, and no other config with the key; E040's TabM, E034's
+object transformer, its learning-rate checks and E041's pair biases (queue q016, stage 1): E035's recipe with the
+model.kind keys, the checks' ten-epoch cosine, the placeholder rates, and no other config with model.kind; I007's screen
+(E042-E044, queue q017): the control's runtime keys and E035's training hash, F3's data key, no other config with I007's
+keys, the queue's order and the readout's runs; every config's run id, frozen; every config loads, and those of
+BatchNorm networks with weight EMAs state how the EMAs are read (I005) (CPU, no data, no training)."""
 import importlib.util
 import re
 import sys
@@ -16,10 +21,13 @@ import torch
 from labmind.checkpoint import CheckpointManager
 from labmind.config import config_hash, diff_configs, get_path, load_config, load_yaml
 
-from higgs import data, train
+from higgs import data, distill, train
 from higgs.ema import batchnorm_layers, ema_name
-from higgs.model import build_model, count_params
+from higgs.evaluate import checkpoint_file
+from higgs.model import build_model, count_params, model_kind
+from higgs.objformer import ObjectTransformer
 from higgs.schedules import lr_at
+from higgs.tabm import TabM
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -87,6 +95,8 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i006_wd8e-2_hidden.yaml", "4423402d14"),  # E037
     ("modern/i006_wd8e-2_output.yaml", "6e0fb7724f"),  # E038
     ("modern/i006_adamc_hidden.yaml", "f73812f3cc"),  # E039
+    ("modern/i007_control.yaml", "92e932d6a4"),  # E042, queue q017: E035's training hash
+    ("modern/i007_drop_val_twins.yaml", "e21f9a8fbb"),  # E043
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
     # q006 to q014 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
@@ -673,6 +683,10 @@ BN_EMA_CONFIGS = {  # every config that resolves to BatchNorm with weight EMAs, 
     "modern/i006_wd8e-2_hidden.yaml": BN_ROWS,
     "modern/i006_wd8e-2_output.yaml": BN_ROWS,
     "modern/i006_adamc_hidden.yaml": BN_ROWS,
+    "modern/e032_distill.yaml": BN_ROWS,  # q015 (E032): E028's configuration with train.distill
+    "modern/e040_tabm.yaml": BN_ROWS,  # q016 (E040): TabM, BatchNorm over the members' channels
+    "modern/i007_control.yaml": BN_ROWS,  # q017 (E042, E043): E035's readouts
+    "modern/i007_drop_val_twins.yaml": BN_ROWS,
 }
 
 
@@ -821,3 +835,340 @@ def test_i006_readout_names_the_queued_runs():
     assert (mod.LR_MAX, mod.WD, mod.EPOCHS) == (c["optim"]["lr"], c["optim"]["weight_decay"], c["train"]["max_epochs"])
     assert mod.HIDDEN == I006_HIDDEN and mod.OUTPUT == ["out.weight"]
     assert list(mod.NORMS) == weight_norm_names(build_model(28, c["model"]))
+
+
+# ---------------------------------------------------------------- E032: E028's five seeds distilled into one (q015)
+E032_RECORD = "E032-distil-e028-s-five-seed-ensemble-into-on"
+E032_KEYS = {"train.distill.teachers", "train.distill.checkpoint", "train.distill.targets"}
+
+
+def test_e032_is_e028_with_the_distillation_keys():
+    # E032, Setup: E028's recipe (i003_final.yaml: 120 epochs, EMA readouts at every epoch on re-estimated BatchNorm
+    # statistics, kept at their bests) with BCE against the mean probability of E028's five ema1_best checkpoints
+    final, dst = cfg("modern/i003_final.yaml"), cfg("modern/e032_distill.yaml")
+    assert changed(final, dst) == {"experiment.name", *E032_KEYS}
+    assert set(diff_configs([final, dst])) == E032_KEYS  # every key it sets enters the run id
+    assert dst["experiment"]["name"] == "e032-distill" and config_hash(dst) == "00eeef66c9"
+    s = distill.settings(dst)
+    assert s["teachers"] == [_run_id("modern/i003_final.yaml", k) for k in range(4, 9)]  # E028's runs (queue q013)
+    assert s["teachers"] == [f"i003-final/1732524321-s{k}" for k in range(4, 9)]
+    assert s["checkpoint"] == "ema1_best" and checkpoint_file(s["checkpoint"]) == "ema1_best"  # higgs.evaluate's name
+    assert s["targets"] == "data/processed/distill/e028_ema1_best_mean.npy"  # beside the data, as data.root
+    assert dst["data"]["root"] == "data/processed" and dst["data"]["protocol"] == "paper"
+    # the teachers score the 10M training rows of the paper protocol and nothing else
+    assert data.split_rows(dst["data"], "train", data.N_ROWS) == slice(0, 10_000_000)
+    assert dst["data"]["train_limit"] is None and dst["data"]["features"] == "all"
+    rt, tr = dst["runtime"], dst["train"]
+    assert (rt["ema_eval_every_epochs"], rt["ema_keep_best"], rt["ema_bn_reestimate_rows"]) == (1, True, BN_ROWS)
+    assert (tr["max_epochs"], tr["early_stopping"]["min_epochs"], tr["select"], tr["final_test"]) == (120, 120, "final",
+                                                                                                     False)
+    assert not tr.get("init_from") and not tr.get("augment")
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_no_config_but_e032_sets_train_distill(rel):
+    # off is the default: every other config trains on the 0/1 labels with the code it ran before
+    c = cfg(rel)
+    assert (distill.settings(c) is None) == (rel != "modern/e032_distill.yaml"), rel
+    assert ("distill" in (c.get("train") or {})) == (rel == "modern/e032_distill.yaml"), rel
+
+
+def test_q015_runs_e032_seeds_1_to_3_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q015-e032-distill.yaml")
+    assert q["name"] == "q015-e032-distill" and q["estimated_hours"] == pytest.approx(4.6)
+    for needle in ("q007-dn6-published.yaml", "--notify", "No test evaluation", "--checkpoint ema1_best",
+                   "--split val", "e028_ema1_best_mean.npy"):
+        assert needle in q["description"], needle
+    runs = q["runs"]
+    assert len(runs) == 3
+    for i, e in enumerate(runs):
+        assert (e["config"], e["seeds"], e["record"]) == ("configs/modern/e032_distill.yaml", [i + 1], E032_RECORD)
+        assert not e.get("overrides") and e["note"].startswith(f"E032 seed {i + 1} ")
+        assert f"(run id {_run_id('modern/e032_distill.yaml', i + 1)})" in e["note"]
+        assert _run_id("modern/e032_distill.yaml", i + 1) in q["description"]
+    assert (REPO / "memory" / "experiments" / f"{E032_RECORD}.md").is_file()
+    assert "--only" not in q["description"]  # one terminal: seeds 2 and 3 read the targets seed 1 computes
+
+
+# ---------------------------------------------------------------- E040 (TabM), E034 (object transformer), E041 (q016)
+E040_RECORD = "E040-tabm-with-four-weight-sharing-members-on"
+E034_RECORD = "E034-transformer-over-the-six-objects-with-th"
+E041_RECORD = "E041-object-transformer-with-part-pair-featur"
+E034_CHECKS = {"1e-3": (1.0e-3, "2c65c63894"), "2e-3": (2.0e-3, "8e71e8f048"), "4e-3": (4.0e-3, "1190a6fccd")}
+KIND_CONFIGS = {"modern/e040_tabm.yaml": "tabm", "modern/e034_objformer.yaml": "objformer",
+                "modern/e041_objformer_pairs.yaml": "objformer",
+                **{f"modern/e034_lrcheck_{lr}.yaml": "objformer" for lr in E034_CHECKS}}
+OBJFORMER_KEYS = {"model.kind", "model.width", "model.depth", "model.heads", "model.ffn_mult", "model.pair_bias",
+                  "model.activation", "model.norm", "model.widths", "model.init_std", "model.init_std.first",
+                  "model.init_std.hidden", "model.init_std.output", "model.dropout_top", "model.residual"}
+RECIPE = ("optim", "schedule", "train", "runtime", "data", "eval")  # E035's, except what each config sets
+
+
+def same_recipe(a: dict, b: dict, *, but: set[str] = frozenset()) -> None:
+    keys = {k for k in changed(a, b) if k.split(".")[0] in RECIPE} - set(but)
+    assert not keys, keys
+
+
+def test_e040_is_e035_with_four_tabm_members():
+    control, tabm = cfg("modern/i006_control.yaml"), cfg("modern/e040_tabm.yaml")
+    assert changed(control, tabm) == {"experiment.name", "model.kind", "model.k"}
+    assert set(diff_configs([control, tabm])) == {"model.kind", "model.k"}  # both enter the run id
+    assert tabm["experiment"]["name"] == "e040-tabm" and config_hash(tabm) == "f0893afa0a"
+    assert (tabm["model"]["kind"], tabm["model"]["k"], tabm["model"]["widths"]) == ("tabm", 4, [512] * 5)
+    with torch.device("meta"):
+        model = build_model(28, tabm["model"])
+    assert isinstance(model, TabM) and model.k == 4 and count_params(model) == 1_096_308
+    assert [b.norm.num_features for b in model.blocks] == [4 * 512] * 5  # each member's own BatchNorm channels
+    # weight decay on the weight matrices as E035's: the five shared ones and the members' output layer (4 x 512)
+    shared = [id(b.linear.weight) for b in model.blocks]
+    assert [id(w) for w in model.weight_matrices()] == shared + [id(model.out_weight)]
+    assert tuple(model.out_weight.shape) == (4, 512)
+    o, tr, rt = tabm["optim"], tabm["train"], tabm["runtime"]
+    assert (o["name"], o["lr"], o["weight_decay"]) == ("adamw", 4e-3, 2e-2)
+    assert (tr["max_epochs"], tr["batch_size"]) == (40, 1024)
+    assert (rt["ema_eval_every_epochs"], rt["ema_keep_best"], rt["ema_bn_reestimate_rows"]) == (1, True, BN_ROWS)
+    assert tr["ema_windows_epochs"] == [1, 5] and not rt.get("diagnostics")
+
+
+def test_e034_is_e035s_recipe_with_the_object_transformer_and_a_placeholder_rate():
+    control, e034 = cfg("modern/i006_control.yaml"), cfg("modern/e034_objformer.yaml")
+    assert changed(control, e034) == {"experiment.name", "optim.lr"} | OBJFORMER_KEYS
+    same_recipe(control, e034, but={"optim.lr"})
+    assert e034["experiment"]["name"] == "e034-objformer" and e034["optim"]["lr"] is None  # set from the check
+    m = e034["model"]
+    assert (m["kind"], m["width"], m["depth"], m["heads"], m["ffn_mult"], m["activation"], m["norm"]) == (
+        "objformer", 64, 4, 4, 4, "gelu", "layer")
+    assert m["pair_bias"] is None and all(m[k] is None for k in ("widths", "init_std", "dropout_top", "residual"))
+    with torch.device("meta"):
+        model = build_model(28, m)
+    assert isinstance(model, ObjectTransformer) and model.pairs is None and count_params(model) == 201_857
+    assert not batchnorm_layers(model)  # nothing to re-estimate: the EMAs are read as they are
+    with pytest.raises(ValueError, match="optim.lr is null"):  # refused before any run directory
+        train.main(["--config", str(REPO / "configs" / "modern" / "e034_objformer.yaml")])
+
+
+@pytest.mark.parametrize("lr", sorted(E034_CHECKS))
+def test_e034_checks_are_e034_at_their_rate_with_the_cosine_fitted_to_ten_epochs(lr):
+    e034, check = cfg("modern/e034_objformer.yaml"), cfg(f"modern/e034_lrcheck_{lr}.yaml")
+    assert changed(e034, check) == {"experiment.name", "optim.lr", "train.max_epochs",
+                                    "train.early_stopping.min_epochs"}
+    value, expected_hash = E034_CHECKS[lr]
+    assert check["optim"]["lr"] == value and config_hash(check) == expected_hash
+    assert check["experiment"]["name"] == f"e034-lrcheck-{lr}"
+    assert check["train"]["max_epochs"] == check["train"]["early_stopping"]["min_epochs"] == 10
+    sched, spe = check["schedule"]["lr"], 10_000_000 // 1024
+    assert (sched["kind"], sched["warmup_epochs"], sched["min_lr"]) == ("cosine", 1, 1e-5)
+    assert "total_epochs" not in sched  # the cosine spans train.max_epochs
+    assert lr_at(0, 0, value, sched, spe, 10) == pytest.approx(value / spe)  # one warm-up epoch
+    assert lr_at(spe - 1, 0, value, sched, spe, 10) == pytest.approx(value)
+    assert lr_at(10 * spe - 1, 9, value, sched, spe, 10) == pytest.approx(1e-5, rel=1e-3)  # down at the last step
+
+
+def test_e041_is_e034_with_the_pair_bias_at_the_same_placeholder_rate():
+    e034, e041 = cfg("modern/e034_objformer.yaml"), cfg("modern/e041_objformer_pairs.yaml")
+    assert changed(e034, e041) == {"experiment.name", "model.pair_bias", "model.pair_bias.widths"}
+    assert e041["model"]["pair_bias"] == {"widths": [64, 64]} and e041["optim"]["lr"] is None
+    assert e041["experiment"]["name"] == "e041-objformer-pairs"
+    with torch.device("meta"):
+        model = build_model(28, e041["model"])
+    assert model.pairs is not None and count_params(model) == 206_597
+    with pytest.raises(ValueError, match="optim.lr is null"):
+        train.main(["--config", str(REPO / "configs" / "modern" / "e041_objformer_pairs.yaml")])
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_no_config_but_e034_e040_e041_sets_model_kind(rel):
+    # absent is the default: every other config builds the MLP of before (tests/test_model_kinds.py)
+    c = cfg(rel)
+    assert model_kind(c["model"]) == KIND_CONFIGS.get(rel, "mlp"), rel
+    assert ("kind" in c["model"]) == (rel in KIND_CONFIGS), rel
+    assert (c["optim"].get("lr") is None) == (rel in ("modern/e034_objformer.yaml", "modern/e041_objformer_pairs.yaml"))
+
+
+def test_q016_runs_stage_1_only_tabm_seed_1_then_the_three_checks():
+    q = load_yaml(REPO / "queue" / "q016-tabm-objformer-check.yaml")
+    assert q["name"] == "q016-tabm-objformer-check" and q["estimated_hours"] > 0
+    expected = [("configs/modern/e040_tabm.yaml", [1], E040_RECORD)] + [
+        (f"configs/modern/e034_lrcheck_{lr}.yaml", [1], E034_RECORD) for lr in ("1e-3", "2e-3", "4e-3")]
+    assert [(e["config"], e["seeds"], e["record"]) for e in q["runs"]] == expected
+    for e in q["runs"]:
+        rel = e["config"].removeprefix("configs/")
+        assert not e.get("overrides") and f"(run id {_run_id(rel, 1)})" in e["note"]
+        assert _run_id(rel, 1) in q["description"]
+    for needle in ("HIGGS_MPS_CHECK=1", "tests/test_models_mps.py", "q007-dn6-published.yaml", "--notify",
+                   "No test evaluation", "0.89808", "3 h"):
+        assert needle in q["description"], needle
+    assert "--only" not in q["description"] and "e041" not in " ".join(e["config"] for e in q["runs"])
+    for record in (E040_RECORD, E034_RECORD, E041_RECORD):
+        assert (REPO / "memory" / "experiments" / f"{record}.md").is_file()
+
+
+# ---------------------------------------------------------------- I007's screen, E042-E044 (queue q017)
+I007 = {  # file: (record, experiment.name, run-id hash)
+    "i007_control.yaml": ("E042-i007-screen-control-e035-s-recipe-with-t", "i007-control", "92e932d6a4"),
+    "i007_drop_val_twins.yaml": ("E043-i007-f3-train-without-the-23-276-trainin", "i007-drop-val-twins", "e21f9a8fbb"),
+}
+I007_ORDER = list(I007)  # the queue's order within each seed
+I007_RUNTIME = {"runtime.twin_readouts", "runtime.ema_keep_best_nodup"}
+
+
+def test_i007_control_is_e035_with_the_twin_readouts():
+    # E042, Setup: E035's configuration with I007's readouts, runtime keys only, so the run id is E035's training hash
+    # under a new experiment.name (the same name would resume q014's finished runs)
+    e035, ctl = cfg("modern/i006_control.yaml"), cfg("modern/i007_control.yaml")
+    assert changed(e035, ctl) == {"experiment.name", *I007_RUNTIME}
+    assert diff_configs([e035, ctl]) == {}  # nothing that enters the run id
+    assert config_hash(ctl) == config_hash(e035) == "92e932d6a4" and ctl["experiment"]["name"] == "i007-control"
+    rt = ctl["runtime"]
+    assert rt["twin_readouts"] is True and rt["ema_keep_best_nodup"] is True and "drop_val_twins" not in ctl["data"]
+    assert train.twin_settings(ctl) == {"twin_readouts": True, "ema_keep_best_nodup": True, "drop_val_twins": False}
+    assert (rt["ema_bn_reestimate_rows"], rt["ema_eval_every_epochs"], rt["ema_keep_best"]) == (BN_ROWS, 1, True)
+    assert ctl["data"] == cfg("modern/i003_final.yaml")["data"]  # the full protocol data of every comparison
+    assert (REPO / "memory" / "experiments" / f"{I007['i007_control.yaml'][0]}.md").is_file()
+
+
+def test_i007_drop_is_the_control_with_the_drop_only():
+    # E043, Setup: the control with data.drop_val_twins: true, a data key, so a new training hash
+    ctl, drop = cfg("modern/i007_control.yaml"), cfg("modern/i007_drop_val_twins.yaml")
+    assert changed(ctl, drop) == {"experiment.name", "data.drop_val_twins"}
+    assert set(diff_configs([ctl, drop])) == {"data.drop_val_twins"}  # it enters the run id
+    assert drop["data"]["drop_val_twins"] is True
+    assert (drop["experiment"]["name"], config_hash(drop)) == ("i007-drop-val-twins", "e21f9a8fbb")
+    assert train.twin_settings(drop) == {"twin_readouts": True, "ema_keep_best_nodup": True, "drop_val_twins": True}
+    assert (REPO / "memory" / "experiments" / f"{I007['i007_drop_val_twins.yaml'][0]}.md").is_file()
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_no_config_but_the_i007_ones_sets_their_keys(rel):
+    # off is the default: every other config trains and reads its runs with the code it ran before
+    c = cfg(rel)
+    name = rel.removeprefix("modern/")
+    want = {"twin_readouts": name in I007, "ema_keep_best_nodup": name in I007,
+            "drop_val_twins": name == "i007_drop_val_twins.yaml"}
+    assert train.twin_settings(c) == want, rel
+    assert ("drop_val_twins" in (c.get("data") or {})) == want["drop_val_twins"], rel
+    assert {k for k in I007_RUNTIME if k.split(".")[1] in (c.get("runtime") or {})} == (I007_RUNTIME if name in I007
+                                                                                          else set()), rel
+
+
+# Every config's run id (labmind.config.config_hash), frozen: an edit that changes one must come with new queue entries
+# and readouts. e034_objformer.yaml and e041_objformer_pairs.yaml are left out: their optim.lr is a null placeholder
+# that E034's learning-rate check sets (queue q016), so their run ids are not fixed yet.
+RUN_ID_HASHES = {
+    "baldi2014/dn6_all.yaml": "eabadcd035",
+    "baldi2014/dn6_all_published.yaml": "0e71ceec0f",
+    "baldi2014/dn_all.yaml": "204cf4066b",
+    "baldi2014/dn_all_200.yaml": "e5ba492053",
+    "baldi2014/dn_all_published.yaml": "ec4849840c",
+    "baldi2014/dn_all_released.yaml": "f8ef8b3ff7",
+    "baldi2014/dn_high.yaml": "e38b6fec8f",
+    "baldi2014/dn_low.yaml": "699a48e3ba",
+    "baldi2014/nn_all.yaml": "5c32269f5c",
+    "baldi2014/nn_high.yaml": "769089651f",
+    "baldi2014/nn_low.yaml": "c880d324fa",
+    "base.yaml": "204cf4066b",
+    "modern/e032_distill.yaml": "00eeef66c9",
+    "modern/e034_lrcheck_1e-3.yaml": "2c65c63894",
+    "modern/e034_lrcheck_2e-3.yaml": "8e71e8f048",
+    "modern/e034_lrcheck_4e-3.yaml": "1190a6fccd",
+    "modern/e040_tabm.yaml": "f0893afa0a",
+    "modern/i002_control.yaml": "427d380b5e",
+    "modern/i002_cutout.yaml": "c388524511",
+    "modern/i002_dropout0.1.yaml": "8ee4930a6d",
+    "modern/i002_dropout0.2.yaml": "ead20ff4ea",
+    "modern/i002_final.yaml": "e436bf34ef",
+    "modern/i002_symmetry.yaml": "94f061ec2c",
+    "modern/i002_wd1e-2.yaml": "352ab05af7",
+    "modern/i002_wd1e-3.yaml": "5684e72559",
+    "modern/i002_wd2e-2.yaml": "87a97516e5",
+    "modern/i002_wd2e-2_120ep.yaml": "e436bf34ef",
+    "modern/i002_wd2e-2_symmetry.yaml": "5d777b19e9",
+    "modern/i002_wd4e-2.yaml": "c7116377e7",
+    "modern/i003_8x512_ln_res.yaml": "a21b1de519",
+    "modern/i003_control_8x512.yaml": "313046bbf4",
+    "modern/i003_dropout01_b2.yaml": "4bebfc40a5",
+    "modern/i003_dropout01_bn.yaml": "a19bd4bd39",
+    "modern/i003_dropout01_ln.yaml": "e195d658fc",
+    "modern/i003_final.yaml": "1732524321",
+    "modern/i003_final_wd4e-2.yaml": "ece0601371",
+    "modern/i003_replay_dropout01.yaml": "8ee4930a6d",
+    "modern/i003_replay_final.yaml": "e436bf34ef",
+    "modern/i003_replay_wd4e-2.yaml": "c7116377e7",
+    "modern/i003_wd2e-2_b2.yaml": "5cbf7157a0",
+    "modern/i003_wd2e-2_bn.yaml": "92e932d6a4",
+    "modern/i003_wd2e-2_ln.yaml": "489c1e4dce",
+    "modern/i003_wd4e-2_b2.yaml": "d496aa2a64",
+    "modern/i003_wd4e-2_bn.yaml": "66abf80829",
+    "modern/i003_wd4e-2_ln.yaml": "e70557712c",
+    "modern/i006_adamc_hidden.yaml": "f73812f3cc",
+    "modern/i006_control.yaml": "92e932d6a4",
+    "modern/i006_wd8e-2.yaml": "4217e69737",
+    "modern/i006_wd8e-2_hidden.yaml": "4423402d14",
+    "modern/i006_wd8e-2_output.yaml": "6e0fb7724f",
+    "modern/i007_control.yaml": "92e932d6a4",
+    "modern/i007_drop_val_twins.yaml": "e21f9a8fbb",
+    "modern/mlp_adamw.yaml": "2e42d05b76",
+    "modern/mlp_adamw_120ep.yaml": "6f10c8bd25",
+    "modern/mlp_adamw_5x1024_lr1e-3.yaml": "da618b206c",
+    "modern/mlp_adamw_8x512.yaml": "313046bbf4",
+    "modern/mlp_adamw_lr1e-3.yaml": "f036f28c2c",
+    "modern/mlp_adamw_lr4e-3.yaml": "b3b31322e2",
+    "screen/dn_all.yaml": "5c36abaa06",
+    "smoke.yaml": "6a019940f9",
+}
+LR_PLACEHOLDERS = {"modern/e034_objformer.yaml", "modern/e041_objformer_pairs.yaml"}
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_every_config_keeps_its_run_id(rel):
+    if rel in LR_PLACEHOLDERS:
+        assert cfg(rel)["optim"]["lr"] is None and rel not in RUN_ID_HASHES
+        return
+    assert config_hash(cfg(rel)) == RUN_ID_HASHES[rel], rel  # a new config gets its line here
+
+
+def test_the_frozen_run_ids_name_every_config():
+    assert set(RUN_ID_HASHES) | LR_PLACEHOLDERS == set(CONFIGS)
+
+
+def test_q017_runs_the_screen_seed_major_with_its_run_ids():
+    q = load_yaml(REPO / "queue" / "q017-i007-screen.yaml")
+    assert q["name"] == "q017-i007-screen" and q["estimated_hours"] == pytest.approx(3.1)
+    for needle in ("tests/test_i007_readouts_mps.py", "HIGGS_MPS_CHECK=1", "q007-dn6-published.yaml", "--notify",
+                   "q015-e032-distill.yaml", "q016-tabm-objformer-check.yaml", "i007_screen_readout.py",
+                   "No test evaluation", "3.1 h"):
+        assert needle in q["description"], needle
+    runs = q["runs"]
+    assert len(runs) == 6
+    for i, e in enumerate(runs):
+        name, seed = I007_ORDER[i % 2], 1 + i // 2
+        rec = I007[name][0]
+        assert (e["config"], e["seeds"], e["record"]) == (f"configs/modern/{name}", [seed], rec)
+        assert not e.get("overrides") and e["note"].startswith(f"{rec[:4]} seed {seed} ")
+        assert f"(run id {_run_id(f'modern/{name}', seed)})" in e["note"] and "min" in e["note"]
+        assert _run_id(f"modern/{name}", seed).split("-s")[0] in q["description"]
+    assert "--only" not in q["description"]  # one terminal: two batch-1024 runs share the GPU no better
+
+
+def test_i007_readout_names_the_queued_runs():
+    path = REPO / "analysis" / "i007_screen_readout.py"
+    spec = importlib.util.spec_from_file_location("i007_screen_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    assert list(mod.ARMS) == ["E042", "E043"] and (mod.CONTROL, mod.F3) == ("E042", "E043")
+    for (key, arm), name in zip(mod.ARMS.items(), I007_ORDER):
+        rec, exp, h = I007[name]
+        assert (arm.config, arm.record, arm.name, arm.hash, arm.drop) == (f"modern/{name}", rec, exp, h,
+                                                                           name == "i007_drop_val_twins.yaml")
+        assert key == rec[:4] and mod.RUN_IDS[key] == {s: _run_id(f"modern/{name}", s) for s in (1, 2, 3)}
+    assert mod.RECORDS["E044"] == "E044-i007-f2-select-each-ema-s-epoch-on-the-a"
+    assert (REPO / "memory" / "experiments" / f"{mod.RECORDS['E044']}.md").is_file()
+    q = load_yaml(REPO / mod.QUEUE)
+    queued = sorted(_run_id(e["config"].removeprefix("configs/"), e["seeds"][0]) for e in q["runs"])
+    assert queued == sorted(r for v in mod.RUN_IDS.values() for r in v.values())
+    assert mod.E035 == ("i006-control", config_hash(cfg("modern/i006_control.yaml")))
+    c = cfg("modern/i007_control.yaml")
+    assert mod.BN_REESTIMATE["rows"] == c["runtime"]["ema_bn_reestimate_rows"] == BN_ROWS
+    assert mod.EPOCHS == c["train"]["max_epochs"] and [ema_name(k) for k in c["train"]["ema_windows_epochs"]] == list(
+        mod.EMAS)

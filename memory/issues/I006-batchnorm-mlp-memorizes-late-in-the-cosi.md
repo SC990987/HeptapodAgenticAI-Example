@@ -3,22 +3,28 @@ type: issue
 id: I006-batchnorm-mlp-memorizes-late-in-the-cosi
 title: 'BatchNorm MLP memorizes late in the cosine anneal: its 1-epoch EMA peaks at
   0.37x the peak lr and loses 0.017 val AUC by epoch 120'
-status: investigating
+status: wontfix
 severity: medium
-phase: testing
+phase: done
 metric: auc_ema1_drop
 evidence: [E028-final-model-of-i003-i002-s-final-configu, E029-batchnorm-at-weight-decay-4e-2-instead-o,
   E022-final-model-of-i002-weight-decay-2e-2-at, E025-batchnorm-before-the-activation-against,
-  'script:analysis/i003_final_diagnosis.py']
+  'script:analysis/i003_final_diagnosis.py', 'script:analysis/i006_screen_readout.py',
+  'script:analysis/i006_screen_diagnosis.py']
 sources: ['arxiv:2506.02285', 'arxiv:2305.17212', 'arxiv:2102.03497', 'arxiv:1810.12281',
   'arxiv:2010.02916', 'arxiv:1906.03548']
 experiments: [E035-i006-screen-control-batchnorm-mlp-weight, E036-i006-screen-weight-decay-8e-2-on-all-six,
   E037-i006-screen-weight-decay-8e-2-on-the-hid, E038-i006-screen-weight-decay-8e-2-on-the-out,
-  E039-i006-screen-corrected-decay-adamc-on-the]
+  E039-i006-screen-corrected-decay-adamc-on-the, E028-final-model-of-i003-i002-s-final-configu]
 tags: [batchnorm, weight-decay, adamw, memorization, overfitting, lr-schedule]
 created: '2026-12-17'
-updated: '2026-12-17'
+updated: '2026-12-18'
 metric_mode: min
+reason: 'No fix passed its rule in the 40-epoch screen (E035-E039): every change of
+  the weight decay moved the onset of the memorization without raising the kept 1-epoch
+  EMA. Kept practice: E028''s rule 3 keeps the 1-epoch EMA at its best val AUC, before
+  the decline. Accepted costs: final weights 0.0177 below the kept EMA, about 40%
+  of the schedule after the EMA-1 peak, and a model selected by EMA readouts on validation.'
 ---
 
 ## Symptom
@@ -60,9 +66,9 @@ issue's reading is its value at the final evaluation, the EMA-1 peak minus the E
 0.01728 ± 0.00055, E029 0.00994 ± 0.00048, E022 0.00352 ± 0.00154 [1c]. A fix must not lower the kept EMA's val AUC
 (E028 0.89878 ± 0.00013; E029 0.89899 ± 0.00007): lowering the peak, or pushing it to the end of the schedule, shrinks
 the drop without curing anything (I002). Reported beside it: the live analogue (best live val AUC minus the final
-one; E028 0.01050, E022 0.00042) and the fixed-weight gap at the final weights. The training code does not log
-`auc_ema1_drop` yet; `labmind compare --also` would read it at the best live epoch, where it is near 0 (I004), so a
-readout script reads it from the last validation record.
+one; E028 0.01050, E022 0.00042) and the fixed-weight gap at the final weights. Since the screen's code (2026-12-17)
+training logs `auc_ema1_drop` at every validation evaluation; `labmind compare --also` reads it at the best live epoch,
+where it is near 0 (I004), so the readout scripts read it from the last validation record.
 
 ## Diagnosis
 Not a pipeline fault: the same data, splits and evaluation as E022; the CPU readouts reproduce every logged val AUC to
@@ -106,6 +112,62 @@ Seed ensembles (post hoc, validation only; E031 and its rigor review, 2026-12-17
 yet the mean scores of the five read 0.90007 and 0.90015, close to the 0.90116 of the five kept 1-epoch EMAs: averaging
 seeds removes nearly all of the late loss, so the memorization adds error specific to each seed rather than a shared
 bias. The screen's issue metric is read per seed and is unaffected.
+
+Screen of 2026-12-18 (E035-E039, queue q014: 40 epochs on the full data, seeds 1-3; registered readout
+`analysis/i006_screen_readout.py`; diagnosis `analysis/i006_screen_diagnosis.py`, sections in brackets; validation and
+500,000 training rows only; rigor review 2026-12-18: accept with caveats). No arm passes its rule. The control E035 is
+informative: `auc_ema1_drop` 0.00932 ± 0.00045 from EMA-1 peaks at epochs 26-27, 1.9 times the upper end of its
+predicted 0.002-0.005. E036 (8e-2 on all six) and E037 (8e-2 on the hidden five) cut the drop to 0.00184 ± 0.00003 and
+0.00177 ± 0.00014 (Welch p 0.001 and 0.0005) but lower the kept EMA-1 by 0.00119 and 0.00101, beyond one seed SD
+(refuted; the shortfall itself is not significant, Welch p 0.14 and 0.13, intervals including 0, every seed below
+every control seed; s' is each arm's own SD, enlarged by seed 1). E038 (8e-2 on the output matrix) shows no detectable
+change (drop +0.00012, kept EMA-1 +0.00002; refuted by the sign of the drop difference alone). E039 (AdamC on the
+hidden matrices) raises the drop to 0.01195 ± 0.00063 and lowers the kept EMA-1 by 0.00113 (p 0.006 and 0.0003;
+refuted on both clauses) [8a, 8b].
+
+What the screen shows. The hidden layers' decay moves the onset of the decline; none of the decay changes removed it
+or raised the kept EMA-1. E039 carries most of the evidence: it keeps the hidden norms flat (layer 3: 158.6 at epoch
+10, 162.5 at epoch 40), so their angle per update falls with the lr alone, and its EMA-1 peaks 4 epochs earlier (lr
+0.428 of the peak against 0.276) and declines more, the extra all in the live weights (0.00610 against 0.00316 from
+the EMA-1 peak epoch) [1c, 2d, 3a]. Decay 8e-2 on the hidden matrices holds their norms (layers 2-4) at 0.36-0.43 of
+the control's at epoch 10 and 0.23-0.27 at epoch 40 [8c], slows learning (live val AUC 0.8596 and 0.8577 against 0.8767 at epoch 10) and moves the EMA-1 peak 9 epochs later, to lr 0.038 of the peak with 0.34% of the schedule's lr integral left;
+their whole drop is the EMA-1's lead over the live weights lost as the lr reaches zero (1.46 and 1.63 times the drop;
+the live weights still gain after the EMA-1 peak), so the smaller drop is nearly automatic. It is consistent with a
+delay; a cure is neither shown nor excluded at 40 epochs (the fifteen drops lie on one rising curve of the lr integral
+left after the peak; the 8e-2 arms' running training BCE falls fastest in epochs 35-40, 0.0207 and 0.0205 per five
+epochs, as the control's in epochs 30-35, 0.0220; their live and EMA-5 peaks at epochs 38-40 are censored) [1b-1d,
+3g]. Their kept EMA-1 is lower because the average adds less at a late peak (kept EMA-1 minus best live +0.00211 and
++0.00204 against +0.00540, the best live weights 0.89338 and 0.89363 against 0.89128), and more of their units are
+switched off by a BatchNorm gain below 1e-3 (1,298-1,352 of 2,560 left on against 1,800-1,831) [2a, 5c]. The output
+reading's predictions failed (E038 unchanged; E037 equal to E036), so 8e-2 acts through the hidden layers; whether
+restraining the logit scale would help is untested, because layer 5's BatchNorm gains, which carry no decay, offset
+the output decay (mean |gain| 0.321 against 0.221 at epoch 40; logit SD 3.271 against 3.254; |w_out| 1.524 against
+2.236) [4c, 4d].
+
+Onset (post hoc). The step proxy lr sqrt(D) / |W| (layers 2-4) at the EMA-1 peak is 0.00652 for the control and
+0.00590 for E039, although E039's lr there is 1.55 times the control's (E038's 0.00649 agrees by construction); the
+8e-2 arms peak at 0.69-0.70 times it (0.55 times with the update RMS implied by their norms, 0.72-0.85 of the
+control's), so no single onset step is shown [3b, 3e]; one epoch of peak resolution moves the proxy by 8.5-10.1% near
+the EMA-1 peaks of the control, E038 and E039, which covers E039's 0.91 [8e]. A description that varies less: in all
+15 screen runs the EMA-1 peaks where the running training BCE reaches 0.399-0.408, within 0.0045 of the run's lowest
+EMA-1 val BCE (reached by the training BCE 0-2 epochs after the peak), although the lr there ranges from 0.03 to 0.44
+of its peak. At 120 epochs the band is 0.402-0.411 (E022, E028, E029) but the tie is looser: E028 and E029 peak 3-11
+epochs before their training BCE reaches their lowest EMA-1 val BCE, E022 1-7 epochs after [8d]. An observation, not a
+mechanism.
+
+Composition of the control's drop: 0.00316 is the live weights' decline from the EMA-1 peak epoch and 0.00616 the
+EMA-1's lead over the live weights at its peak (+0.00681; +0.00065 at epoch 40), which any peak before the end of the
+anneal loses, memorization or not. The fixed weights show the memorization: the val-train BCE gap grows from +0.0216
+at the kept EMA-1 (+0.0321 at the best live weights) to +0.0829 at the final weights, and two thirds of the val BCE
+rise of 0.02750 survives isotonic recalibration (ranking) [2d, 4a, 4c].
+
+Open after the screen: (1) whether any change that keeps the hidden angle large late in the schedule would prevent the
+memorization or only delay it (cause against timing in the strong sense); (2) whether stronger hidden decay delays or
+cures the decline at 120 epochs (E029, decay 4e-2, cut it from 0.01728 to 0.00994, but its EMA-1 peak also moved
+later: 2.7% of the lr integral left after it against E028's 10.7% [8d]); (3) whether the 8e-2 arms' kept-EMA shortfall comes from the 40-epoch fidelity;
+(4) what sets the onset (the training-BCE description above is post hoc). The rule's guard against a censored drop (a
+peak in the last two epochs) did not catch EMA-1 peaks with 0.34% of the lr integral left; a guard on the share of
+the lr integral left would have. No verdict changed.
 
 Relation to other issues. I002 (mitigated) is the same peak-then-memorize symptom in the unnormalized network; this
 issue is its interaction with I003's fix (BatchNorm), so it is recorded apart rather than reopening I002, whose
@@ -204,6 +266,31 @@ every Linear weight, for candidates 2, 3 and 5.
    `tab:constraining_smd`). Set aside.
 Screen (step 3): control, candidate 1, the two arms of candidate 2 and candidate 3, at 40 epochs with seeds 1-3,
 reading the epoch of the peak beside `auc_ema1_drop`.
+Tested on 2026-12-18 (Diagnosis, "Screen of 2026-12-18"; rigor review: accept with caveats): candidate 1 (E036)
+refuted by the kept-EMA clause; candidate 2 refuted in both arms (E037 by the kept-EMA clause, as E036; E038 by the
+drop clause, no detectable change, its output decay offset by layer 5's undecayed BatchNorm gains); candidate 3 (E039)
+refuted on both clauses, the onset earlier. Set aside on 2026-12-18: candidate 4, which was to follow only if the
+output arm helped and acts on the logit scale, which this AUC-based metric does not register; candidate 5, which was
+to follow only if candidate 3 helped. Candidates 6 and 7 stay set aside (6 is a cruder form of 3).
 
 ## Resolution
-Open (2026-12-17). Its study follows I003's step 6 and I005's study.
+Closed as wontfix on 2026-12-18, at step 4, after the screen (E035-E039) and its rigor review (accept with caveats).
+No fix passed its rule, and every decay change moved the onset of the decline without raising the kept EMA-1:
+stronger hidden decay delayed it at a kept-EMA cost that is not significant (E036, E037), output-matrix decay was
+offset by layer 5's BatchNorm gains (E038), and AdamC advanced it (E039). The remaining candidates were conditional on
+outcomes that did not occur or were set aside (Candidate fixes). Considered and not run: a second literature round,
+and a registered 120-epoch confirmation of decay 4e-2 on fresh seeds (about 6 h), whose peak in E029 also moved later.
+The working practice stays: E028's rule 3 keeps the 1-epoch EMA, read with re-estimated BatchNorm statistics (I005),
+at its best val AUC, which precedes the decline (val AUC 0.89878 ± 0.00013; registered test AUC 0.89905 ± 0.00016).
+E028 is linked here as the study's final model, unchanged. Costs accepted: the final weights end 0.0177 below the kept
+EMA (E028); about 40% of the 120-epoch schedule follows the EMA-1 peak (49 of 120 epochs after the mean peak at epoch
+71.0); the model depends on
+EMA readouts selected on validation. E031's five-seed ensemble, which removes nearly all of the late loss at epoch
+120, is a post hoc diagnostic at five times the training cost, not a mitigation. E029 (decay 4e-2, 120 epochs) is the
+one full-fidelity partial reduction without a kept-EMA cost, read post hoc: EMA-1 drop 0.00994 against 0.01728, kept
+EMA-1 +0.00020; it does not make the issue mitigated. The open questions are listed at the end of the Diagnosis.
+Reopen if a recipe must deploy its final weights without a checkpoint selected on validation, or to test a change that
+holds the hidden layers' step near its value at the onset under a rule that cannot read a truncated decline as a cure
+(for example: the average stays within a set margin of its best for a set number of further epochs, at a kept value
+no lower than the control's). Lesson `batchnorm-mlp-memorizes-late-decay-moves-the-onset-keep-the-ema`; report
+`reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`.

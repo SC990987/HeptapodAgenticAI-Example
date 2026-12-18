@@ -98,6 +98,10 @@ added to `benchmarks/`.
   Arms: decay on all BatchNorm gains and shifts at 2e-2; decay on gain_5 and shift_5 only. New key (illustrative):
   `optim.weight_decay_norm: {layers: all|last, value: 2.0e-2}`; code: a third parameter group in `make_optimizer`.
   Cost: none per step.
+- **I006 outcome (2026-12-18).** Set aside, not tested: it was to follow only if the output-matrix arm helped, and that
+  arm (E038) showed no detectable change; it acts on the logit scale, which I006's AUC-based metric does not register.
+  E038 did show that, without decay on gain_5, the gains take back the scale an output decay removes (mean |gain_5|
+  0.321 against 0.221 at epoch 40). I006 was closed as wontfix.
 
 ## Citation
 

@@ -1,0 +1,10 @@
+# E043 (I007 screen, queue q017), F3: the control (i007_control.yaml, E042) trained without the 23,276 training rows
+# that have a byte-identical validation row (higgs.twins), dropped before the data order, the steps per epoch and the
+# BatchNorm re-estimation rows are drawn. The readouts are read on the same validation rows as the control's: the twin
+# mask is defined against all 10M training rows, before the drop. A data key, so a new training hash. Nothing else
+# changed. A diagnostic arm, not a candidate for the final model: it changes the paper's training rows.
+extends: i007_control.yaml
+experiment:
+  name: i007-drop-val-twins
+data:
+  drop_val_twins: true

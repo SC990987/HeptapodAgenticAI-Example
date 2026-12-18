@@ -111,6 +111,11 @@ no optimizer), single curves) shows the same decline without any decay once the 
   decay (l.874). Prescribing the hidden norms (fixed, or following a chosen path) is therefore a legitimate way to set
   the effective-step schedule, as in cards arxiv:2102.03497 (weight rescaling) and arxiv:2305.17212 (rotational
   variants).
+- **I006 outcome (2026-12-18).** The output-layer arm ran as E038 (8e-2 on the output matrix, 2e-2 on the hidden ones,
+  40 epochs, seeds 1-3): no detectable change in `auc_ema1_drop` (+0.00012) or in the kept EMA-1 (+0.00002), in line
+  with the prior from this paper; layer 5's BatchNorm gains, which carry no decay, grew and offset it (logit standard
+  deviation 3.271 against 3.254). Technique note `stronger-weight-decay-on-the-output-matrix-of-a-batchnorm-mlp`
+  (no-effect). The norm-prescription idea was not tested; I006 was closed as wontfix.
 
 ## Citation
 

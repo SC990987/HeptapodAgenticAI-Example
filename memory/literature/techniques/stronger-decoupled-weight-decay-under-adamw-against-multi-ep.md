@@ -1,8 +1,8 @@
 ---
 type: technique
 id: stronger-decoupled-weight-decay-under-adamw-against-multi-ep
-title: Stronger decoupled weight decay under AdamW against multi-epoch overfitting
-  of an MLP
+title: 'Stronger decoupled weight decay under AdamW against multi-epoch overfitting
+  of an MLP: helps without normalization, mixed with BatchNorm'
 tags: [weight-decay, adamw, regularization, overfitting, tabular, mlp]
 sources: ['arxiv:2405.13698', 'arxiv:1711.05101', 'arxiv:2407.04491', 'arxiv:2509.14786',
   'arxiv:2106.11189', 'arxiv:2209.06053']
@@ -10,8 +10,10 @@ status: helps
 evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
   E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
   E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l,
-  E022-final-model-of-i002-weight-decay-2e-2-at]
-updated: '2026-12-15'
+  E022-final-model-of-i002-weight-decay-2e-2-at, E035-i006-screen-control-batchnorm-mlp-weight,
+  E036-i006-screen-weight-decay-8e-2-on-all-six, E037-i006-screen-weight-decay-8e-2-on-the-hid,
+  E028-final-model-of-i003-i002-s-final-configu, E029-batchnorm-at-weight-decay-4e-2-instead-o]
+updated: '2026-12-18'
 ---
 
 ## What it is
@@ -55,7 +57,8 @@ optimum was measured on networks with normalization layers.
   iterate noise shrank with the lr, which offset most of the decline the 1-epoch EMA showed (rigor review, 2026-12-15).
 
 ## Our results
-Setting of every result below: HIGGS, paper protocol (training rows [0, 10M), the 500k validation rows), a 5x512 SiLU
+### Without normalization (I002; the setting of the status)
+Setting of every result in this subsection: HIGGS, paper protocol (training rows [0, 10M), the 500k validation rows), a 5x512 SiLU
 MLP without normalization, AdamW lr 4e-3, batch 1024, cosine over 40 epochs; validation only. Screen evidence: 3 seeds
 per arm, 40 epochs, one control (E011: weight decay 1e-4; val BCE 0.46016 ± 0.00638, val AUC 0.87137 ± 0.00037). Effects
 are arm minus control on the same seed, mean ± SD of the 3 pairs [paired t 95% interval, df 2]; rules and values from
@@ -102,3 +105,22 @@ are arm minus control on the same seed, mean ± SD of the 3 pairs [paired t 95% 
 Status `helps` for this setting only. Against the literature: the best value lies at the upper end of the normalized
 rule of arxiv:1711.05101 and at a timescale near one epoch at the peak lr, the short end of the range of
 arxiv:2405.13698, on a network without the normalization layers that paper used.
+
+### With BatchNorm before each activation (I006; another setting, not counted in the status)
+Setting: as above but with BatchNorm before each SiLU (I003's configuration), so the decay on the five hidden matrices
+sets their norm and with it the angle each update turns, not the function (I006, Diagnosis); validation only.
+- 8e-2 against 2e-2 over 40 epochs (I006's screen, queue q014, seeds 1-3; E036 on all six matrices and E037 on the
+  hidden five, both against E035; `analysis/i006_screen_readout.py`, `analysis/i006_screen_diagnosis.py`): the
+  1-epoch EMA's late drop falls from 0.00932 ± 0.00045 to 0.00184 ± 0.00003 and 0.00177 ± 0.00014 (Welch p 0.001 and
+  0.0005) and its peak moves from epochs 26-27 to 35-36, but the kept 1-epoch EMA is 0.00119 and 0.00101 lower (Welch p
+  0.14 and 0.13, the 95% intervals include 0, every seed below every control seed), so both arms are refuted by their
+  rule. The best live weights are +0.00210 and +0.00235 (p 0.058 and 0.017) and the final weights +0.00628 and +0.00655
+  (p 0.003 and 0.0002). Learning is slower (live val AUC 0.8596 against 0.8767 at epoch 10), more units are switched off
+  by a BatchNorm gain below 1e-3 (1,298-1,352 of 2,560 left on at the kept EMA-1, against 1,800-1,831), and the smaller
+  drop is consistent with a delay of the decline; a cure is neither shown nor excluded at 40 epochs.
+- 4e-2 against 2e-2 over 120 epochs (E029 against E028, seeds 4-8, queue q013): the 1-epoch EMA's drop 0.00994 ±
+  0.00048 against 0.01728 ± 0.00055, its peak later (epoch 90.0 against 71.0 on average), the kept EMA-1 +0.00020 (95%
+  CI +0.00007 to +0.00034) and the final weights +0.00751. Its I006 reading is post hoc: the issue was opened from
+  these runs.
+With BatchNorm the result is mixed: stronger decay improves the final weights and shrinks the late decline by moving
+its onset later, and does not raise the kept 1-epoch EMA (I006, closed as wontfix on 2026-12-18).

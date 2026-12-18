@@ -155,6 +155,10 @@ loss 3.18±0.02, 3.21±0.01, 3.18±0.01. Appx. "Adam vs AdamW" (l.2253-2255): Re
   0.9}`. Cost: two scalars per row, one projection per step.
 - **Output layer:** scale-sensitive, with a radial gradient component acting as negative extra decay when the logit
   scale grows (l.951); it is the part of the network where decay still shrinks the function.
+- **I006 outcome (2026-12-18).** Not tested; I006 was closed as wontfix. The screen bears on (a) and (b): AdamC, which
+  like (a) makes the hidden angle anneal with the lr, brought the onset of the decline earlier (E039), and stronger
+  hidden decay, which enlarges the equilibrium angle as (b) would late in the schedule, moved it later at a kept-EMA
+  cost that was not significant (E036, E037).
 
 ## Citation
 

@@ -1,0 +1,33 @@
+# E034 (its screen, stage 2): a transformer over the six objects (model.kind objformer, higgs.objformer): eight tokens,
+# a class token read by a linear head, an event token for the seven high-level columns through their own linear layer,
+# the lepton (pT, eta, phi), the missing energy (magnitude, phi) and jets 1-4 (pT, eta, phi, b-tag) each through the
+# linear layer of its type (one for the four jets), each object token with a learned embedding of its slot; no pair
+# quantity, angle difference or mass is computed. Width 64, 4 pre-norm blocks (LayerNorm), 4 heads, feed-forward width
+# 4 x 64 with GELU, no dropout: 201,857 parameters, 1.61M multiply-adds per event (the 5x512 MLP: 1.06M). The rest is
+# E035's recipe (i006_control.yaml: AdamW, weight decay 2e-2 on the linear layers' weights, batch 1024, cosine over 40
+# epochs with one warm-up epoch to 1e-5, the 1- and 5-epoch weight EMAs read at every epoch and kept at their best val
+# AUC). Without BatchNorm the inherited runtime.ema_bn_reestimate_rows finds nothing to re-estimate: the EMAs are read
+# as they are (LayerNorm keeps no running statistics). The MLP keys inherited from base.yaml that this network has no
+# use for are null (higgs.objformer refuses them otherwise). optim.lr is a placeholder: E034's three-point check
+# (e034_lrcheck_*.yaml, queue q016) selects the rate for this screen and E041's before either runs, and higgs.train
+# refuses a null rate.
+extends: i006_control.yaml
+experiment:
+  name: e034-objformer
+model:
+  kind: objformer
+  width: 64
+  depth: 4
+  heads: 4
+  ffn_mult: 4          # feed-forward width 4 x 64
+  pair_bias: null      # E041: ParT's pair features as attention biases (e041_objformer_pairs.yaml)
+  activation: gelu     # of the feed-forward layers
+  norm: layer          # pre-norm LayerNorm blocks
+  dropout: 0.0
+  init: torch          # PyTorch's defaults; slot embeddings and class token N(0, 0.02)
+  widths: null         # MLP keys of base.yaml: not used by model.kind objformer
+  init_std: null
+  dropout_top: null
+  residual: null
+optim:
+  lr: null             # PLACEHOLDER: set to the rate E034's check selects (queue q016) before the screen

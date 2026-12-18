@@ -2,7 +2,7 @@
 type: experiment
 id: E032-distil-e028-s-five-seed-ensemble-into-on
 title: Distil E028's five-seed ensemble into one 5x512 network
-status: planned
+status: queued
 result: pending
 hypothesis: One 5x512 network trained with E028's recipe on the mean training-row
   probability of E028's five seeds as its target reaches a val AUC at ema1_best at
@@ -11,7 +11,7 @@ hypothesis: One 5x512 network trained with E028's recipe on the mean training-ro
 stage: screening
 baseline: E028-final-model-of-i003-i002-s-final-configu
 runs: []
-queue: null
+queue: queue/q015-e032-distill.yaml
 sources: ['arxiv:2006.14284', 'arxiv:2509.14786', E031-five-seed-validation-ensemble-of-e028-a,
   E028-final-model-of-i003-i002-s-final-configu]
 tags: [distillation, ensemble, transfer-hypothesis, research-2026-12-17]
@@ -49,6 +49,18 @@ their training rows than at epoch 120. Student: `configs/modern/i003_final.yaml`
 with binary cross-entropy against the teachers' mean probability instead of the 0/1 label (a new config key, off by
 default), 120 epochs, seeds 1-3 (E028 used 4-8). Cost: about 4.5 h of training (E028 took 5,358-7,125 s per seed,
 `summary.json`) plus the teacher pass. Code: about 50 lines with tests, by the ml-engineer.
+
+Implementation (2026-12-18, before any run; by the ml-engineer). `src/higgs/distill.py` and the config key
+`train.distill` (off by default; existing configs train bit-identically, checked on the CPU against the previous
+code), config `configs/modern/e032_distill.yaml` (hash 00eeef66c9, run ids e032-distill/00eeef66c9-s1 to -s3), tests
+`tests/test_distill.py`, queue `queue/q015-e032-distill.yaml` (about 4.6 h alone on the GPU). Seed 1 computes the
+targets when their file is missing (`data/processed/distill/e028_ema1_best_mean.npy`, with a manifest of the teachers'
+checkpoint hashes), under a lock; seeds 2 and 3 read it. The logged training loss is the cross-entropy against the
+targets, whose floor is their entropy (0.398 nats on the first 262,144 training rows), so it is not comparable with
+E028's. On those rows the teachers read 0.9092-0.9113 AUC against 0.8986-0.8989 on validation: the targets carry the
+teachers' fit to their own training rows (issue I006). Reported as well, outside the rule (added 2026-12-18, before
+any result, after issue I007 was opened): the val AUC on the 477,163 validation rows without a byte-identical training
+row (`auc_nodup`), beside the val AUC on all rows, for the students and for E028's members.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

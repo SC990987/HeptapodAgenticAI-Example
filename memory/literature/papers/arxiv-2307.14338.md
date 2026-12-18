@@ -50,6 +50,13 @@ small and the cost high.
   (from 18h9min to 3h15min) while maintaining competitive RMSE." (l.1088)
 - Scaling limit: "the retrieval module $R$ still causes overhead compared to purely parametric models, so
   \model\ may not scale to truly large datasets as-is." (Sec. "Limitations & Practical considerations", l.1558)
+- Retrieval exposes near-copies across a split (added 2026-12-18 for I007; appendix, attention analysis, Facebook
+  comments volume, l.1278-1284): "This is how we discovered that the dataset split that we inherited from
+  \citet{gorishniy2022embeddings} contained a ``leak'': roughly speaking, for many objects, it was possible to find
+  their almost exact copies in the training set, and the task was dramatically simpler with this kind of hint. In
+  practice, it was dramatically simpler for the \model, but not for other models." The trained model put "approximately
+  35\%" of its attention mass on the leaked almost-copies. *Shown* (attention statistics); the dataset appears only in this
+  appendix ("this is the first time when we mention this dataset", l.1279).
 
 ## Methods and algorithms
 

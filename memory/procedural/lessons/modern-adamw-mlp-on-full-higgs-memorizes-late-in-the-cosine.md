@@ -16,7 +16,7 @@ evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E014-weight-decay-2e-2
   'script:analysis/i003_screen_diagnosis.py']
 sources: ['arxiv:1711.05101', 'arxiv:2405.13698', 'arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 ## Lesson
@@ -93,7 +93,10 @@ EMA, still 2-4 times the DN's.
   scale-invariant, the decay sets their norm instead of shrinking the function, and their angular step anneals more
   slowly than the learning rate; the output scale grows 2.2 times. The kept EMA avoids the decline (val AUC 0.89878).
   The weight-decay mitigation of this lesson does not carry over to BatchNorm networks; followed as issue
-  I006-batchnorm-mlp-memorizes-late-in-the-cosi.
+  I006-batchnorm-mlp-memorizes-late-in-the-cosi. I006's screen (2026-12-18, 40 epochs, seeds 1-3) found no decay
+  setting that removes it: 8e-2 on the hidden matrices moved the onset later at a kept-EMA cost, 8e-2 on the output
+  matrix had no detectable effect, and AdamC brought the onset earlier; I006 was closed as wontfix (lesson
+  batchnorm-mlp-memorizes-late-decay-moves-the-onset-keep-the-ema).
 
 ## How to apply
 - Configuration: `configs/modern/i002_final.yaml` (it extends `configs/modern/i002_wd2e-2_120ep.yaml`):

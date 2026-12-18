@@ -2,7 +2,7 @@
 type: experiment
 id: E034-transformer-over-the-six-objects-with-th
 title: Transformer over the six objects with the high-level features as an event token
-status: planned
+status: queued
 result: pending
 hypothesis: A transformer over six object tokens (lepton, missing energy, four jet
   slots, each with its own slot embedding), an event token for the seven high-level
@@ -10,9 +10,9 @@ hypothesis: A transformer over six object tokens (lepton, missing energy, four j
   40 epochs at least 0.0005 above the 5x512 MLP trained the same way; predicted 0
   to +0.0010, since its published gains were over weaker MLPs on 48k-475k events
 stage: screening
-baseline: E028-final-model-of-i003-i002-s-final-configu
+baseline: E035-i006-screen-control-batchnorm-mlp-weight
 runs: []
-queue: null
+queue: queue/q016-tabm-objformer-check.yaml
 sources: ['arxiv:2607.18022', 'arxiv:2211.05143', 'arxiv:2202.03772', 'arxiv:2309.01886',
   'arxiv:2212.10659', E031-five-seed-validation-ensemble-of-e028-a]
 tags: [architecture, object-model, transformer, transfer-hypothesis, research-2026-12-17]
@@ -51,12 +51,44 @@ I006's screen when the two run together); peak val AUC of the 1-epoch EMA.
 
 ## Setup
 Plan: width 64, 4 blocks, 4 heads, about 1.5 times the MLP's 1.06M multiply-adds per event. Overhead on small tensors
-can make wall time worse on MPS, so a smoke test times it first, and the screen runs only if a 40-epoch seed takes under
-3 h. Inputs: lepton (pT, eta, phi), missing energy (magnitude, phi) and four jets (pT, eta, phi, b-tag), each through a
-linear layer for its type, plus a learned embedding per slot; the seven high-level features through their own linear
-layer as the event token; a class token read by a linear head. No pair quantity, angle difference or mass is computed.
-A three-point learning-rate check (1e-3, 2e-3, 4e-3) on seed 1 over 10 epochs comes before the three seeds. About 250
-lines with tests, by the ml-engineer.
+can make wall time worse on MPS, so a smoke test times it first, and the screen runs only if a 40-epoch seed takes
+under 3 h. Inputs: lepton (pT, eta, phi), missing energy (magnitude, phi) and four jets (pT, eta, phi, b-tag), each
+through a linear layer for its type, plus a learned embedding per slot; the seven high-level features through their
+own linear layer as the event token; a class token read by a linear head. No pair quantity, angle difference or mass
+is computed. A three-point learning-rate check (1e-3, 2e-3, 4e-3) on seed 1 over 10 epochs comes before the three
+seeds. Fixed on 2026-12-18, before any code: each check run has its cosine fitted to its 10 epochs (one warm-up epoch)
+and is read at its kept 1-epoch EMA; the highest val AUC selects the learning rate for the screens of E034 and E041
+(E041 uses the same rate), a difference below 0.0003 going to the lower rate; the screens run only if the check's time
+per epoch puts a 40-epoch seed under 3 h. About 250 lines with tests, by the ml-engineer.
+
+Reported as well, outside the rule (added 2026-12-18, before any result, after issue I007 was opened): the val AUC on
+the 477,163 validation rows without a byte-identical training row (`auc_nodup`), beside the val AUC on all rows, for
+this model and for E035.
+
+Implementation (2026-12-18, by the ml-engineer, before any run). `model.kind: objformer` (`src/higgs/objformer.py`);
+with no kind the MLP builds exactly as before, with the same random draws (`tests/test_model_kinds.py`). Tokens in
+order: class, event (the seven high-level columns through one linear layer), lepton, missing energy, jets 1-4 (the
+four jets through one shared linear layer), the six objects each with a learned slot embedding; slot embeddings and
+class token drawn from a truncated normal with SD 0.02. Four pre-norm blocks (ParT's arrangement), width 64, 4 heads,
+GELU feed-forward of width 4 x 64, no dropout, a final LayerNorm on the class token and a linear head; attention is
+written out rather than fused, so that E041's learned bias and its gradient behave alike on every backend; 201,857
+parameters. Weight decay 2e-2 on every linear weight, embeddings and head included. Without BatchNorm the EMAs are
+read as they are (the log says 'nothing to re-estimate'). Configs: `configs/modern/e034_objformer.yaml` with
+`optim.lr: null`, which higgs.train refuses until the check's rate is written in, and the three checks
+`configs/modern/e034_lrcheck_1e-3.yaml`, `_2e-3.yaml`, `_4e-3.yaml` (10 epochs, `min_epochs` 10, the cosine fitted to
+them with one warm-up epoch to 1e-5); run ids e034-lrcheck-1e-3/2c65c63894-s1, e034-lrcheck-2e-3/8e71e8f048-s1 and
+e034-lrcheck-4e-3/1190a6fccd-s1, queue q016 after E040's seed 1. CPU step benchmark (a rough guide; batch 1024,
+forward, backward and AdamW, three threads): 107.5 ms against the MLP's 13.0 ms, most of it attention over 8-token
+sequences; the checks' first epoch gives the MPS time per epoch that the 3 h condition reads (under 270 s per epoch).
+Tests: `tests/test_objformer.py` (16) and the MPS check `tests/test_models_mps.py`, which runs before q016. The
+baseline field is E035, the control the rule names (the control arm of I006's screen, q014).
+
+Amendment (2026-12-18, before any run): E041's unit correction in `higgs.objformer` (E041 Setup) changed only the pair
+features, which E034 does not build (`model.pair_bias: null`). E034's network is bit-identical under the former and
+the corrected module, on the CPU at one and three threads: its initial weights, its weights after five AdamW steps and
+its logits (a direct comparison with the module saved before the change). `tests/test_objformer.py`, now 18 tests,
+pins its parameters and logits to digests recorded before the change. The hypothesis, the setup and the decision rule
+are unchanged.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

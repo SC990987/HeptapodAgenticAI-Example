@@ -89,18 +89,23 @@ embeddings, ensembling, dense connections.
 ## Published results
 
 - tab:data_symmetry (l.567-582), six repeats, mean +- uncertainty: Fixing MMVA 3.90 +- 0.04, MVAC 3.83 +- 0.05,
-  MAPA 3.76 +- 0.01; Augmentation MMVA 3.96 +- 0.04, MVAC 3.89 +- 0.05, MAPA 3.79 +- 0.01; augmentation training time
-  x1.11 +- 0.05 and inference time x13 +- 5 relative to fixing.
+  MAPA 3.76 +- 0.01; Augmentation MMVA 3.96 +- 0.04, MVAC 3.89 +- 0.05, MAPA 3.79 +- 0.01; augmentation's fractional
+  time increase over fixing (the column 'Fractional time-increase', ratio minus one: Sec. Solution timing, l.899)
+  1.11 +- 0.05 in training and 13 +- 5 in inference, about 2.1 and 14 times as long (corrected 2026-12-18; this card
+  first read them as ratios).
 - tab:add_test (l.985-995), mean improvement in private AMS over the baseline ReLU model, each method added alone:
   augmentation 7.98 +- 0.05%; ensembling 7.58 +- 0.05%; 1cycle 4.00 +- 0.03%; Swish 2.22 +- 0.03%; embedding
   1.63 +- 0.03%; dense connections 1.25 +- 0.03%.
 
-Not comparable with 0.893: different dataset (ATLAS HiggsML, H -> tau tau), 200K training events, AMS metric.
+Not comparable with 0.893: different dataset (ATLAS HiggsML, H -> tau tau), 180K training events per
+network, AMS metric.
 No benchmarks file written.
 
 ## Ambiguities and reproduction notes
 
-1. The augmentation gain is measured on 200K training events (80% of 250K). Augmentation acts partly as extra data;
+1. The augmentation gain is measured on networks fit to 180K events each: nine of the ten folds of the 200K-event
+   training split (80% of 250K; Sec. Data and processing, l.264, and Sec. Baseline model, paragraph Single model,
+   l.455; corrected 2026-12-18 from 200K). Augmentation acts partly as extra data;
    at 10M training rows its value should be smaller, unless the network still has to learn the invariance from data.
 2. The study augments Cartesian momenta. On UCI HIGGS the 28 features are (pT, eta, phi) per object plus missing
    energy, b-tags and seven reconstructed masses. The same group acts on them: a common phi rotation shifts every
@@ -117,12 +122,12 @@ No benchmarks file written.
 
 - **Train-time symmetry augmentation on UCI HIGGS** (random common phi rotation, random phi sign flip, random eta
   sign flip, applied per row per epoch; 28 features kept): expected gain uncertain at 10M rows; the only measured
-  effect is +7.98% AMS at 200K events (tab:add_test). Cost: negligible per-step compute (column arithmetic on the
+  effect is +7.98% AMS with 180K training events per network (tab:add_test). Cost: negligible per-step compute (column arithmetic on the
   batch), a few lines in the data loader. Transfer risk: moderate to high (scale, different channel and metric).
 - **Inference-time averaging over the 8-element group** (phi, phi + pi) x (y flip) x (z flip), or more phi angles:
   costs 8 forward passes at evaluation only. Works with any trained model, including the existing E003 checkpoints,
   so it is the cheapest first test (validation only).
-- **Data fixing** (rotate so the lepton phi = 0 and eta >= 0) is the alternative that removes the symmetry instead of
+- **Data fixing** (rotate and reflect so the lepton has phi = 0 and eta >= 0, then reflect so the tau has positive phi) is the alternative that removes the symmetry instead of
   teaching it; it slightly trails augmentation here (MAPA 3.76 vs 3.79) and changes the input definition, so it is
   closer to feature engineering.
 - **I002: train-time symmetry copies as a fix for memorization (2026-12-14).** The first idea above, read as an I002
@@ -131,8 +136,8 @@ No benchmarks file written.
   card arxiv:1907.10905 (Theorem `thm:rademacher_bound_under_exact_inv`). Limits: only 11 of the 28 columns move (6
   azimuthal angles, 5 pseudorapidities by sign); pT, b-tags, missing-energy magnitude and the 7 masses are invariant,
   so memorization through those columns remains (card arxiv:1907.10905, Ambiguities 2). Evidence is +7.98 +- 0.05%
-  private AMS (tab:add_test) from 250,000 challenge training events split 80:20 into training and validation (about
-  200K training rows; l.256, l.262), not AUC and not 10M rows. Order: the invariance check on existing
+  private AMS (tab:add_test) from 250,000 challenge training events split 80:20 into training and validation, each
+  network fit on nine of the ten training folds (180K rows; l.256, l.262, l.264, l.455), not AUC and not 10M rows. Order: the invariance check on existing
   checkpoints first (agenda 2b, minutes), then one augmentation arm on the 5x512 lr-4e-3 recipe (about 30 lines of
   data-path code, 0.3 h per seed). Test-time averaging over the 8 copies is a separate, post-hoc readout and does not
   count as an I002 fix on its own.

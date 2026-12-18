@@ -11,6 +11,21 @@ is five hidden layers, 370,201 parameters. The shallow "NN" is one hidden layer 
 ``init: paper`` draws weights from N(0, std) with std 0.1 for the first layer, 0.05
 for the other hidden layers and 0.001 for the output layer, and zero biases (paper
 Methods; ``istdev`` in the released pylearn2 script).
+
+``model.kind`` (absent or null: ``mlp``, the network of every config before E034 and E040, built
+exactly as before) selects the network that :func:`build_model` returns:
+
+* ``mlp``: :class:`MLP` (this module).
+* ``tabm``: k MLPs sharing their weight matrices, with per-member adapters, BatchNorm statistics and
+  output layers (E040; ``higgs.tabm``); ``model.k`` members.
+* ``objformer``: a transformer over the six objects, the high-level features as an event token and a
+  class token (E034; ``higgs.objformer``), with ParT's pair features as attention biases if
+  ``model.pair_bias`` is set (E041).
+
+Every network maps a batch of rows to one logit per row (its prediction; for TabM the logit of the
+members' mean probability) and lists in ``weight_matrices()`` the parameters that take weight decay.
+A key that belongs to another kind (``k``, ``width``, ``depth``, ``heads``, ``ffn_mult``,
+``pair_bias``) must be absent or null, so that no config carries a key its network ignores.
 """
 
 from __future__ import annotations
@@ -95,7 +110,34 @@ def init_weights(model: MLP, cfg_model: dict[str, Any]) -> None:
         nn.init.zeros_(lin.bias)
 
 
-def build_model(n_in: int, cfg_model: dict[str, Any]) -> MLP:
+MODEL_KINDS = ("mlp", "tabm", "objformer")
+KIND_KEYS = {"mlp": (), "tabm": ("k",), "objformer": ("width", "depth", "heads", "ffn_mult", "pair_bias")}
+
+
+def model_kind(cfg_model: dict[str, Any]) -> str:
+    """``model.kind`` (absent or null: ``mlp``), checked: one of :data:`MODEL_KINDS`, and every key of another kind
+    (:data:`KIND_KEYS`) absent or null."""
+    kind = cfg_model.get("kind")
+    kind = "mlp" if kind is None else kind
+    if kind not in MODEL_KINDS:
+        raise ValueError(f"model.kind must be one of {MODEL_KINDS} (absent: mlp), not {kind!r}")
+    foreign = [f"model.{key}" for other, keys in KIND_KEYS.items() if other != kind for key in keys
+               if cfg_model.get(key) is not None]
+    if foreign:
+        raise ValueError(f"{', '.join(foreign)}: not a key of model.kind {kind} (set it null or remove it)")
+    return kind
+
+
+def build_model(n_in: int, cfg_model: dict[str, Any]) -> torch.nn.Module:
+    kind = model_kind(cfg_model)
+    if kind == "tabm":
+        from higgs.tabm import build_tabm
+
+        return build_tabm(n_in, cfg_model)
+    if kind == "objformer":
+        from higgs.objformer import build_objformer
+
+        return build_objformer(n_in, cfg_model)
     model = MLP(n_in, list(cfg_model["widths"]), activation=cfg_model.get("activation", "tanh"),
                 norm=cfg_model.get("norm", "none"), dropout=float(cfg_model.get("dropout", 0.0)),
                 dropout_top=float(cfg_model.get("dropout_top", 0.0)),

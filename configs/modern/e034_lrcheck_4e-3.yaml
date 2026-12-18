@@ -1,0 +1,14 @@
+# E034's learning-rate check (queue q016, stage 1; E034, Setup): the object transformer of e034_objformer.yaml at lr
+# 4e-3, seed 1, 10 epochs, its cosine fitted to the 10 epochs (the schedule spans train.max_epochs; one warm-up epoch to
+# lr, then down to 1e-5 at the last step), read at its kept 1-epoch EMA (summary.json ema.best.ema1). The highest of the
+# three checks' kept EMA-1 val AUCs (1e-3, 2e-3, 4e-3) selects the rate of E034's and E041's screens, a difference below
+# 0.0003 going to the lower rate; the screens run only if the checks' time per epoch puts a 40-epoch seed under 3 h.
+extends: e034_objformer.yaml
+experiment:
+  name: e034-lrcheck-4e-3
+optim:
+  lr: 4.0e-3
+train:
+  max_epochs: 10
+  early_stopping:
+    min_epochs: 10

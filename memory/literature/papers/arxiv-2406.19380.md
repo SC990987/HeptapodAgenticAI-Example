@@ -46,6 +46,15 @@ evidence at the 10⁵-10⁶ scale under temporal shift, not at 10M i.i.d. rows l
 - Split type changes rankings: "One notable example is XGBoost decreasing its performance margin to MLPs when
   evaluated on temporally shifted test sets" (Sec. "Influence of data validation splits", l.2201; results only
   in Fig. `fig:id-vs-ood`).
+- Leakage in tabular benchmarks, including duplicates (added 2026-12-18 for I007; Sec. "Data Leakage, Synthetic and
+  Non-Tabular Datasets", l.339): "a considerable number of tabular datasets have some form of data leakage (11 out of
+  100). Leakage stems from data preparation errors, near-duplicate instances or inappropriate data splits used for
+  testing." For compas (appendix, l.3404-3408): "Seemingly there are a lot of duplicates in the data, which leads to
+  leakage when the random split is applied. Retrieval methods such as TabR achieve large performance gains." *Audit*;
+  how the duplicates were found is not described.
+- HIGGS in the audit (added 2026-12-18; appendix, l.3059-3065): the OpenML Higgs entry (940,160 samples, 24 features,
+  year 2014) carries only the tag "Tabular", with the comment "Physics simulation data."; it is not among the eleven
+  datasets listed with leaks (l.339). The audit does not say whether duplicates were checked for this dataset.
 
 ## Methods and algorithms
 

@@ -116,6 +116,8 @@ project's task; nothing added to `benchmarks/`.
   from a fixed epoch before the EMA-1 peak; with no decay the hidden norms stop shrinking and the angular step anneals
   like the lr. Unlike CIFAR-10, HIGGS has label noise, so the arm must be judged by `auc_ema1_drop` and the kept EMA's
   val AUC together (Ambiguities 3).
+- **I006 outcome (2026-12-18).** Decay off for the last phase was not tested: it is a cruder form of AdamC, which brought
+  the onset earlier in E039. I006 was closed as wontfix.
 
 ## Citation
 

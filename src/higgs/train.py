@@ -68,6 +68,53 @@ Optional, all off by default:
   optim.lr`` (AdamC, arxiv:2506.02285); the output group's stays constant. Train and val records then
   carry ``weight_decay_hidden``, the value that goes with their ``lr``. These keys enter the run id;
   SGD refuses them. The groups are recorded in a ``weight_decay_groups`` event.
+* ``train.distill: {teachers, checkpoint, targets}`` (E032; ``higgs.distill``): the training loss fits
+  each training row's mean probability under the teacher runs' checkpoints instead of its 0/1 label,
+  gathered with the same row indices as the features; validation and test metrics, early stopping and
+  selection keep the labels, and the logged training ``loss`` is the loss against the targets. The
+  targets are computed once, by the first run that finds their file missing (under a file lock, on the
+  training rows only, drawing no random numbers), and every run checks them against its config, the
+  teachers' checkpoints and the data before training (``distill_targets`` event, ``summary.json``
+  ``distill``); their sha256 is in ``last.pt``, so a resume with other targets is refused. The keys
+  enter the run id; ``train.init_from`` is refused with them.
+* ``model.kind: tabm`` (E040; ``higgs.tabm``): k members sharing the weight matrices. The training
+  loss is the mean of the members' binary cross-entropies (:func:`batch_loss`); every evaluation reads
+  the network's prediction, the logit of the members' mean probability, so validation, the EMA
+  readouts, the BatchNorm re-estimation (BatchNorm over the members' channels) and the saved scores are
+  those of the ensemble. ``summary.json`` ``tabm``: each member's own val AUC and the spread of their
+  logits at the kept EMAs (``runtime.ema_keep_best``) and at the selected weights.
+* ``model.kind: objformer`` (E034, E041; ``higgs.objformer``): a transformer over the six objects. No
+  BatchNorm, so ``runtime.ema_bn_reestimate_rows`` finds nothing to re-estimate and the EMAs are read
+  as they are.
+  With either kind, ``runtime.diagnostics`` and the I006 decay keys (``optim.weight_decay_hidden``,
+  ``_output``, ``_schedule``), which name the MLP's layers, are refused before the run directory is
+  opened; so is a config whose ``optim.lr`` is null (a placeholder, as E041's until E034's check).
+* ``runtime.twin_readouts: true`` (I007; a runtime key, so the run id does not change; ``higgs.twins``): the
+  validation rows without a byte-identical training row (the twin index of the protocol's training rows, before
+  ``data.drop_val_twins``) and two fixed halves of the validation rows (A and B, stratified by label and twin
+  status), read at every validation evaluation from the scores the evaluation already has (labmind's AUC on the
+  CPU; no forward pass). Every val record (``run.log_eval``) gets, for the live weights, ``auc_nodup`` (I007's
+  issue metric), ``auc_half_a``, ``auc_half_b``, ``auc_nodup_half_a`` and ``auc_nodup_half_b``, and for every EMA
+  readout the same five with ``auc_<ema>`` in place of ``auc`` (``auc_ema1_nodup``, ``auc_ema1_half_a``, ...,
+  ``auc_ema1_nodup_half_b``). A ``twin_index`` event at the start of every session records the index's counts,
+  rows, key and the halves' seed (``summary.json`` ``twins``); ``eval/val.json`` and ``eval/val@ema<k>.json`` get
+  ``auc_nodup`` and ``n_nodup``, ``val.json`` also ``auc_<ema>_nodup``; with ``runtime.ema_keep_best`` each kept
+  EMA's entry (``ema.best.ema<k>``, ``ema<k>_best.pt``) carries its ``auc_nodup``. Contiguous protocols only
+  (paper, ranges). Training is unchanged: the readouts draw no random numbers and read only the scores.
+* ``runtime.ema_keep_best_nodup: true`` (I007, F2; needs ``train.ema_windows_epochs`` and
+  ``runtime.twin_readouts``; a runtime key): as ``runtime.ema_keep_best``, by ``auc_<ema>_nodup`` instead of the AUC
+  on all rows: whenever an EMA's readout strictly beats its best ``auc_<ema>_nodup`` so far in this run, its
+  weights go to ``checkpoints/ema<k>_best_nodup.pt`` (with the epoch, ``val_auc_nodup``, ``val_auc``, ``val_loss``);
+  the bests are in ``last.pt`` and in ``summary.json`` (``ema.best_nodup.ema<k>``: epoch, auc_nodup, auc, loss);
+  ``python -m higgs.evaluate --checkpoint ema<k>_best_nodup`` evaluates the weights. A resume that changes this switch
+  or ``runtime.twin_readouts`` after the run's first evaluation is refused, and so is one whose twin index changed.
+* ``data.drop_val_twins: true`` (I007, F3; a data key, so a new run id; absent is off and any other value is refused,
+  so that every config without it keeps its run id): the training rows that have a byte-identical validation row
+  (``higgs.twins``; 23,276 of the paper protocol's 10M) are dropped from the training rows before anything else
+  uses them (the data order, the steps per epoch, the BatchNorm re-estimation rows of
+  ``runtime.ema_bn_reestimate_rows``, which are drawn from the kept rows). A ``drop_val_twins`` event records the
+  count, and ``summary.json`` ``drop_val_twins`` too. Refused with ``train.distill``, whose targets are row for row
+  with all training rows.
 
 Always on, reading only the val AUC: I003's issue metric in every val record after the first
 (``auc_fall``, and its running maximum ``auc_fall_max`` with ``auc_fall_max_epoch``), and
@@ -103,13 +150,14 @@ from labmind.tracking.run import run_location
 from labmind.tracking.runs import load_run
 from labmind.util import read_json, utcnow_iso, write_json
 
-from higgs import continuation, stopping
+from higgs import continuation, distill, stopping, twins
 from higgs.augment import build_augmenter
 from higgs.data import feature_columns, load_split
 from higgs.diagnostics import (StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update, ema_drop_new,
                                ema_drop_state, ema_drop_summary, ema_drop_update, weight_norms)
 from higgs.ema import BatchNormStats, WeightEMA, batchnorm_layers
-from higgs.model import build_model, count_params
+from higgs.model import MLP, build_model, count_params, model_kind
+from higgs.tabm import TabM, member_report
 from higgs.schedules import lr_at, momentum_at
 
 EXIT_OK, EXIT_FAILED, EXIT_DIVERGED, EXIT_INTERRUPTED = 0, 1, 2, 3
@@ -228,6 +276,9 @@ def make_optimizer(model, cfg_optim: dict[str, Any]) -> tuple[torch.optim.Optimi
     lr = float(cfg_optim["lr"])
     l2 = float(cfg_optim.get("l2_coeff", 0.0))
     split = weight_decay_split(cfg_optim)  # None unless the I006 keys are set; refuses them for SGD
+    if split is not None and not isinstance(model, MLP):
+        raise ValueError("optim.weight_decay_hidden, _output and _schedule (I006) name the MLP's layers: model.kind "
+                         "mlp only")
     if name == "sgd":
         groups = [{"params": decay, "weight_decay": 2.0 * l2}, {"params": other, "weight_decay": 0.0}]
         opt = torch.optim.SGD(groups, lr=lr, momentum=float(cfg_optim.get("momentum", 0.0)),
@@ -258,6 +309,16 @@ def decay_group(opt: torch.optim.Optimizer, name: str) -> dict[str, Any]:
 
 def l2_penalty(model) -> torch.Tensor:
     return sum((w * w).sum() for w in model.weight_matrices())
+
+
+def batch_loss(model, xb: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    """The training loss of one batch: the mean binary cross-entropy of the model's logits against ``target``; for
+    TabM (``higgs.tabm``) the mean over the k members of each member's mean binary cross-entropy, "the mean of the k
+    individual losses" (arxiv:2410.24210, l.598), every member seeing the whole batch."""
+    if isinstance(model, TabM):
+        z = model.member_logits(xb)  # (batch, k)
+        return torch.nn.functional.binary_cross_entropy_with_logits(z, target.unsqueeze(1).expand_as(z))
+    return torch.nn.functional.binary_cross_entropy_with_logits(model(xb), target)
 
 
 @torch.no_grad()
@@ -361,11 +422,13 @@ def ema_payload(ema: WeightEMA, ema_model, i: int, epoch: int, bn: BatchNormStat
 
 def keep_ema_bests(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[float, np.ndarray, float]],
                    bests: dict[str, dict[str, Any]], epoch: int, ckpt: CheckpointManager,
-                   bn: BatchNormStats | None = None) -> list[str]:
+                   bn: BatchNormStats | None = None, *, nodup: dict[str, float] | None = None) -> list[str]:
     """``runtime.ema_keep_best``: save every EMA whose val AUC in ``evaluated`` (a readout, :func:`evaluate_emas`)
     is finite and strictly higher than its own best so far (ties keep the earlier epoch) to
     ``checkpoints/<name>_best.pt``, and record ``{"epoch", "auc", "loss"}`` in ``bests``. Returns the names that
-    improved. With ``bn`` the checkpoint holds the BatchNorm statistics the readout used."""
+    improved. With ``bn`` the checkpoint holds the BatchNorm statistics the readout used. With ``nodup`` (each EMA's
+    ``auc_<ema>_nodup`` of the same readout, ``runtime.twin_readouts``) the record also holds ``auc_nodup`` and the
+    checkpoint ``val_auc_nodup``; the choice is by the AUC on all rows either way."""
     improved = []
     for i, name in enumerate(ema.names):
         loss, _, auc = evaluated[name]
@@ -373,10 +436,61 @@ def keep_ema_bests(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[
         if not math.isfinite(auc) or (prev is not None and not auc > prev["auc"]):
             continue
         load_ema(ema, ema_model, model, i, bn)
-        ckpt.save(ema_payload(ema, ema_model, i, epoch, bn, val_auc=auc, val_loss=loss), name=f"{name}_best")
+        extra = {} if nodup is None else {"val_auc_nodup": nodup[name]}
+        ckpt.save(ema_payload(ema, ema_model, i, epoch, bn, val_auc=auc, val_loss=loss, **extra), name=f"{name}_best")
         bests[name] = {"epoch": epoch, "auc": auc, "loss": loss}
+        if nodup is not None:
+            bests[name]["auc_nodup"] = nodup[name]
         improved.append(name)
     return improved
+
+
+def keep_ema_bests_nodup(ema: WeightEMA, ema_model, model, evaluated: dict[str, tuple[float, np.ndarray, float]],
+                         nodup: dict[str, float], bests: dict[str, dict[str, Any]], epoch: int,
+                         ckpt: CheckpointManager, bn: BatchNormStats | None = None) -> list[str]:
+    """``runtime.ema_keep_best_nodup`` (I007, F2): as :func:`keep_ema_bests`, by each EMA's ``auc_<ema>_nodup`` of
+    the readout (``nodup``) instead of its AUC on all rows: a finite value strictly higher than its own best so far
+    (ties keep the earlier epoch) saves the EMA to ``checkpoints/<name>_best_nodup.pt`` and records ``{"epoch",
+    "auc_nodup", "auc", "loss"}`` in ``bests``. Returns the names that improved."""
+    improved = []
+    for i, name in enumerate(ema.names):
+        loss, _, auc = evaluated[name]
+        value = nodup[name]
+        prev = bests.get(name)
+        if not math.isfinite(value) or (prev is not None and not value > prev["auc_nodup"]):
+            continue
+        load_ema(ema, ema_model, model, i, bn)
+        ckpt.save(ema_payload(ema, ema_model, i, epoch, bn, val_auc=auc, val_loss=loss, val_auc_nodup=value),
+                  name=f"{name}_best_nodup")
+        bests[name] = {"epoch": epoch, "auc_nodup": value, "auc": auc, "loss": loss}
+        improved.append(name)
+    return improved
+
+
+def twin_settings(cfg: dict) -> dict[str, bool]:
+    """I007's keys, checked: ``runtime.twin_readouts`` and ``runtime.ema_keep_best_nodup`` (absent or null: off;
+    otherwise true or false), ``data.drop_val_twins`` (:func:`higgs.twins.drop_setting`). Contiguous protocols only;
+    the drop is refused with ``train.distill``. Reads the config only (main calls it before opening a run)."""
+    rt, tr, data = cfg.get("runtime") or {}, cfg.get("train") or {}, cfg.get("data") or {}
+    out = {}
+    for key in ("twin_readouts", "ema_keep_best_nodup"):
+        value = rt.get(key)
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(f"runtime.{key} must be true or false, not {value!r}")
+        out[key] = bool(value)
+    if out["ema_keep_best_nodup"]:
+        if not tr.get("ema_windows_epochs"):
+            raise ValueError("runtime.ema_keep_best_nodup needs train.ema_windows_epochs")
+        if not out["twin_readouts"]:
+            raise ValueError("runtime.ema_keep_best_nodup needs runtime.twin_readouts: true (it keeps each EMA at its "
+                             "best auc_<ema>_nodup readout)")
+    out["drop_val_twins"] = twins.drop_setting(data)
+    if out["drop_val_twins"] and distill.settings(cfg) is not None:
+        raise ValueError("data.drop_val_twins with train.distill is not defined: the distillation targets are row for "
+                         "row with all of the protocol's training rows")
+    if out["twin_readouts"] or out["drop_val_twins"]:
+        twins.protocol_rows(data, 2 ** 62)  # the protocol and its ranges (the row count is checked on the data)
+    return out
 
 
 def auc_fall_from_logs(run: Run, epoch: int) -> dict[str, Any]:
@@ -449,6 +563,9 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
         diag_window, diag_probe = int(rt.get("diag_window_steps", 25)), int(rt.get("diag_probe_every_steps", 250))
         if min(diag_window, diag_probe) < 1:
             raise ValueError("runtime.diag_window_steps and runtime.diag_probe_every_steps must be >= 1")
+    distill_cfg = distill.settings(cfg)  # train.distill (E032): None unless set
+    tw = twin_settings(cfg)  # I007: runtime.twin_readouts, runtime.ema_keep_best_nodup, data.drop_val_twins
+    readouts, keep_nodup, drop_twins = tw["twin_readouts"], tw["ema_keep_best_nodup"], tw["drop_val_twins"]
     patience = int(es_cfg.get("patience", 10))
     min_rel = float(es_cfg.get("min_rel_improvement", 1e-5))
     min_epochs = int(es_cfg.get("min_epochs", 0))
@@ -457,8 +574,32 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     np.random.seed(seed)
 
     t_load = time.time()
+    # I007: the twin index of the protocol's training and validation rows (higgs.twins; read from its cache, or built
+    # from those rows only). It draws no random number from any generator training uses.
+    index = drop_info = None
+    if readouts or drop_twins:
+        index = twins.load_index(cfg["data"], log=lambda m: print(m, flush=True))
+        run.event("twin_index", **index.describe())
+        c = index.meta
+        print(f"[higgs] twin index {index.key}: {c['val_with_twin']:,} of {c['val']:,} validation rows have a "
+              f"byte-identical training row, {c['val_without_twin']:,} do not (auc_nodup); {c['train_with_val_twin']:,} "
+              f"of {c['train']:,} training rows have a validation twin; halves of {c['halves']['a']:,} and "
+              f"{c['halves']['b']:,} rows (seed {c['halves_seed']})", flush=True)
     x_np, y_np = load_split(cfg["data"], "train")
+    if index is not None and index.n_train != x_np.shape[0]:
+        raise RuntimeError(f"the twin index has {index.n_train:,} training rows, the training split {x_np.shape[0]:,}")
+    if drop_twins:  # data.drop_val_twins (I007, F3): before the data order, the steps per epoch and every row draw
+        keep = ~index.train_has_val_twin
+        drop_info = {"dropped": int((~keep).sum()), "train_rows": int(keep.size), "kept": int(keep.sum()),
+                     "index": index.key}
+        x_np, y_np = x_np[keep], y_np[keep]
+        run.event("drop_val_twins", **drop_info)
+        print(f"[higgs] data.drop_val_twins: {drop_info['dropped']:,} training rows with a byte-identical validation "
+              f"row dropped; {drop_info['kept']:,} of {drop_info['train_rows']:,} rows train", flush=True)
     xv_np, yv_np = load_split(cfg["data"], "val")
+    if index is not None and index.n_val != xv_np.shape[0]:
+        raise RuntimeError(f"the twin index has {index.n_val:,} validation rows, the validation split "
+                           f"{xv_np.shape[0]:,}")
     X, Y = to_device(x_np, device), to_device(y_np, device)
     XV, YV = to_device(xv_np, device), to_device(yv_np, device)
     del x_np, xv_np
@@ -467,6 +608,22 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
           f"(loaded in {time.time() - t_load:.1f}s)", flush=True)
     if bn_rows is not None and bn_rows > n:
         raise ValueError(f"runtime.ema_bn_reestimate_rows ({bn_rows:,}) exceeds the {n:,} training rows")
+    # What the training loss fits: the 0/1 labels (Y itself, as before), or with train.distill each training row's mean
+    # probability under the teachers (higgs.distill), row for row with X: computed here if its file is missing (on the
+    # training rows only, drawing no random number), checked against the config, the teachers and the data otherwise.
+    Yfit, distill_info = Y, None
+    if distill_cfg is not None:
+        targets, distill_info = distill.prepare(cfg, distill_cfg, X, y_np, device, run=run,
+                                                log=lambda m: print(m, flush=True))
+        Yfit = to_device(targets, device)
+        del targets
+        run.event("distill_targets", **distill_info)
+        ta = distill_info["train_auc"]
+        print(f"[higgs] train.distill: the training loss fits the mean probability of {len(distill_info['teachers'])} "
+              f"teachers ({distill_info['checkpoint']}) on the {n:,} training rows ({distill_info['targets']}, sha256 "
+              f"{distill_info['sha256'][:12]}, {'computed now' if distill_info['computed'] else 'read'}; training-row "
+              f"AUC {ta['mean_probability']:.5f}, the teachers' mean {ta['teachers_mean']:.5f}; mean target "
+              f"{distill_info['target_mean']:.4f}, entropy {distill_info['target_entropy']:.5f} nats)", flush=True)
     augmenter = build_augmenter(tr.get("augment"), X, cfg["data"], seed)  # None unless train.augment is on
     if augmenter is not None:
         run.event("augment", **augmenter.describe())
@@ -528,6 +685,14 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                                                  else ""), flush=True)
     elif run.resumed:
         run.event("resume", from_step=0, note="no checkpoint yet; starting over")
+    if distill_info is not None:
+        # the targets this run trains on, in last.pt's state (only with train.distill: last.pt is unchanged without it)
+        used = {"targets_sha256": distill_info["sha256"], "rows": list(distill_info["rows"])}
+        if from_checkpoint and state.get("distill") != used:
+            raise RuntimeError(f"train.distill: this run trained on targets {state.get('distill')} up to epoch "
+                               f"{state['epoch']} (checkpoints/last.pt), but {distill_info['targets']} now holds "
+                               f"{used}; restore those targets, or start a new run (a new experiment.name)")
+        state["distill"] = used
 
     ema = ema_model = None
     windows = list(tr.get("ema_windows_epochs") or [])
@@ -554,6 +719,17 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             state.setdefault("ema_best", {})
         else:
             state.pop("ema_best", None)
+        # runtime.ema_keep_best_nodup (I007, F2): the same bookkeeping by auc_<ema>_nodup, under its own key (absent
+        # without the switch, so last.pt is unchanged), and the same refusal of a resume that changes the switch
+        if from_checkpoint and ("ema_best_nodup" in state) != keep_nodup and state["epoch"] > ema.start_epoch:
+            was, now = ("off", "on") if keep_nodup else ("on", "off")
+            raise RuntimeError(f"runtime.ema_keep_best_nodup is {now}, but this run's EMAs were read with it {was} up "
+                               f"to epoch {state['epoch']} (checkpoints/last.pt); resume with it {was}, or start a new "
+                               "run (a new experiment.name keeps the config hash)")
+        if keep_nodup:
+            state.setdefault("ema_best_nodup", {})
+        else:
+            state.pop("ema_best_nodup", None)
         # I006's issue metric (higgs.diagnostics.ema_drop_update): per EMA, its best readout so far in this run, in
         # state so that last.pt carries it. A checkpoint written before the bookkeeping existed misses the readouts of
         # its epochs: they are rebuilt from this run's logged readouts. A continuation's EMAs start afresh, and so does
@@ -601,6 +777,23 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     elif bn_rows:
         print("[higgs] runtime.ema_bn_reestimate_rows: the model has no BatchNorm layer; nothing to re-estimate",
               flush=True)
+    # runtime.twin_readouts (I007): the rows the readouts are read on, in state while the switch is on (absent without
+    # it, so last.pt is unchanged). A resume that switches the readouts on or off, or whose twin index changed, after
+    # this run's first evaluation is refused: the val records would mix epochs with and without them, or two sets of
+    # rows. This run's first evaluation follows its own start (a continuation's starts at its source's epoch).
+    want_tw = index.state_entry() if readouts else None
+    own_start = ema.start_epoch if ema is not None else int((run.meta.get("init_from") or {}).get("epoch") or 0)
+    if from_checkpoint and state.get("twin_readouts") != want_tw and state["epoch"] > own_start:
+        def rows(x):
+            return "off" if x is None else f"on (twin index {x['key']}, {x['val_without_twin']:,} rows without a twin)"
+        raise RuntimeError(f"runtime.twin_readouts is {rows(want_tw)}, but this run was read with it "
+                           f"{rows(state.get('twin_readouts'))} up to epoch {state['epoch']} (checkpoints/last.pt); "
+                           "resume with that setting and data, or start a new run (a new experiment.name keeps the "
+                           "config hash)")
+    if want_tw is not None:
+        state["twin_readouts"] = want_tw
+    else:
+        state.pop("twin_readouts", None)
     last_ema: dict[str, tuple[float, np.ndarray, float]] | None = None
     last_ema_epoch = None
     diag = None
@@ -677,8 +870,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                     hidden_group["weight_decay"] = corrected_weight_decay(corrected, lr, base_lr)
                 idx = order[b * bs:(b + 1) * bs]
                 xb = X[idx] if augmenter is None else augmenter(X[idx], epoch, b)  # train.augment: this batch only
-                logits = model(xb)
-                loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, Y[idx])
+                loss = batch_loss(model, xb, Yfit[idx])  # TabM: the mean of the members' losses
                 total = loss + l2 * l2_penalty(model) if l2_in_loss else loss
                 opt.zero_grad(set_to_none=True)
                 total.backward()
@@ -755,7 +947,10 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             extra.update(wd_fields(lr))
             if rule == "pylearn2_2014":
                 extra.update(es_countdown=es["countdown"], es_signals=es["signals"])
+            if readouts:  # I007: auc_nodup and the halves, live weights (the scores above; no forward pass)
+                extra.update(index.readouts(yv_np, vscores, "auc"))
             improved: list[str] = []  # EMAs whose readout beat their own best (runtime.ema_keep_best)
+            improved_nodup: list[str] = []  # ... their own best auc_<ema>_nodup (runtime.ema_keep_best_nodup)
             if ema is not None:
                 new_run_best = ema.best_raw_auc is None or vauc > ema.best_raw_auc
                 if new_run_best:
@@ -765,21 +960,32 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 if new_run_best or stop_now or done % ema_eval_every == 0:
                     last_ema = evaluate_emas(ema, ema_model, model, XV, YV, yv_np, eval_bs, bn)
                     last_ema_epoch = done
-                    for name, (eloss, _, eauc) in last_ema.items():
+                    for name, (eloss, escores, eauc) in last_ema.items():
                         extra[f"auc_{name}"], extra[f"loss_{name}"] = eauc, eloss
                         extra.update(ema_drop_update(state["ema_drop"][name], name, done, eauc))  # I006's metric
+                        if readouts:  # I007: the same readouts of this EMA's scores
+                            extra.update(index.readouts(yv_np, escores, f"auc_{name}"))
+                    nodup = {n: extra[f"auc_{n}_nodup"] for n in ema.names} if readouts else None
                     if keep_best:
                         improved = keep_ema_bests(ema, ema_model, model, last_ema, state["ema_best"], done, ckpt,
-                                                  bn)
+                                                  bn, nodup=nodup)
+                    if keep_nodup:
+                        improved_nodup = keep_ema_bests_nodup(ema, ema_model, model, last_ema, nodup,
+                                                              state["ema_best_nodup"], done, ckpt, bn)
             run.log_eval("val", epoch=epoch + 1, step=state["step"], loss=vloss, auc=vauc, objective=objective,
                          lr=lr, momentum=momentum, **extra)
             line = (f"[higgs] epoch {done}: val auc {vauc:.5f} loss {vloss:.5f} | lr {lr:.3g} m {momentum:.4f} | "
                     f"{np.mean(state['samples_per_s'][-20:] or [0]):,.0f} samples/s")
             if rule == "pylearn2_2014":
                 line += f" | countdown {es['countdown']}, stop signals {es['signals']}/{max_signals}"
+            if readouts:
+                line += f" | nodup {extra['auc_nodup']:.5f}"
             if last_ema_epoch == done and ema is not None:  # * marks an EMA's new best (runtime.ema_keep_best)
                 line += " | " + " ".join(f"{n} {extra[f'auc_{n}']:.5f}{'*' if n in improved else ''}"
                                          for n in ema.names)
+                if readouts:  # + marks a new best auc_<ema>_nodup (runtime.ema_keep_best_nodup)
+                    line += " | nodup " + " ".join(f"{n} {extra[f'auc_{n}_nodup']:.5f}"
+                                                   f"{'+' if n in improved_nodup else ''}" for n in ema.names)
             print(line, flush=True)
             defer = done < min_epochs if rule == "monitor_based" else stop_now is None
             if triggered and defer and state.get("es_trigger") is None:
@@ -828,6 +1034,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     rec = evaluation_record(yv_np, vscores, vloss, cfg)
     rec.update(checkpoint=select, epoch=state["epoch"] if select == "final" else state["best_epoch"],
                evaluated_at=utcnow_iso())
+    if readouts:  # I007: the AUC on the validation rows without a training twin, and their number
+        rec.update(index.val_fields(yv_np, vscores))
     run.eval_dir.mkdir(exist_ok=True)
     ema_summary = None
     if ema is not None:
@@ -846,16 +1054,24 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                         ema_start_epoch=ema.start_epoch, evaluated_at=utcnow_iso())
             if bn is not None:
                 erec["bn_reestimate"] = bn.describe()
+            if readouts:  # I007
+                erec.update(index.val_fields(yv_np, escores))
             write_json(run.eval_dir / f"val@{name}.json", erec)
             np.savez_compressed(run.eval_dir / f"val@{name}_scores.npz", y=yv_np.astype(np.uint8),
                                 score=escores.astype(np.float32))
             rec[f"auc_{name}"], rec[f"loss_{name}"] = eauc, eloss  # read by `labmind compare --also auc_<name>`
             ema_summary["final"][name] = {"auc": eauc, "loss": eloss}
+            if readouts:
+                rec[f"auc_{name}_nodup"] = ema_summary["final"][name]["auc_nodup"] = erec["auc_nodup"]
         if keep_best:
             # Each EMA's best readout (runtime.ema_keep_best), weights in checkpoints/ema<k>_best.pt; None: no finite
             # val AUC. Not copied into val.json: a maximum over epochs would flatter `labmind compare --also`.
             ema_summary["best"] = {name: dict(state["ema_best"][name]) if name in state["ema_best"] else None
                                    for name in ema.names}
+        if keep_nodup:
+            # Each EMA's best auc_<ema>_nodup readout (runtime.ema_keep_best_nodup, I007), in ema<k>_best_nodup.pt
+            ema_summary["best_nodup"] = {name: dict(state["ema_best_nodup"][name])
+                                         if name in state["ema_best_nodup"] else None for name in ema.names}
         if bn is not None:  # runtime.ema_bn_reestimate_rows
             ema_summary["bn_reestimate"] = bn.describe()
             run.event("ema_bn_reestimate", **bn.describe(), calls=bn.calls, reused=bn.reused,
@@ -865,6 +1081,23 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                   "checkpoint saves", flush=True)
     write_json(run.eval_dir / "val.json", rec)
     np.savez_compressed(run.eval_dir / "val_scores.npz", y=yv_np.astype(np.uint8), score=vscores.astype(np.float32))
+    tabm_summary = None
+    if isinstance(model, TabM):
+        # E040: each member on its own (val AUC) and the spread of the members' logits, at the selected weights and at
+        # each kept EMA (its checkpoint, with the BatchNorm statistics of its readout)
+        tabm_summary = {"k": model.k, select: {"epoch": rec["epoch"], **member_report(model, XV, yv_np, eval_bs)}}
+        if ema is not None and keep_best:
+            for name in ema.names:
+                kept = state["ema_best"].get(name)
+                if kept is None or not ckpt.exists(f"{name}_best"):
+                    continue
+                ema_model.load_state_dict(ckpt.load(f"{name}_best", map_location="cpu")["model"])
+                tabm_summary[f"{name}_best"] = {"epoch": kept["epoch"], **member_report(ema_model, XV, yv_np, eval_bs)}
+        for where, r in tabm_summary.items():
+            if where != "k":
+                print(f"[higgs] TabM members at {where} (epoch {r['epoch']}): val auc "
+                      f"{' '.join(f'{a:.5f}' for a in r['auc'])}, their mean prediction {r['auc_ensemble']:.5f}; "
+                      f"logit spread {r['logit_spread']:.3f} (logit scale {r['logit_scale']:.3f})", flush=True)
     sps = float(np.mean(state["samples_per_s"])) if state["samples_per_s"] else None
     summary = {"params": params, "device": str(device), "samples_per_second": sps,
                "epochs_completed": state["epoch"], "steps": state["step"], "stop_reason_detail": stop_reason,
@@ -894,6 +1127,15 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     if run.meta.get("init_from"):
         prov = run.meta["init_from"]
         summary["init_from"] = {k: prov.get(k) for k in ("run_id", "run_dir", "sha256", "epoch", "step", "replay")}
+    if distill_info is not None:  # train.distill: the targets of the run's last session (the same in every session)
+        summary["distill"] = {k: distill_info[k] for k in ("targets", "sha256", "rows", "file_rows", "checkpoint",
+                                                           "teachers", "train_auc", "target_mean", "target_entropy")}
+    if tabm_summary is not None:  # model.kind tabm (E040)
+        summary["tabm"] = tabm_summary
+    if index is not None:  # I007: the twin index the readouts (or the drop) used, as in this session's event
+        summary["twins"] = index.describe()
+    if drop_info is not None:  # data.drop_val_twins (I007, F3)
+        summary["drop_val_twins"] = drop_info
     run.finish("completed", summary=summary, reason=stop_reason)
     print(f"[higgs] completed ({stop_reason}) after {state['epoch']} epochs: val auc {rec['auc']:.5f} "
           f"(best {state['best_auc']:.5f} @ epoch {state['best_epoch']})", flush=True)
@@ -916,10 +1158,27 @@ def main(argv: list[str] | None = None) -> int:
         cfg["seed"] = args.seed
     seed = int(cfg.get("seed", 0))
     weight_decay_split(cfg.get("optim") or {})  # I006's keys are checked before any run directory is opened
+    twin_settings(cfg)  # and I007's (runtime.twin_readouts, runtime.ema_keep_best_nodup, data.drop_val_twins)
+    kind = model_kind(cfg["model"])  # model.kind (E034, E040, E041), also checked before any run directory
+    if kind != "mlp":
+        if weight_decay_split(cfg.get("optim") or {}) is not None:
+            raise ValueError(f"optim.weight_decay_hidden, _output and _schedule (I006) name the MLP's layers; "
+                             f"model.kind {kind} takes optim.weight_decay")
+        if (cfg.get("runtime") or {}).get("diagnostics"):
+            raise ValueError(f"runtime.diagnostics probes the MLP's layers (higgs.diagnostics); not with model.kind "
+                             f"{kind}")
+    if (cfg.get("optim") or {}).get("lr") is None:
+        raise ValueError("optim.lr is null: this config leaves its learning rate to be set (E041's and E034's 40-epoch "
+                         "configs take the rate E034's check selects; see the config's header)")
     if ema_bn_choice_missing(cfg) and not run_completed(cfg):
         # I005, refused before any run directory is opened, so that setting the key is all a rerun needs; a completed
         # run still exits 0 below, whatever its runtime keys say (queues rely on it)
         raise ValueError(EMA_BN_CHOICE)
+    # train.distill (E032): its keys, then, unless the run has completed, its teachers and any targets already on disk
+    # are checked before any run directory is opened
+    distill_cfg = distill.settings(cfg)
+    if distill_cfg is not None and not run_completed(cfg):
+        distill.preflight(cfg, distill_cfg)
     source = None
     if (cfg.get("train") or {}).get("init_from"):
         # validate the source and load its checkpoint before any run directory exists (InitFromError otherwise)

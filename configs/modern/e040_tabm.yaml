@@ -1,0 +1,20 @@
+# E040 (queue q016, stage 1: seed 1): TabM with k = 4 members on E035's network and recipe (i006_control.yaml: a 5x512
+# SiLU MLP with BatchNorm before each SiLU, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 40 epochs with one
+# warm-up epoch to 1e-5, the 1- and 5-epoch weight EMAs read at every epoch on BatchNorm statistics re-estimated on
+# 262,144 training rows and kept at their best val AUC). model.kind tabm (higgs.tabm): the five weight matrices are
+# shared by the members; each member has its own input adapter before every linear layer (the first initialized with
+# random signs, the others with 1), its own BatchNorm (statistics and affine parameters: one BatchNorm over 4 x 512
+# channels per layer) and its own output layer; every member sees the same batches; the loss is the mean of the
+# members' binary cross-entropies; the prediction, read by every val AUC, EMA readout, re-estimation and saved score, is
+# the logit of the members' mean probability. Weight decay 2e-2 on the weight matrices, as E035 decays its five hidden
+# and its output weight matrices: the five shared matrices and the members' output layers (4 x 512); not on the
+# adapters, biases or BatchNorm parameters, which E035 does not decay either (E040, Setup, amended 2026-12-18).
+# summary.json "tabm": each member's own val AUC and the spread of their logits at the kept EMAs. model.kind and model.k
+# enter the run id; nothing else differs from i006_control.yaml (tests/test_configs.py). E040's sequential design: seed
+# 1 first, and seeds 2 and 3 only if its kept EMA-1 val AUC reaches Ens2 - 0.0003 (0.89808).
+extends: i006_control.yaml
+experiment:
+  name: e040-tabm
+model:
+  kind: tabm
+  k: 4

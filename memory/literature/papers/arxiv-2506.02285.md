@@ -126,6 +126,11 @@ No tables and no numbers in the text: losses, accuracies, gradient and weight no
 - Caveat for the comparison with E022: in the unnormalized network the decay shrinks the function; AdamC removes
   most of the late decay of the hidden matrices but keeps the network scale-invariant there, so it tests the
   effective-step channel alone.
+- **I006 outcome (2026-12-18).** Tested as E039 (I006's screen, q014, 40 epochs, seeds 1-3, decay 2e-2 not retuned):
+  the timing outcome above. The hidden norms stayed flat (layer 3: 158.6 at epoch 10, 162.5 at epoch 40), the EMA-1
+  peaked four epochs earlier (epochs 22-23 against 26-27) and lost 0.01195 ± 0.00063 against the control's 0.00932 ±
+  0.00045, and the kept EMA-1 read 0.00113 lower; refuted on both clauses of its rule. Technique note
+  `corrected-weight-decay-adamc-on-the-hidden-matrices-of-a-bat` (hurts). I006 was closed as wontfix.
 
 ## Citation
 
