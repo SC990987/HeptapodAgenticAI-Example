@@ -1,0 +1,3 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,epochs_min,epochs_max,active_seconds_mean,optim.weight_decay
+E030a,I005's fix checked on the unexamined EMA checkpoints: stored BatchNorm statistics against re-estimation on independent training rows,True,1732524321,5,5,0.8915782862662278,0.0002459269859467945,0.8912729275815909,0.8918836449508647,,,120,120,5764.88,0.02
+E030b,I005's fix checked on the unexamined EMA checkpoints: stored BatchNorm statistics against re-estimation on independent training rows,False,ece0601371,5,5,0.8932336475580593,0.00019975499497478752,0.8929856189723377,0.8934816761437809,0.0016553612918315253,3.6767730370052e-06,120,120,5657.6,0.04

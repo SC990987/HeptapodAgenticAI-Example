@@ -1,6 +1,28 @@
-"""The issue metric of I003 at every validation evaluation, and step-level diagnostics (``runtime.diagnostics``).
+"""The issue metrics of I003 and I006 and the weight norms at every validation evaluation, and step-level diagnostics
+(``runtime.diagnostics``).
 
-Issue metric (always on; it only reads the val AUC, so training is unchanged). At every validation evaluation the val
+I006's issue metric (always on with weight EMAs, ``train.ema_windows_epochs``; it only reads the logged EMA val AUCs, so
+training is unchanged). At every validation evaluation where the EMAs are read (``runtime.ema_eval_every_epochs``, the
+live weights' new bests and the stop; ``higgs.train``), the val record carries, for each EMA ``<name>`` (``ema1``,
+``ema5``, ...), ``auc_<name>_drop``: the best val AUC of that EMA's readouts so far in this run, this one included,
+minus this one (0 at a new best, never negative), with ``auc_<name>_peak`` and ``auc_<name>_peak_epoch``, that best and
+the epoch of its readout (ties keep the earlier epoch, as ``runtime.ema_keep_best`` does). A readout whose val AUC is not
+finite leaves the best unchanged and logs a null drop. The readouts are whatever the run reads: with BatchNorm and
+``runtime.ema_bn_reestimate_rows`` they use statistics re-estimated for the averaged weights (I005). ``summary.json``
+carries, per EMA, ``auc_<name>_drop`` and ``auc_<name>_drop_epoch`` (the drop at the last readout, normally the stop,
+and its epoch), ``auc_<name>_peak`` and ``auc_<name>_peak_epoch``. The issue's reading is ``auc_ema1_drop`` at the final
+evaluation. The bookkeeping is in the checkpointed training state (``state["ema_drop"]``, absent without EMAs), so a
+resumed run continues it; the EMAs of a continuation (``train.init_from``) start at its first step, and so does their
+bookkeeping; a run resumed from a checkpoint written before the bookkeeping existed rebuilds it from its own logged
+readouts. ``labmind compare --also auc_ema1_drop`` reads the value at the live weights' best epoch (I004), not at the
+final evaluation.
+
+Weight norms (always on; read under ``no_grad``, so training is unchanged). Every val record carries the Frobenius norm
+of each linear layer's weight matrix, live weights: ``weight_norm_h<i>`` for hidden layer i (1-based, ``blocks.<i-1>``)
+and ``weight_norm_out`` for the output layer, computed in float32 on the training device and read in one
+synchronization.
+
+I003's issue metric (always on; it only reads the val AUC, so training is unchanged). At every validation evaluation the val
 record of ``metrics.jsonl`` carries ``auc_fall``, the previous evaluation's val AUC minus this one (positive: a fall),
 and ``auc_fall_max`` with ``auc_fall_max_epoch``, the largest ``auc_fall`` so far in the run and the epoch it falls
 into (the later epoch of the pair; on ties the earlier epoch). The first evaluation of a run has no previous one, so
@@ -103,6 +125,72 @@ def auc_fall_state(history: Iterable[tuple[int, float]]) -> dict[str, Any]:
     for epoch, auc in history:
         auc_fall_update(st, epoch, auc)
     return st
+
+
+# ---------------------------------------------------------------- I006's issue metric (always on with weight EMAs)
+def ema_drop_new() -> dict[str, Any]:
+    """Bookkeeping of one weight EMA before its first readout in this run (``state["ema_drop"][<name>]``): the best
+    readout (``peak``, ``peak_epoch``) and the last one's drop and epoch (``drop``, ``epoch``)."""
+    return {"peak": None, "peak_epoch": None, "drop": None, "epoch": None}
+
+
+def ema_drop_update(st: dict[str, Any], name: str, epoch: int, auc: float) -> dict[str, Any]:
+    """Record EMA ``name``'s val AUC read at ``epoch`` in ``st``; return the fields of its val record:
+    ``auc_<name>_drop`` (the best readout so far, this one included, minus this one; None if ``auc`` is not finite),
+    ``auc_<name>_peak`` and ``auc_<name>_peak_epoch`` (that best and its epoch; a tie keeps the earlier epoch)."""
+    auc = float(auc)
+    drop = None
+    if math.isfinite(auc):
+        if st["peak"] is None or auc > st["peak"]:
+            st["peak"], st["peak_epoch"] = auc, int(epoch)
+        drop = st["peak"] - auc  # 0.0 at a new best
+    st["drop"], st["epoch"] = drop, int(epoch)
+    return {f"auc_{name}_drop": drop, f"auc_{name}_peak": st["peak"], f"auc_{name}_peak_epoch": st["peak_epoch"]}
+
+
+def ema_drop_state(history: Iterable[tuple[int, float]]) -> dict[str, Any]:
+    """The bookkeeping of one EMA after its readouts ``[(epoch, auc), ...]`` (in epoch order)."""
+    st = ema_drop_new()
+    for epoch, auc in history:
+        ema_drop_update(st, "x", epoch, auc)
+    return st
+
+
+def ema_drop_summary(states: dict[str, dict[str, Any]], names: Iterable[str]) -> dict[str, Any]:
+    """The ``summary.json`` fields of the EMAs ``names`` from their bookkeeping (None where an EMA was never read)."""
+    out: dict[str, Any] = {}
+    for name in names:
+        st = states.get(name) or ema_drop_new()
+        out.update({f"auc_{name}_drop": st["drop"], f"auc_{name}_drop_epoch": st["epoch"],
+                    f"auc_{name}_peak": st["peak"], f"auc_{name}_peak_epoch": st["peak_epoch"]})
+    return out
+
+
+# ---------------------------------------------------------------- weight norms (always on)
+def weight_norm_names(model) -> list[str]:
+    """The val-record field of each linear layer's weight norm, in ``model.weight_matrices()`` order:
+    ``weight_norm_h<i>`` for ``blocks.<i-1>.linear``, ``weight_norm_out`` for ``out``."""
+    names = []
+    for name, module in model.named_modules():
+        if not isinstance(module, torch.nn.Linear):
+            continue
+        parts = name.split(".")
+        if name == "out":
+            names.append("weight_norm_out")
+        elif len(parts) == 3 and parts[0] == "blocks" and parts[2] == "linear":
+            names.append(f"weight_norm_h{int(parts[1]) + 1}")
+        else:
+            names.append("weight_norm_" + name.replace(".", "_"))
+    return names
+
+
+@torch.no_grad()
+def weight_norms(model) -> dict[str, float]:
+    """``{"weight_norm_h1": ..., ..., "weight_norm_out": ...}``: the Frobenius norm of each linear layer's weight
+    matrix, float32 on the model's device, read in one synchronization. Reads the weights only."""
+    weights = model.weight_matrices()
+    values = torch.stack([torch.linalg.vector_norm(w.detach().float()) for w in weights]).tolist()
+    return dict(zip(weight_norm_names(model), values))
 
 
 # ---------------------------------------------------------------- step-level diagnostics

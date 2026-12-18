@@ -8,7 +8,12 @@ live network, the optimizer and every random state are untouched; training is bi
 without BatchNorm the switch changes nothing at all; a run resumed mid-epoch, at an epoch end, at an epoch's last step
 or after its final checkpoint writes the same readouts and kept checkpoints; a resume that changes the switch is
 refused; the saved EMA checkpoints hold the statistics their readout used, so higgs.evaluate reproduces the logged
-readouts; the switch is recorded where the readout of E028 looks for it."""
+readouts; the switch is recorded where the readout of E028 looks for it.
+
+The key is required with BatchNorm and EMAs (I005): a config without it is refused before its run directory is opened
+(a completed run still exits 0); an explicit null trains as before the switch existed, with the live network's
+statistics in the EMA readouts and checkpoints and a warning; without BatchNorm or without EMAs it may be left out.
+higgs.evaluate warns on stderr when it reads an EMA checkpoint of a BatchNorm network that holds the live statistics."""
 import copy
 import json
 import math
@@ -37,7 +42,8 @@ ROWS = 600  # 12 batches of 50
 DESCRIBE = {"rows": ROWS, "batch_size": 50, "batches": 12, "seed": BN_ROWS_SEED}
 # E028's code path scaled down: a SiLU MLP with BatchNorm before each activation, AdamW with decoupled weight decay on
 # the weight matrices, a cosine schedule with one warm-up epoch, EMAs of 1 and 2 epochs read at every epoch and kept at
-# their bests. A train log every 5 steps: step 96 (the end of epoch 4) is not a log step, step 101 is (batch 5).
+# their bests. A train log every 5 steps: step 96 (the end of epoch 4) is not a log step, step 101 is (batch 5). The
+# switch is off by an explicit null (the live network's statistics, as q012 ran); ON sets the rows.
 BN = textwrap.dedent("""\
     experiment:
       name: bn
@@ -73,9 +79,11 @@ BN = textwrap.dedent("""\
     eval:
       significance: {n_signal: 100, n_background: 1000, rel_background_uncertainty: 0.05, min_background_mc: 20}
     runtime: {device: cpu, log_every_steps: 5, checkpoint_every_minutes: 10, ema_eval_every_epochs: 1,
-              ema_keep_best: true}
+              ema_keep_best: true, ema_bn_reestimate_rows: null}
     """)
 ON = [f"+runtime.ema_bn_reestimate_rows={ROWS}"]
+ABSENT = ["~runtime.ema_bn_reestimate_rows"]  # the key left out
+SHORT = ["train.max_epochs=2", "train.early_stopping.min_epochs=2"]
 DIAG = ["+runtime.diagnostics=true", "+runtime.diag_window_steps=4", "+runtime.diag_probe_every_steps=6"]
 DROPOUT = ["model.dropout=0.1"]  # dropout masks draw from the global torch generator at every training step
 
@@ -147,7 +155,7 @@ def assert_same_training(a, c):
     line and every live-weight validation metric, eval/val.json (but its EMA entries) and eval/val_scores.npz."""
     x, y = ckpt(a), ckpt(c)
     assert same(without(x, "state"), without(y, "state"))
-    skip = ("samples_per_s", "ema_best", "ema_bn_reestimate")
+    skip = ("samples_per_s", "ema_best", "ema_bn_reestimate", "ema_drop")  # ema_drop: I006's readout bookkeeping
     assert same(without(x["state"], *skip), without(y["state"], *skip))
     assert same(ckpt(a, "best"), ckpt(c, "best"))
     assert [without(m, *TIMING) for m in a.train] == [without(m, *TIMING) for m in c.train] != []
@@ -388,7 +396,7 @@ def test_training_is_bit_identical_with_the_switch(bnp, case):
 @pytest.mark.parametrize("norm", ["none", "layer"])
 def test_without_batchnorm_the_switch_changes_nothing(bnp, capsys, norm):
     args = b(f"model.norm={norm}", *DROPOUT)
-    assert train.main(args + ["experiment.name=sw-off"]) == 0
+    assert train.main(args + ABSENT + ["experiment.name=sw-off"]) == 0  # without BatchNorm the key may be left out
     assert train.main(args + ON + ["experiment.name=sw-on"]) == 0
     assert "the model has no BatchNorm layer; nothing to re-estimate" in capsys.readouterr().out
     off, on = one_run(bnp, "sw-off"), one_run(bnp, "sw-on")
@@ -408,6 +416,11 @@ def test_without_batchnorm_the_switch_changes_nothing(bnp, capsys, norm):
         assert a.files == c.files and all(np.array_equal(a[k], c[k]) for k in a.files)
     assert without(off.summary, *TIMING) == without(on.summary, *TIMING)
     assert events(off, "warning") == events(on, "warning") == [] and events(on, "ema_bn_reestimate") == []
+    assert "ema_bn_reestimate_rows" not in load_yaml(off.path / "config.yaml")["runtime"]
+    # higgs.evaluate has no BatchNorm statistics to warn about
+    capsys.readouterr()
+    out = evaluate.evaluate_run(off.path, "val", checkpoint="ema1_best", device="cpu")
+    assert "WARNING" not in capsys.readouterr().err and "bn_live_statistics" not in out
 
 
 # ---------------------------------------------------------------- what the runs record
@@ -444,8 +457,9 @@ def test_the_switch_is_recorded_and_the_kept_checkpoints_hold_their_readouts_sta
         assert same(bn_buffers(m.state_dict()), bn_buffers(saved)), stem
 
 
-def test_evaluate_reproduces_the_logged_readouts(bnp):
+def test_evaluate_reproduces_the_logged_readouts(bnp, capsys):
     assert train.main(b(*ON, "experiment.name=sw-on")) == 0
+    assert "WARNING" not in capsys.readouterr().out
     rec = one_run(bnp, "sw-on")
     ev = evals_by_epoch(rec)
     for name in NAMES:  # what training wrote for the EMAs at the stop: the readout at the stop itself
@@ -469,6 +483,8 @@ def test_evaluate_reproduces_the_logged_readouts(bnp):
         if which == "best":
             assert rec.summary["ema"]["best"][name] == {"epoch": epoch, "auc": ev[epoch][f"auc_{name}"],
                                                         "loss": ev[epoch][f"loss_{name}"]}
+        assert "bn_live_statistics" not in out
+    assert "WARNING" not in capsys.readouterr().err  # re-estimated statistics: nothing to warn about
     assert early, "every EMA peaked at the last epoch: the test cannot tell a best from a final checkpoint"
     # the statistics matter: the same weights with the live network's final statistics give another loss
     saved = ckpt(rec, "ema1_best")
@@ -480,14 +496,90 @@ def test_evaluate_reproduces_the_logged_readouts(bnp):
     assert abs(loss - outputs[("ema1", "best")]["loss"]) > 1e-6
 
 
-def test_a_batchnorm_network_with_emas_and_without_the_switch_logs_a_warning(bnp, capsys):
-    assert train.main(b("experiment.name=sw-off", "train.max_epochs=1", "train.early_stopping.min_epochs=1")) == 0
-    assert "WARNING: the model has BatchNorm layers" in capsys.readouterr().out
-    (w,) = events(one_run(bnp, "sw-off"), "warning")
-    assert w["topic"] == "ema_bn_live_statistics" and "I005" in w["message"]
-    assert train.main(b("experiment.name=noema", "train.max_epochs=1", "train.early_stopping.min_epochs=1",
-                        "~train.ema_windows_epochs", "~runtime.ema_keep_best")) == 0
+# ---------------------------------------------------------------- the key is required with BatchNorm and EMAs (I005)
+def test_without_the_key_a_batchnorm_network_with_emas_is_refused_before_its_run_opens(bnp, monkeypatch, capsys):
+    with pytest.raises(ValueError) as err:
+        train.main(b(*ABSENT, "experiment.name=absent"))
+    for needle in ("BatchNorm", "runtime.ema_bn_reestimate_rows", "issue I005", "a number of training rows", "262144",
+                   "configs/modern/i003_final.yaml", "an explicit null", "queue q012", "the run id does not change"):
+        assert needle in str(err.value), needle
+    assert not (bnp / "runs" / "absent").exists()  # no run directory: setting the key is all a rerun needs
+    # an interrupted run is refused as well and stays interrupted: no --retry-failed once the key is set
+    with monkeypatch.context() as mp:
+        stop_at_step(mp, 5)
+        assert train.main(b(*SHORT, "experiment.name=cut")) == 3
+    path = one_run(bnp, "cut").path
+    with pytest.raises(ValueError, match="issue I005"):
+        train.main(b(*SHORT, *ABSENT, "experiment.name=cut"))
+    assert json.loads((path / "status.json").read_text())["state"] == "interrupted"
+    assert train.main(b(*SHORT, "experiment.name=cut")) == 0  # resumed with its own setting, the explicit null
+    assert one_run(bnp, "cut").status["resumes"] == 1  # the refused attempt opened nothing
+    # a completed run exits 0 at once whatever its runtime keys say (queues rely on it), and nothing in it changes
+    before = {p: p.read_bytes() for p in path.rglob("*") if p.is_file()}
+    capsys.readouterr()
+    assert train.main(b(*SHORT, *ABSENT, "experiment.name=cut")) == 0
+    assert "already completed" in capsys.readouterr().out
+    assert {p: p.read_bytes() for p in path.rglob("*") if p.is_file()} == before
+    # without EMAs the key may be left out (without BatchNorm: test_without_batchnorm_the_switch_changes_nothing)
+    assert train.main(b(*SHORT, *ABSENT, "~train.ema_windows_epochs", "~runtime.ema_keep_best",
+                        "experiment.name=noema")) == 0
     assert "WARNING" not in capsys.readouterr().out and events(one_run(bnp, "noema"), "warning") == []
+    # the check itself: the configured network, built on the meta device without drawing a random number
+    cfg = load_yaml(bnp / "configs" / "bn.yaml")
+    del cfg["runtime"]["ema_bn_reestimate_rows"]
+    rng = torch.get_rng_state()
+    assert train.ema_bn_choice_missing(cfg) and torch.equal(torch.get_rng_state(), rng)
+    for edit in ({"runtime": {**cfg["runtime"], "ema_bn_reestimate_rows": None}},
+                 {"model": {**cfg["model"], "norm": "layer"}}, {"train": without(cfg["train"], "ema_windows_epochs")}):
+        assert not train.ema_bn_choice_missing({**cfg, **edit}), edit
+
+
+def test_an_explicit_null_trains_as_before_with_the_live_statistics_and_a_warning(bnp, capsys):
+    assert train.main(b(*SHORT, "experiment.name=live-stats")) == 0
+    out = capsys.readouterr().out
+    assert "WARNING: the model has BatchNorm layers" in out and "runtime.ema_bn_reestimate_rows is null" in out
+    rec = one_run(bnp, "live-stats")
+    assert load_yaml(rec.path / "config.yaml")["runtime"]["ema_bn_reestimate_rows"] is None
+    (w,) = events(rec, "warning")
+    assert w["topic"] == "ema_bn_live_statistics" and "I005" in w["message"] and "is null" in w["message"]
+    # the readouts from before the switch existed: each EMA's averaged weights with the live network's statistics
+    # (at the stop: those of last.pt), and nothing recorded about a re-estimation
+    live = bn_buffers(ckpt(rec)["model"])
+    for name in NAMES:
+        assert same(bn_buffers(ckpt(rec, name)["model"]), live)
+        assert "bn_reestimate" not in ckpt(rec, name) and "bn_reestimate" not in ckpt(rec, f"{name}_best")
+        assert "bn_reestimate" not in eval_json(rec, f"val@{name}")
+    assert "bn_reestimate" not in rec.summary["ema"] and "ema_bn_reestimate" not in ckpt(rec)["state"]
+    assert events(rec, "ema_bn_reestimate") == []
+    assert set(rec.summary["ema"]["final"]) == set(NAMES) and set(rec.summary["ema"]["best"]) == set(NAMES)
+
+
+def test_evaluate_warns_on_an_ema_checkpoint_with_the_live_statistics(bnp, capsys):
+    assert train.main(b(*SHORT, "experiment.name=live-stats")) == 0
+    rec = one_run(bnp, "live-stats")
+    ev = evals_by_epoch(rec)
+    capsys.readouterr()
+    outs = {}
+    for name in (*NAMES, *(f"{n}_best" for n in NAMES), "final", "best"):
+        outs[name] = evaluate.evaluate_run(rec.path, "val", checkpoint=name, device="cpu")
+        err = capsys.readouterr().err
+        if name.startswith("ema"):  # one warning, naming the run, the checkpoint and the issue
+            assert err.count("WARNING") == 1 and f"{rec.run_id}, checkpoint {name}:" in err and "issue I005" in err
+            assert "not one of the averaged weights" in err
+            assert outs[name]["bn_live_statistics"] is True and "bn_reestimate" not in outs[name]
+        else:  # the live network's own weights and statistics
+            assert "WARNING" not in err and "bn_live_statistics" not in outs[name]
+    for name in NAMES:
+        assert set(outs[name]) == set(outs["best"]) | {"bn_live_statistics"}  # one boolean added, nothing else
+        # the readout at the stop, as logged: the averaged weights with the live network's statistics
+        assert (outs[name]["epoch"], outs[name]["checkpoint"]) == (2, name)
+        assert outs[name]["auc"] == pytest.approx(ev[2][f"auc_{name}"], abs=1e-6)
+        assert outs[name]["loss"] == pytest.approx(ev[2][f"loss_{name}"], abs=1e-6)
+        assert eval_json(rec, f"val@{name}")["bn_live_statistics"] is True  # also in the file it wrote
+    # python -m higgs.evaluate: the warning on stderr, the result line on stdout
+    assert evaluate.main([rec.run_id, "--split", "val", "--checkpoint", "ema2_best", "--device", "cpu"]) == 0
+    cap = capsys.readouterr()
+    assert "issue I005" in cap.err and "issue I005" not in cap.out and "[val, ema2_best]: AUC" in cap.out
 
 
 def test_config_checks(bnp):

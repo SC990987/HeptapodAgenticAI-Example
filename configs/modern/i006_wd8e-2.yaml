@@ -1,0 +1,7 @@
+# E036 (I006 screen, queue q014): the control (i006_control.yaml, E035) with AdamW weight decay 8e-2 instead of 2e-2 on
+# all six weight matrices (the one group of weight matrices, as in the control). Nothing else changed.
+extends: i006_control.yaml
+experiment:
+  name: i006-wd8e-2
+optim:
+  weight_decay: 8.0e-2

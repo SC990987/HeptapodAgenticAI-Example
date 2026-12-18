@@ -5,7 +5,7 @@ title: 'Batch Normalization: Accelerating Deep Network Training by Reducing Inte
   Covariate Shift'
 authors: [Sergey Ioffe, Christian Szegedy]
 year: 2015
-venue: ICML 2015 (Semantic Scholar)
+venue: ICML 2015
 doi: null
 url: https://arxiv.org/abs/1502.03167v3
 code: null

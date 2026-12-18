@@ -1,0 +1,12 @@
+# E039 (I006 screen, queue q014): the control (i006_control.yaml, E035) with corrected decay (AdamC, arxiv:2506.02285,
+# Alg. alg:corrected) on the five hidden weight matrices: their AdamW weight_decay is 2e-2 x lr_t / 4e-3 at every step
+# (lr_t the step's learning rate, 4e-3 = optim.lr, the schedule's peak), so their decoupled shrink per step is
+# lr_t^2 x 2e-2 / 4e-3; the output layer's stays 2e-2 (optim.weight_decay_schedule: corrected, higgs.train). Nothing
+# else changed.
+extends: i006_control.yaml
+experiment:
+  name: i006-adamc-hidden
+optim:
+  weight_decay_hidden: 2.0e-2
+  weight_decay_output: 2.0e-2
+  weight_decay_schedule: corrected

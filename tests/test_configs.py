@@ -2,8 +2,11 @@
 the run ids of E017-E018, queue q009), of the I002 confirmation (E019-E021, queue q010), of I002's final model (E022,
 queue q011), of I003's screen (E023-E027, queue q012): resolved values, the keys each differs in from its parent,
 run-id hashes, and the cosine schedule over a whole run; I003's final model (E028) and its weight-decay arm (E029),
-queue q013 (CPU, no data, no training)."""
+queue q013; I006's screen (E035-E039, queue q014): the control's training hash, the decay keys each arm sets, the
+optimizer groups they build, the queue's order and the readout's runs; every config loads, and those of BatchNorm
+networks with weight EMAs state how the EMAs are read (I005) (CPU, no data, no training)."""
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -13,8 +16,8 @@ import torch
 from labmind.checkpoint import CheckpointManager
 from labmind.config import config_hash, diff_configs, get_path, load_config, load_yaml
 
-from higgs import data
-from higgs.ema import ema_name
+from higgs import data, train
+from higgs.ema import batchnorm_layers, ema_name
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at
 
@@ -79,11 +82,17 @@ def test_configs_with_runs_keep_their_run_ids(rel, overrides, expected):
     ("modern/i003_8x512_ln_res.yaml", "a21b1de519"),  # E027, bed B
     ("modern/i003_final.yaml", "1732524321"),  # E028, queue q013
     ("modern/i003_final_wd4e-2.yaml", "ece0601371"),  # E029, queue q013
+    ("modern/i006_control.yaml", "92e932d6a4"),  # E035, queue q014: bed D's training hash (E025's i003_wd2e-2_bn)
+    ("modern/i006_wd8e-2.yaml", "4217e69737"),  # E036
+    ("modern/i006_wd8e-2_hidden.yaml", "4423402d14"),  # E037
+    ("modern/i006_wd8e-2_output.yaml", "6e0fb7724f"),  # E038
+    ("modern/i006_adamc_hidden.yaml", "f73812f3cc"),  # E039
 ])
 def test_queued_configs_have_the_run_ids_in_their_queues(rel, expected):
-    # q006 to q013 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
-    # i002_confirm_readout.py, i002_final_readout.py, i003_screen_readout.py and i003_final_readout.py name their runs
-    # by them): an edit that changes a run id must come with new queue entries and a new readout
+    # q006 to q014 were written against these ids (and analysis/e004_test_readout.py, i002_screen_readout.py,
+    # i002_confirm_readout.py, i002_final_readout.py, i003_screen_readout.py, i003_final_readout.py and
+    # i006_screen_readout.py name their runs by them): an edit that changes a run id must come with new queue entries
+    # and a new readout
     assert config_hash(cfg(rel)) == expected
 
 
@@ -452,6 +461,9 @@ I003_FIXES = {  # arm suffix: (record, the keys it sets)
     "bn": ("E025", {"model.norm": "batch"}),
     "b2": ("E026", {"optim.betas": [0.9, 0.95]}),
 }
+# The BatchNorm arms' EMAs were read with the live network's statistics (q012); since I005 a config states it, by an
+# explicit null of a runtime key that leaves the run ids as they were
+I003_BN_RUNTIME = {"runtime.ema_bn_reestimate_rows": None}
 I003_DIAG = {"runtime.diagnostics": True, "runtime.diag_window_steps": 25, "runtime.diag_probe_every_steps": 250}
 I003_REPLAYS = {  # E023's configs: (the config whose runs they repeat, experiment.name, seed of the queued run)
     "i003_replay_dropout01.yaml": ("i002_dropout0.1.yaml", "i003-replay-dropout01", 2),
@@ -471,10 +483,12 @@ def _arm_files():
 def test_i003_arm_differs_from_its_bed_only_in_its_fix(bed, suffix, name):
     rec, keys = I003_FIXES[suffix]
     base, arm = cfg(f"modern/{I003_BEDS[bed][0]}"), cfg(f"modern/{name}")
-    assert changed(base, arm) == {"experiment.name", *keys}
+    runtime = I003_BN_RUNTIME if suffix == "bn" else {}
+    assert changed(base, arm) == {"experiment.name", *keys, *runtime}
+    assert diff_configs([base, arm]) == {k: [get_path(base, k), v] for k, v in keys.items()}  # the run id's part
     assert arm["experiment"]["name"] == "i003-" + name.removeprefix("i003_").removesuffix(".yaml").replace("_", "-")
-    for key, value in keys.items():
-        got = get_path(arm, key)
+    for key, value in {**keys, **runtime}.items():
+        got = get_path(arm, key, "<absent>")
         assert got == value and type(got) is type(value), key
     assert not get_path(arm, "runtime.diagnostics")  # the arms run without the step-level diagnostics
 
@@ -644,3 +658,166 @@ def test_i003_final_readout_names_the_queued_runs():
     c = cfg("modern/i003_final.yaml")
     assert mod.BN_REESTIMATE == {"rows": BN_ROWS, "batch_size": c["train"]["batch_size"],
                                  "batches": BN_ROWS // c["train"]["batch_size"], "seed": BN_ROWS_SEED}
+
+
+# ---------------------------------------------------------------- I005: how each config reads BatchNorm networks' EMAs
+CONFIGS = sorted(p.relative_to(REPO / "configs").as_posix() for p in (REPO / "configs").rglob("*.yaml"))
+BN_EMA_CONFIGS = {  # every config that resolves to BatchNorm with weight EMAs, and its runtime.ema_bn_reestimate_rows:
+    "modern/i003_dropout01_bn.yaml": None,  # q012 (E025) read the EMAs with the live network's statistics
+    "modern/i003_wd4e-2_bn.yaml": None,
+    "modern/i003_wd2e-2_bn.yaml": None,
+    "modern/i003_final.yaml": BN_ROWS,  # q013 (E028, E029) re-estimated them
+    "modern/i003_final_wd4e-2.yaml": BN_ROWS,
+    "modern/i006_control.yaml": BN_ROWS,  # q014 (E035-E039) re-estimates them
+    "modern/i006_wd8e-2.yaml": BN_ROWS,
+    "modern/i006_wd8e-2_hidden.yaml": BN_ROWS,
+    "modern/i006_wd8e-2_output.yaml": BN_ROWS,
+    "modern/i006_adamc_hidden.yaml": BN_ROWS,
+}
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_every_config_loads_and_states_how_a_batchnorm_networks_emas_are_read(rel):
+    # higgs.train refuses a BatchNorm network with weight EMAs whose runtime section leaves the key out (I005)
+    c = cfg(rel)
+    lo, hi = data.feature_columns(c["data"])
+    with torch.device("meta"):  # the configured network, without memory or random numbers
+        model = build_model(hi - lo, c["model"])
+    bn_ema = bool(batchnorm_layers(model)) and bool((c.get("train") or {}).get("ema_windows_epochs"))
+    assert bn_ema == (rel in BN_EMA_CONFIGS)
+    assert not train.ema_bn_choice_missing(c) and not train.ema_bn_choice_missing(c, model)
+    if bn_ema:
+        rows = c["runtime"]["ema_bn_reestimate_rows"]
+        assert rows == BN_EMA_CONFIGS[rel] and type(rows) is type(BN_EMA_CONFIGS[rel])
+
+
+# ---------------------------------------------------------------- I006's screen, E035-E039 (queue q014)
+I006 = {  # file: (record, experiment.name, run-id hash, the optim keys it sets against the control)
+    "i006_control.yaml": ("E035-i006-screen-control-batchnorm-mlp-weight", "i006-control", "92e932d6a4", {}),
+    "i006_wd8e-2.yaml": ("E036-i006-screen-weight-decay-8e-2-on-all-six", "i006-wd8e-2", "4217e69737",
+                         {"optim.weight_decay": 8.0e-2}),
+    "i006_wd8e-2_hidden.yaml": ("E037-i006-screen-weight-decay-8e-2-on-the-hid", "i006-wd8e-2-hidden", "4423402d14",
+                                {"optim.weight_decay_hidden": 8.0e-2, "optim.weight_decay_output": 2.0e-2}),
+    "i006_wd8e-2_output.yaml": ("E038-i006-screen-weight-decay-8e-2-on-the-out", "i006-wd8e-2-output", "6e0fb7724f",
+                                {"optim.weight_decay_hidden": 2.0e-2, "optim.weight_decay_output": 8.0e-2}),
+    "i006_adamc_hidden.yaml": ("E039-i006-screen-corrected-decay-adamc-on-the", "i006-adamc-hidden", "f73812f3cc",
+                               {"optim.weight_decay_hidden": 2.0e-2, "optim.weight_decay_output": 2.0e-2,
+                                "optim.weight_decay_schedule": "corrected"}),
+}
+I006_ORDER = list(I006)  # the queue's order within each seed
+I006_GROUPS = {  # file: (hidden matrices' decay, output layer's decay, schedule; None: one group of six matrices)
+    "i006_control.yaml": (2.0e-2, 2.0e-2, None),
+    "i006_wd8e-2.yaml": (8.0e-2, 8.0e-2, None),
+    "i006_wd8e-2_hidden.yaml": (8.0e-2, 2.0e-2, "constant"),
+    "i006_wd8e-2_output.yaml": (2.0e-2, 8.0e-2, "constant"),
+    "i006_adamc_hidden.yaml": (2.0e-2, 2.0e-2, "corrected"),
+}
+I006_HIDDEN = [f"blocks.{i}.linear.weight" for i in range(5)]
+
+
+def test_i006_control_is_bed_d_with_its_emas_read_on_reestimated_statistics():
+    # E035, Setup: bed D of I003's screen (E025's BatchNorm arm at weight decay 2e-2), its EMAs read at every epoch on
+    # re-estimated BatchNorm statistics and kept at their bests: runtime keys, so the run id is bed D's, under a new
+    # experiment.name (the same name would resume q012's finished runs)
+    bed, ctl = cfg("modern/i003_wd2e-2_bn.yaml"), cfg("modern/i006_control.yaml")
+    assert changed(bed, ctl) == {"experiment.name", "runtime.ema_bn_reestimate_rows", "runtime.ema_eval_every_epochs",
+                                 "runtime.ema_keep_best"}
+    assert diff_configs([bed, ctl]) == {}  # nothing that enters the run id
+    assert config_hash(ctl) == config_hash(bed) == "92e932d6a4"
+    assert ctl["experiment"]["name"] == "i006-control" != bed["experiment"]["name"]
+    rt = ctl["runtime"]
+    assert (rt["ema_bn_reestimate_rows"], rt["ema_eval_every_epochs"], rt["ema_keep_best"]) == (BN_ROWS, 1, True)
+    assert type(rt["ema_bn_reestimate_rows"]) is int and BN_ROWS % ctl["train"]["batch_size"] == 0
+    assert [ema_name(k) for k in ctl["train"]["ema_windows_epochs"]] == ["ema1", "ema5"]
+    assert (ctl["train"]["max_epochs"], ctl["train"]["early_stopping"]["min_epochs"]) == (40, 40)
+    assert ctl["train"]["select"] == "final" and ctl["train"]["final_test"] is False
+    assert ctl["model"]["widths"] == [512] * 5 and ctl["model"]["norm"] == "batch" and ctl["model"]["dropout"] == 0.0
+    o = ctl["optim"]
+    assert (o["name"], o["lr"], o["weight_decay"], o["l2_coeff"]) == ("adamw", 4.0e-3, 2.0e-2, 0.0)
+    assert not any(k in o for k in train.WD_SPLIT_KEYS)
+    assert ctl["schedule"]["lr"]["kind"] == "cosine" and ctl["schedule"]["lr"]["warmup_epochs"] == 1
+    assert ctl["data"] == cfg("modern/i003_final.yaml")["data"]  # the full protocol data of every comparison
+
+
+@pytest.mark.parametrize("name", I006_ORDER[1:])
+def test_i006_arm_differs_from_the_control_only_in_its_keys(name):
+    rec, exp, h, keys = I006[name]
+    ctl, arm = cfg("modern/i006_control.yaml"), cfg(f"modern/{name}")
+    assert changed(ctl, arm) == {"experiment.name", *keys}
+    assert set(diff_configs([ctl, arm])) == set(keys)  # every key it sets enters the run id
+    for k, v in keys.items():
+        assert get_path(arm, k) == v and type(get_path(arm, k)) is type(v), k
+    assert (arm["experiment"]["name"], config_hash(arm)) == (exp, h)
+    assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+
+
+@pytest.mark.parametrize("name", I006_ORDER)
+def test_i006_configs_build_their_decay_groups(name):
+    c = cfg(f"modern/{name}")
+    hidden, output, schedule = I006_GROUPS[name]
+    model = build_model(28, c["model"])
+    opt, l2_in_loss = train.make_optimizer(model, c["optim"])
+    names = {id(p): n for n, p in model.named_parameters()}
+    groups = [([names[id(p)] for p in g["params"]], g["weight_decay"], g.get("decay_group")) for g in opt.param_groups]
+    other = [n for n in names.values() if n not in I006_HIDDEN + ["out.weight"]]
+    assert not l2_in_loss and len(other) == 5 * 3 + 1  # each block's bias, BatchNorm gain and shift; the output bias
+    if schedule is None:  # the one group of before
+        assert hidden == output and groups == [(I006_HIDDEN + ["out.weight"], hidden, None), (other, 0.0, None)]
+        assert train.weight_decay_split(c["optim"]) is None
+    else:
+        assert groups == [(I006_HIDDEN, hidden, "hidden"), (["out.weight"], output, "output"), (other, 0.0, "none")]
+        assert train.weight_decay_split(c["optim"]) == {"hidden": hidden, "output": output, "schedule": schedule}
+
+
+@pytest.mark.parametrize("rel", CONFIGS)
+def test_no_config_but_the_i006_arms_splits_the_decay(rel):
+    split = train.weight_decay_split(cfg(rel).get("optim") or {})
+    name = rel.removeprefix("modern/")
+    assert (split is None) == (I006_GROUPS.get(name, (0, 0, None))[2] is None), rel
+
+
+def test_q014_runs_the_screen_seed_major_with_its_run_ids():
+    q = load_yaml(REPO / "queue" / "q014-i006-screen.yaml")
+    assert q["name"] == "q014-i006-screen" and q["estimated_hours"] == pytest.approx(7.7)
+    for needle in ("test_weight_decay_groups_mps.py", "HIGGS_MPS_CHECK=1", "q007-dn6-published.yaml", "--notify",
+                   "i006_screen_readout.py", "No test evaluation"):
+        assert needle in q["description"], needle
+    runs = q["runs"]
+    assert len(runs) == 15
+    for i, e in enumerate(runs):
+        name, seed = I006_ORDER[i % 5], 1 + i // 5
+        assert (e["config"], e["seeds"], e["record"]) == (f"configs/modern/{name}", [seed], I006[name][0])
+        assert not e.get("overrides") and e["note"].startswith(f"{I006[name][0][:4]} seed {seed} ")
+        assert f"(run id {_run_id(f'modern/{name}', seed)})" in e["note"]
+    # the two terminals' lists cover every entry once, and each terminal reaches every seed
+    only = [sorted(map(int, m.split(","))) for m in re.findall(r"--only ([\d,]+)", q["description"])]
+    assert len(only) == 2 and sorted(only[0] + only[1]) == list(range(15))
+    assert all({1 + i // 5 for i in part} == {1, 2, 3} for part in only)
+
+
+def test_i006_readout_names_the_queued_runs():
+    path = REPO / "analysis" / "i006_screen_readout.py"
+    spec = importlib.util.spec_from_file_location("i006_screen_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    assert list(mod.ARMS) == ["E035", "E036", "E037", "E038", "E039"] and mod.CONTROL == "E035"
+    for (key, arm), name in zip(mod.ARMS.items(), I006_ORDER):
+        rec, exp, h, keys = I006[name]
+        c = cfg(f"modern/{name}")
+        assert (arm.config, arm.record, arm.name, arm.hash) == (f"modern/{name}", rec, exp, h) and key == rec[:4]
+        assert mod.RUN_IDS[key] == {s: _run_id(f"modern/{name}", s) for s in (1, 2, 3)}
+        for k, v in arm.optim.items():  # what the readout checks in each run's config.yaml (None: absent)
+            assert get_path(c, f"optim.{k}") == v and type(get_path(c, f"optim.{k}")) is type(v), (key, k)
+        assert arm.schedule == I006_GROUPS[name][2]
+    q = load_yaml(REPO / mod.QUEUE)
+    queued = sorted(_run_id(e["config"].removeprefix("configs/"), e["seeds"][0]) for e in q["runs"])
+    assert queued == sorted(r for v in mod.RUN_IDS.values() for r in v.values())
+    from higgs.diagnostics import weight_norm_names
+    from higgs.ema import BN_ROWS_SEED
+    c = cfg("modern/i006_control.yaml")
+    assert mod.BN_REESTIMATE == {"rows": BN_ROWS, "batch_size": c["train"]["batch_size"],
+                                 "batches": BN_ROWS // c["train"]["batch_size"], "seed": BN_ROWS_SEED}
+    assert (mod.LR_MAX, mod.WD, mod.EPOCHS) == (c["optim"]["lr"], c["optim"]["weight_decay"], c["train"]["max_epochs"])
+    assert mod.HIDDEN == I006_HIDDEN and mod.OUTPUT == ["out.weight"]
+    assert list(mod.NORMS) == weight_norm_names(build_model(28, c["model"]))

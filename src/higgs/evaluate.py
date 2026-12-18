@@ -18,7 +18,9 @@ have stopped; ``ema<k>`` (e.g. ``ema5``) the weight EMA with a k-epoch window at
 EMA readouts (the epoch is in the checkpoint and in the output's ``epoch``). EMA checkpoints
 of BatchNorm networks hold the statistics their readout used: re-estimated for the averaged
 weights with ``runtime.ema_bn_reestimate_rows`` (the output then carries ``bn_reestimate``),
-else the live network's.
+else the live network's (I005: the checkpoint has no ``bn_reestimate``; its readout is not one
+of the averaged weights, a warning goes to stderr and the output carries
+``bn_live_statistics: true``).
 Non-final checkpoints write ``eval/<split>@<checkpoint>.json`` and
 ``..._scores.npz`` (address them as ``--split test@best`` in ``labmind delong``
 and ``labmind ensemble``), so they never overwrite the final model's results.
@@ -61,6 +63,7 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
     import torch
 
     from higgs.data import load_split
+    from higgs.ema import batchnorm_layers
     from higgs.model import build_model
     from higgs.train import evaluation_record, pick_device, predict
 
@@ -85,6 +88,14 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
     model = build_model(x.shape[1], cfg["model"]).to(dev)
     saved = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     model.load_state_dict(saved["model"])
+    # I005: an EMA checkpoint of a BatchNorm network without bn_reestimate holds the live network's BatchNorm statistics
+    live_bn = (_EMA_CHECKPOINT.match(checkpoint) is not None and saved.get("bn_reestimate") is None
+               and bool(batchnorm_layers(model)))
+    if live_bn:
+        print(f"[higgs] WARNING: {rec.run_id}, checkpoint {checkpoint}: the BatchNorm statistics in this EMA "
+              "checkpoint are the live network's, not statistics of the averaged weights (issue I005: the run did not "
+              "re-estimate them, runtime.ema_bn_reestimate_rows absent or null), so this readout is not one of the "
+              "averaged weights", file=sys.stderr, flush=True)
     loss, scores = predict(model, torch.from_numpy(x).to(dev), torch.from_numpy(y).to(dev),
                            int((cfg.get("runtime") or {}).get("eval_batch_size", 65536)))
     out = evaluation_record(y, scores, loss, cfg)
@@ -93,6 +104,8 @@ def evaluate_run(run_dir: str | Path, split: str = "test", checkpoint: str = "fi
                if checkpoint == "final" else saved.get("epoch"))
     if saved.get("bn_reestimate") is not None:  # an EMA whose BatchNorm statistics were re-estimated for its weights
         out["bn_reestimate"] = saved["bn_reestimate"]
+    elif live_bn:  # an EMA read with the live network's BatchNorm statistics (I005)
+        out["bn_live_statistics"] = True
     stem = split if checkpoint == "final" else f"{split}@{checkpoint}"
     (run_dir / "eval").mkdir(exist_ok=True)
     write_json(run_dir / "eval" / f"{stem}.json", out)

@@ -10,7 +10,8 @@ MPS: A with the switch off and EMA readouts every 5 epochs (E019's settings), B 
 and readouts every epoch (E022's settings). It passes if A and B are bit-identical, so that MPS is deterministic here,
 and A and C are bit-identical: the model, optimizer and EMA state in checkpoints/last.pt (and the training state
 beside them), every live metric (training-loss lines; the validation loss, AUC and objective of every epoch; the EMA
-readouts at every epoch where A reads them; eval/val.json; summary.json), and the other checkpoints both runs write.
+readouts at every epoch where A reads them; eval/val.json; summary.json, but the record of each EMA's best readout and
+I006's drop from it, which depend on the epochs read), and the other checkpoints both runs write.
 Generator states are not compared: E022's network has no dropout. If A and B differ, the check cannot be exact and the
 test fails saying so. About 20-40 s.
 
@@ -34,6 +35,12 @@ NAMES = ("ema1", "ema5")
 EMA_KEYS = tuple(f"{m}_{n}" for m in ("auc", "loss") for n in NAMES)
 LIVE = ("epoch", "step", "auc", "loss", "objective", "lr", "momentum")  # an 'eval' record's live-weight metrics
 TIMING = ("t", "samples_per_s", "evaluated_at", "session_seconds", "samples_per_second", "active_seconds")
+# the training state's entries that only the EMA readouts decide: the throughput log, the kept EMAs' record and
+# I006's drop bookkeeping
+READOUT_STATE = ("samples_per_s", "ema_best", "ema_drop")
+# I006's issue-metric fields of summary.json: each EMA's best readout and the drop from it, which depend on the
+# epochs read (as summary.json's ema.best)
+EMA_DROP_SUMMARY = tuple(f"auc_{n}_{k}" for n in NAMES for k in ("drop", "drop_epoch", "peak", "peak_epoch"))
 EPOCHS = 12
 
 # E022's network and optimizer settings (configs/modern/i002_final.yaml), scaled down: 3x128 instead of 5x512, batch 32
@@ -118,7 +125,7 @@ def differences(a, b) -> list[str]:
     for key in ("model", "optimizer", "ema"):
         if not same(x[key], y[key]):
             out.append(f"last.pt {key}")
-    if not same(without(x["state"], "samples_per_s", "ema_best"), without(y["state"], "samples_per_s", "ema_best")):
+    if not same(without(x["state"], *READOUT_STATE), without(y["state"], *READOUT_STATE)):
         out.append("last.pt training state")
     for name in ("best", "es_trigger", *NAMES):  # the other checkpoints the switch-off run writes
         if (a.path / "checkpoints" / f"{name}.pt").is_file() and not same(load(a, name), load(b, name)):
@@ -134,7 +141,7 @@ def differences(a, b) -> list[str]:
     for stem in ("val", *(f"val@{n}" for n in NAMES)):
         if eval_json(a, stem) != eval_json(b, stem):
             out.append(f"eval/{stem}.json")
-    sa, sb = without(a.summary, *TIMING), without(b.summary, *TIMING)
+    sa, sb = without(a.summary, *TIMING, *EMA_DROP_SUMMARY), without(b.summary, *TIMING, *EMA_DROP_SUMMARY)
     sb["ema"] = without(sb.get("ema") or {}, "best")
     if sa != sb:
         out.append("summary.json")

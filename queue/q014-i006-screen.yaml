@@ -1,0 +1,73 @@
+name: q014-i006-screen
+description: "I006's screen (fix study step 3): E035-E039, 15 runs of the BatchNorm MLP on the full protocol data (train rows [0, 10M), the whole 500k validation split), 40 epochs, seeds 1-3, one entry per run, seed-major: entries 0-4 are seed 1 of E035, E036, E037, E038 and E039, entries 5-9 seed 2, entries 10-14 seed 3. E035 (control, configs/modern/i006_control.yaml): bed D of I003's screen (configs/modern/i003_wd2e-2_bn.yaml, weight decay 2e-2 on all six weight matrices) with the 1- and 5-epoch EMAs read on validation at every epoch, kept at their best val AUC and read with BatchNorm statistics re-estimated on 262,144 fixed training rows (runtime keys, I005); its training hash is bed D's (92e932d6a4), under the new name i006-control so that it does not resume q012's finished runs. E036: weight decay 8e-2 on all six (optim.weight_decay; i006-wd8e-2/4217e69737). E037: 8e-2 on the five hidden weight matrices, 2e-2 on the output layer's (optim.weight_decay_hidden, optim.weight_decay_output; i006-wd8e-2-hidden/4423402d14). E038: 2e-2 hidden, 8e-2 output (i006-wd8e-2-output/6e0fb7724f). E039: corrected decay (AdamC) on the hidden matrices, 2e-2 x lr_t / 4e-3 at every step, 2e-2 constant on the output layer's (optim.weight_decay_schedule: corrected; i006-adamc-hidden/f73812f3cc). Each config differs from the control only in experiment.name and its optim keys (tests/test_configs.py). Every run logs I006's issue metric at every EMA readout (auc_ema1_drop with auc_ema1_peak and auc_ema1_peak_epoch, the same for ema5, in metrics.jsonl; auc_ema1_drop, _drop_epoch, _peak and _peak_epoch in summary.json) and each Linear layer's weight norm at every epoch (weight_norm_h1 to _h5, weight_norm_out); E037-E039 log their decay groups (event weight_decay_groups), and E039 the hidden matrices' decay in every training and validation record (weight_decay_hidden). The decision rules are in the records; analysis/i006_screen_readout.py applies them and was written and checked on fake run directories before these runs (--selftest, tests/test_i006_screen_readout.py). No test evaluation. Alone on the GPU about 7.7 h (7.4-8.4 h): about 31 min per run (30-33), from E028's and E029's 120-epoch runs of the same network with the same EMA readouts and re-estimation, 44.4-50.1 s per epoch alone (median 45.3; labmind runs); q012's bed D runs, with fewer EMA readouts and no re-estimation, took 29.0-29.3 min. The split decay groups and the corrected decay add one Python float per step and no kernel (AdamW updates each tensor on its own on MPS). Run it alone: beside q007 it would take about 11.5 h (10.9-12.3 h), at the 63-71% of solo speed that q006's batch-1024 runs had beside q007, while q007 itself slows to about a third, so two runs sharing this GPU do about one solo run's worth of work between them. Stop q007 first (Ctrl-C once in its terminal; the same command resumes it later). Before the queue, the MPS check (tests/test_weight_decay_groups_mps.py: four short MPS runs, the decay in one group, again, split into hidden and output groups of the same value, and without the weight-norm readings, must train bit-identically; q014 does not start otherwise); after it, q007 resumes whatever happened: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_weight_decay_groups_mps.py && .venv.nosync/bin/labmind queue run queue/q014-i006-screen.yaml --notify; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify (the part after ';' resumes q007 whatever happened before it, so a Ctrl-C during q014 starts q007 at once; with HIGGS_MPS_CHECK=1 on a machine without MPS the check fails rather than skipping). Split across two terminals, with q007 stopped, only if two batch-1024 runs share the GPU better than one after the other (not measured; 8 entries against 7, so the split saves time only above 1.07x): terminal 1: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_weight_decay_groups_mps.py && .venv.nosync/bin/labmind queue run queue/q014-i006-screen.yaml --only 0,2,4,6,8,10,12,14 --notify; .venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify; terminal 2, at the same time: HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_weight_decay_groups_mps.py && .venv.nosync/bin/labmind queue run queue/q014-i006-screen.yaml --only 1,3,5,7,9,11,13 --notify. Then the readout on the CPU, JSON files only (q007 can train meanwhile): .venv.nosync/bin/python analysis/i006_screen_readout.py (--json <file> writes the numbers). Memory as q012's bed D runs (the re-estimation rows add 29 MB on the GPU); disk about 0.75 GB (about 50 MB per run: bed D's 47 MB and the two kept EMA checkpoints, 4.3 MB each)."
+created: '2026-12-17'
+created_by: agent
+estimated_hours: 7.7
+runs:
+  # One entry per run, so a queue stopped early leaves whole runs, and an interrupted run resumes where it stopped
+  # (bit-identical, the kept EMAs, their re-estimated BatchNorm statistics and the issue metric's peak included).
+  # analysis/i006_screen_readout.py finds the runs as runs/<experiment.name>/<hash>-s<seed> and needs exactly one per
+  # seed with the run ids below: do not train these configs with overrides inside this project. Every arm has its own
+  # experiment.name: the control's training hash is bed D's (92e932d6a4, q012), and runtime keys are not part of the
+  # run id. A stop_reason "early_stopping" at epoch 40 is not an early stop: MonitorBased is deferred to min_epochs.
+  # Never evaluate these runs on the test split.
+  - config: configs/modern/i006_control.yaml
+    seeds: [1]
+    note: "E035 seed 1 (run id i006-control/92e932d6a4-s1): control, weight decay 2e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E035-i006-screen-control-batchnorm-mlp-weight
+  - config: configs/modern/i006_wd8e-2.yaml
+    seeds: [1]
+    note: "E036 seed 1 (run id i006-wd8e-2/4217e69737-s1): weight decay 8e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E036-i006-screen-weight-decay-8e-2-on-all-six
+  - config: configs/modern/i006_wd8e-2_hidden.yaml
+    seeds: [1]
+    note: "E037 seed 1 (run id i006-wd8e-2-hidden/4423402d14-s1): weight decay 8e-2 on the hidden weight matrices, 2e-2 on the output layer's; about 31 min (30-33)"
+    record: E037-i006-screen-weight-decay-8e-2-on-the-hid
+  - config: configs/modern/i006_wd8e-2_output.yaml
+    seeds: [1]
+    note: "E038 seed 1 (run id i006-wd8e-2-output/6e0fb7724f-s1): weight decay 2e-2 on the hidden weight matrices, 8e-2 on the output layer's; about 31 min (30-33)"
+    record: E038-i006-screen-weight-decay-8e-2-on-the-out
+  - config: configs/modern/i006_adamc_hidden.yaml
+    seeds: [1]
+    note: "E039 seed 1 (run id i006-adamc-hidden/f73812f3cc-s1): corrected decay (AdamC) on the hidden weight matrices, 2e-2 x lr_t / 4e-3; 2e-2 constant on the output layer's; about 31 min (30-33)"
+    record: E039-i006-screen-corrected-decay-adamc-on-the
+  - config: configs/modern/i006_control.yaml
+    seeds: [2]
+    note: "E035 seed 2 (run id i006-control/92e932d6a4-s2): control, weight decay 2e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E035-i006-screen-control-batchnorm-mlp-weight
+  - config: configs/modern/i006_wd8e-2.yaml
+    seeds: [2]
+    note: "E036 seed 2 (run id i006-wd8e-2/4217e69737-s2): weight decay 8e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E036-i006-screen-weight-decay-8e-2-on-all-six
+  - config: configs/modern/i006_wd8e-2_hidden.yaml
+    seeds: [2]
+    note: "E037 seed 2 (run id i006-wd8e-2-hidden/4423402d14-s2): weight decay 8e-2 on the hidden weight matrices, 2e-2 on the output layer's; about 31 min (30-33)"
+    record: E037-i006-screen-weight-decay-8e-2-on-the-hid
+  - config: configs/modern/i006_wd8e-2_output.yaml
+    seeds: [2]
+    note: "E038 seed 2 (run id i006-wd8e-2-output/6e0fb7724f-s2): weight decay 2e-2 on the hidden weight matrices, 8e-2 on the output layer's; about 31 min (30-33)"
+    record: E038-i006-screen-weight-decay-8e-2-on-the-out
+  - config: configs/modern/i006_adamc_hidden.yaml
+    seeds: [2]
+    note: "E039 seed 2 (run id i006-adamc-hidden/f73812f3cc-s2): corrected decay (AdamC) on the hidden weight matrices, 2e-2 x lr_t / 4e-3; 2e-2 constant on the output layer's; about 31 min (30-33)"
+    record: E039-i006-screen-corrected-decay-adamc-on-the
+  - config: configs/modern/i006_control.yaml
+    seeds: [3]
+    note: "E035 seed 3 (run id i006-control/92e932d6a4-s3): control, weight decay 2e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E035-i006-screen-control-batchnorm-mlp-weight
+  - config: configs/modern/i006_wd8e-2.yaml
+    seeds: [3]
+    note: "E036 seed 3 (run id i006-wd8e-2/4217e69737-s3): weight decay 8e-2 on all six weight matrices; about 31 min (30-33)"
+    record: E036-i006-screen-weight-decay-8e-2-on-all-six
+  - config: configs/modern/i006_wd8e-2_hidden.yaml
+    seeds: [3]
+    note: "E037 seed 3 (run id i006-wd8e-2-hidden/4423402d14-s3): weight decay 8e-2 on the hidden weight matrices, 2e-2 on the output layer's; about 31 min (30-33)"
+    record: E037-i006-screen-weight-decay-8e-2-on-the-hid
+  - config: configs/modern/i006_wd8e-2_output.yaml
+    seeds: [3]
+    note: "E038 seed 3 (run id i006-wd8e-2-output/6e0fb7724f-s3): weight decay 2e-2 on the hidden weight matrices, 8e-2 on the output layer's; about 31 min (30-33)"
+    record: E038-i006-screen-weight-decay-8e-2-on-the-out
+  - config: configs/modern/i006_adamc_hidden.yaml
+    seeds: [3]
+    note: "E039 seed 3 (run id i006-adamc-hidden/f73812f3cc-s3): corrected decay (AdamC) on the hidden weight matrices, 2e-2 x lr_t / 4e-3; 2e-2 constant on the output layer's; about 31 min (30-33)"
+    record: E039-i006-screen-corrected-decay-adamc-on-the

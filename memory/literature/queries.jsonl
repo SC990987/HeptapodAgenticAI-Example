@@ -153,3 +153,101 @@
 {"at":"2026-12-15T22:44:58Z","kind":"citations:s2","query":"2302.12902 Adam","results":["2412.17113","2505.15345","2602.01460","2605.01968","2406.09079","2611.19477","2606.09762","2412.18790","2612.17786","2611.30081","2609.31589"]}
 {"at":"2026-12-15T23:08:04Z","kind":"arxiv","query":"id:2612.17786 OR id:2005.06195","results":["2612.17786v1","2005.06195v1"],"categories":[]}
 {"at":"2026-12-15T23:13:41Z","kind":"arxiv","query":"id:2411.18141 OR id:2611.41174 OR id:2306.04449 OR id:2008.02387 OR id:2501.06842 OR id:2304.09871 OR id:2412.17113 OR id:2410.09754 OR id:2407.01704 OR id:2502.11034 OR id:2502.17055 OR id:1903.06733 OR id:1607.06450 OR id:1903.10520","results":["2306.04449v1","2412.17113v1","2611.41174v1","1903.10520v2","2410.09754v2","2411.18141v1","2407.01704v1","2501.06842v2","1607.06450v1","2304.09871v2","1903.06733v3","2502.17055v5","2008.02387v3","2502.11034v4"],"categories":[]}
+{"at":"2026-12-17T23:32:22Z","kind":"arxiv","query":"ti:\"Rethinking\" AND ti:\"BatchNorm\"","results":["2105.07576v1"],"categories":[]}
+{"at":"2026-12-17T23:32:23Z","kind":"arxiv","query":"abs:\"batch normalization\" AND abs:\"population statistics\"","results":["2203.10778v1","2303.07651v2","2009.13333v4","2003.12327v1","2209.08898v1","2006.11007v1","2210.05153v1","2205.05671v1","2408.13991v1"],"categories":[]}
+{"at":"2026-12-17T23:32:24Z","kind":"arxiv","query":"abs:\"weight averaging\" AND abs:\"batch normalization\"","results":["1705.08011v2","2107.08371v1","2112.05666v2","2403.18870v3"],"categories":[]}
+{"at":"2026-12-17T23:32:30Z","kind":"arxiv","query":"abs:\"batch normalization\" AND abs:\"exponential moving average\" AND abs:teacher","results":["2101.08482v2"],"categories":[]}
+{"at":"2026-12-17T23:32:30Z","kind":"arxiv","query":"abs:\"re-estimation\" AND abs:\"batch normalization\" AND abs:quantization","results":[],"categories":[]}
+{"at":"2026-12-17T23:32:31Z","kind":"arxiv","query":"abs:\"adaptive batch normalization\" AND abs:pruning","results":["2007.02491v2","2212.01977v2"],"categories":[]}
+{"at":"2026-12-17T23:32:36Z","kind":"arxiv","query":"abs:\"quantization\" AND abs:\"batch-normalization statistics\"","results":["2408.13925v1","2111.02625v1","2203.11086v2","2103.15263v2","2301.07266v2","2109.04186v3"],"categories":[]}
+{"at":"2026-12-17T23:32:37Z","kind":"arxiv","query":"ti:\"Overcoming Oscillations\"","results":["2203.11086v2"],"categories":[]}
+{"at":"2026-12-17T23:32:37Z","kind":"arxiv","query":"abs:interpolation AND abs:\"batchnorm statistics\"","results":[],"categories":[]}
+{"at":"2026-12-17T23:32:38Z","kind":"arxiv","query":"ti:REPAIR AND abs:interpolation","results":["2211.08403v3","2605.01919v2","2608.28826v1","1207.0879v1","2609.04756v1"],"categories":[]}
+{"at":"2026-12-17T23:32:38Z","kind":"arxiv","query":"abs:slimmable AND abs:\"batch normalization\" AND abs:statistics","results":[],"categories":[]}
+{"at":"2026-12-17T23:32:45Z","kind":"citations:s2","query":"1803.05407 batch normalization statistics","results":["2609.08901","2609.11490","2407.13771","10.3390/s26217043","2601.23131","10.1145/3700439","2410.21676","2403.12350","2407.08296","2505.06977","2506.07254","2410.19780","10.1109/TAI.2023.3323918","2402.14648","2605.19095","2507.09846","2409.20139","2404.02241","2603.00618","2407.00568"]}
+{"at":"2026-12-17T23:32:46Z","kind":"citations:s2","query":"2105.07576 moving average","results":["2609.11490","10.1109/TIM.2023.3265636","2106.03743","2306.15742","2509.23791","2605.22432","2611.39861"]}
+{"at":"2026-12-17T23:33:11Z","kind":"arxiv","query":"ti:\"Exponential Moving Average Normalization\"","results":["2101.08482v2"],"categories":[]}
+{"at":"2026-12-17T23:33:11Z","kind":"arxiv","query":"ti:\"Overcoming Oscillations in Quantization-Aware Training\"","results":["2203.11086v2"],"categories":[]}
+{"at":"2026-12-17T23:33:12Z","kind":"arxiv","query":"ti:\"REPAIR: REnormalizing Permuted Activations\"","results":["2211.08403v3"],"categories":[]}
+{"at":"2026-12-17T23:33:12Z","kind":"arxiv","query":"ti:\"EagleEye: Fast Sub-net Evaluation\"","results":["2007.02491v2"],"categories":[]}
+{"at":"2026-12-17T23:33:13Z","kind":"arxiv","query":"ti:\"The BatchNorm Illusion\"","results":["2609.08901v2"],"categories":[]}
+{"at":"2026-12-17T23:33:13Z","kind":"arxiv","query":"ti:\"Published Unlearning Numbers Move Per Checkpoint\"","results":["2609.11490v1"],"categories":[]}
+{"at":"2026-12-17T23:33:14Z","kind":"arxiv","query":"ti:\"Rethinking\" AND ti:\"BatchNorm\"","results":["2105.07576v1"],"categories":[]}
+{"at":"2026-12-17T23:33:14Z","kind":"arxiv","query":"ti:\"Delving into the Estimation Shift of Batch Normalization\"","results":["2203.10778v1"],"categories":[]}
+{"at":"2026-12-17T23:33:31Z","kind":"arxiv","query":"ti:\"Momentum Teacher\" AND abs:statistics","results":["2101.07525v1"],"categories":[]}
+{"at":"2026-12-17T23:33:32Z","kind":"arxiv","query":"ti:\"How to Scale Your EMA\"","results":["2307.13813v3"],"categories":[]}
+{"at":"2026-12-17T23:33:32Z","kind":"arxiv","query":"abs:\"batch normalization\" AND abs:\"mean teacher\" AND abs:statistics","results":["2407.07586v1","2611.27060v1"],"categories":[]}
+{"at":"2026-12-17T23:33:33Z","kind":"citations:s2","query":"2105.07576 precise","results":["2307.08618","2509.23791","2302.12444"]}
+{"at":"2026-12-17T23:33:34Z","kind":"citations:s2","query":"2105.07576 recalibrat","results":["2609.11490"]}
+{"at":"2026-12-17T23:35:34Z","kind":"arxiv","query":"ti:\"L2 Regularization versus Batch and Weight Normalization\"","results":["1706.05350v1"],"categories":[]}
+{"at":"2026-12-17T23:35:35Z","kind":"arxiv","query":"ti:\"Norm matters\"","results":["1803.01814v3","2505.11312v4","2611.07248v1"],"categories":[]}
+{"at":"2026-12-17T23:35:35Z","kind":"arxiv","query":"ti:\"exponential learning rate schedule\"","results":["1910.07454v3"],"categories":[]}
+{"at":"2026-12-17T23:35:36Z","kind":"arxiv","query":"ti:\"intrinsic learning rate\"","results":["2010.02916v1"],"categories":[]}
+{"at":"2026-12-17T23:35:39Z","kind":"arxiv","query":"ti:\"spherical motion dynamics\"","results":["2006.08419v4"],"categories":[]}
+{"at":"2026-12-17T23:35:39Z","kind":"arxiv","query":"ti:AdamP AND abs:\"scale-invariant\"","results":["2006.08217v3"],"categories":[]}
+{"at":"2026-12-17T23:35:40Z","kind":"arxiv","query":"ti:\"why gradients rapidly increase\"","results":["2506.02285v2"],"categories":[]}
+{"at":"2026-12-17T23:35:40Z","kind":"arxiv","query":"ti:\"periodic behavior\" AND abs:\"weight decay\"","results":["2106.15739v3"],"categories":[]}
+{"at":"2026-12-17T23:35:40Z","kind":"arxiv","query":"ti:\"three regimes\" AND abs:sphere","results":["1201.5862v1","2209.03695v3"],"categories":[]}
+{"at":"2026-12-17T23:35:44Z","kind":"arxiv","query":"abs:\"weight decay\" AND abs:\"normalization layers\" AND abs:\"learning rate schedule\"","results":["2506.02285v2","2511.07308v3","1910.07454v3","2605.26895v2"],"categories":[]}
+{"at":"2026-12-17T23:35:45Z","kind":"arxiv","query":"abs:\"effective learning rate\" AND abs:\"weight decay\" AND abs:\"scale-invariant\"","results":["2610.37647v2","2609.09116v1","2510.15262v1"],"categories":[]}
+{"at":"2026-12-17T23:35:48Z","kind":"arxiv","query":"id:2609.09116 OR id:2506.02285 OR id:2305.17212 OR id:2610.37647 OR id:2511.07308","results":["2609.09116v1","2506.02285v2","2511.07308v3","2610.37647v2","2305.17212v4"],"categories":[]}
+{"at":"2026-12-17T23:35:52Z","kind":"citations:s2","query":"2506.02285 weight decay schedule","results":["2605.23061","2609.09116","2606.16899","2510.12402","2603.28743","2605.19095","2510.15262","2606.25971","2605.04418","2607.23777","2512.08217","2608.08888","2510.06213","2601.20205","2605.06654","2608.28442"]}
+{"at":"2026-12-17T23:35:57Z","kind":"citations:s2","query":"2305.17212 generalization","results":["2501.04697","2403.18494","2506.14562","2604.22838","2305.15912","2601.04890","10.48550/arXiv.2403.18494","2611.19477","2610.35113"]}
+{"at":"2026-12-17T23:36:00Z","kind":"citations:s2","query":"1706.05350 overfitting","results":["1910.12911","2210.01117","10.1155/2020/2616510","10.1016/j.artmed.2021.102156","2204.02027","2206.05658","2410.03249","10.1117/12.2513034","10.1109/JSEN.2023.3295363","2011.00368","10.1109/IJCNN60899.2024.10650997","10.1556/606.2024.01068","2404.10971","1811.08056","10.32604/cmc.2025.061913","2102.03497","10.1109/AINIT61980.2024.10581504","2006.04406","10.3390/w18080905","10.1109/ITIoTSC60379.2023.00020","2305.13447","10.1117/12.2589394"]}
+{"at":"2026-12-17T23:36:01Z","kind":"citations:s2","query":"1706.05350 gamma","results":["1809.00846","1906.03548","2205.07260","2302.01947","2209.12119"]}
+{"at":"2026-12-17T23:36:06Z","kind":"arxiv","query":"id:1906.03548 OR id:2205.07260 OR id:2102.03497 OR id:1810.12281 OR id:2010.02916 OR id:1803.01814","results":["1810.12281v1","2010.02916v1","2205.07260v1","2102.03497v2","1803.01814v3","1906.03548v2"],"categories":[]}
+{"at":"2026-12-17T23:36:11Z","kind":"arxiv","query":"abs:\"weight decay\" AND abs:\"last layer\" AND abs:calibration","results":[],"categories":[]}
+{"at":"2026-12-17T23:36:11Z","kind":"arxiv","query":"abs:\"logit norm\" AND abs:overconfidence AND abs:training","results":[],"categories":[]}
+{"at":"2026-12-17T23:36:12Z","kind":"arxiv","query":"abs:\"effective learning rate\" AND abs:overfitting AND abs:\"batch normalization\"","results":["1706.05350v1","2509.23750v1","2303.11135v1","2102.03497v2"],"categories":[]}
+{"at":"2026-12-17T23:36:15Z","kind":"arxiv","query":"abs:\"logit\" AND abs:\"norm\" AND abs:overconfidence AND abs:\"weight decay\"","results":[],"categories":[]}
+{"at":"2026-12-17T23:36:15Z","kind":"arxiv","query":"ti:\"logit normalization\" AND abs:overconfidence","results":["2205.09310v2"],"categories":[]}
+{"at":"2026-12-17T23:36:16Z","kind":"arxiv","query":"abs:\"weight decay\" AND abs:\"classifier layer\" AND abs:\"norm\"","results":[],"categories":[]}
+{"at":"2026-12-17T23:36:25Z","kind":"arxiv","query":"ti:\"training dynamics of deep networks\" AND abs:\"L2 regularization\"","results":[],"categories":[]}
+{"at":"2026-12-17T23:37:35Z","kind":"citations:s2","query":"2102.03497","results":["2503.17500","10.3384/ecp208010"]}
+{"at":"2026-12-17T23:37:39Z","kind":"citations:s2","query":"2010.02916 generalization","results":["2206.07085","2302.07011","2102.12470","2109.14119","2404.04454","2003.03977","2106.15739","2303.11135","2410.22113","2401.11600","2305.15912","2311.14387","2311.11303","2607.21005","2610.35113","10.1109/ISIT62367.2026.11653618","2605.29152"]}
+{"at":"2026-12-17T23:40:11Z","kind":"citations:s2","query":"1906.03548 weight decay","results":["2103.01499","2008.02965","2305.16573","1902.05605","2104.08215","2403.19326","2112.12299","2205.07260","2007.03230","2507.04683","10.1109/WACV48630.2021.00265"]}
+{"at":"2026-12-17T23:42:47Z","kind":"citations:s2","query":"2506.02285 batch normalization","results":["2605.19095","2510.15262","2606.25971","2605.04418","2609.09116","2512.08217","2612.03183","2608.28442"]}
+{"at":"2026-12-17T23:42:47Z","kind":"citations:s2","query":"2506.02285 image classification","results":["2510.12402"]}
+{"at":"2026-12-17T23:55:26Z","kind":"arxiv","query":"abs:\"angular update\" AND abs:\"learning rate schedule\"","results":[],"categories":[]}
+{"at":"2026-12-17T23:55:26Z","kind":"arxiv","query":"ti:\"weight norm control\"","results":["2311.11446v2","2610.37647v2","2606.18465v1"],"categories":[]}
+{"at":"2026-12-17T23:55:27Z","kind":"arxiv","query":"abs:\"weight decay\" AND abs:\"scale-invariant\" AND abs:generalization AND abs:schedule","results":[],"categories":[]}
+{"at":"2026-12-17T23:55:44Z","kind":"arxiv","query":"id:2011.11152 OR id:2209.03695 OR id:2606.18465","results":["2606.18465v1","2209.03695v3","2011.11152v6"],"categories":[]}
+{"at":"2026-12-18T00:44:13Z","kind":"arxiv","query":"ti:\"point cloud\" AND abs:\"event classification\"","results":["2212.10659v2"],"categories":[]}
+{"at":"2026-12-18T00:44:15Z","kind":"arxiv","query":"abs:\"comparing point cloud\" OR ti:\"point cloud strategies\"","results":["2212.10659v2","2005.02152v2","2612.05610v2","2512.16213v1","2302.13130v3"],"categories":[]}
+{"at":"2026-12-18T00:44:16Z","kind":"arxiv","query":"ti:\"Energy Flow Networks\"","results":["2510.06314v1","2012.00964v2","1810.05165v2","2510.26879v1","2508.16944v1"],"categories":[]}
+{"at":"2026-12-18T00:44:16Z","kind":"arxiv","query":"ti:ParticleNet OR ti:\"Particle Transformer for Jet Tagging\"","results":["2202.03772v3","2407.01663v1","1902.08570v3","2105.14997v3","2309.13231v3","2208.13503v4"],"categories":[]}
+{"at":"2026-12-18T00:44:20Z","kind":"arxiv","query":"id:2212.10659","results":["2212.10659v2"],"categories":[]}
+{"at":"2026-12-18T00:44:20Z","kind":"arxiv","query":"ti:LorentzNet OR ti:PELICAN OR ti:\"Lorentz-Equivariant Geometric Algebra Transformers\" OR ti:\"Lorentz Boost Networks\"","results":["2405.14806v3","2610.29678v1","1812.09722v1","1312.3079v1","2609.31851v1","1901.01298v1","2307.16506v4","0904.0279v1","2001.08523v7","2402.10424v2","1102.0573v1","2607.06655v2"],"categories":[]}
+{"at":"2026-12-18T00:44:25Z","kind":"arxiv","query":"id:2610.29678","results":["2610.29678v1"],"categories":[]}
+{"at":"2026-12-18T00:44:25Z","kind":"arxiv","query":"ti:\"Lorentz Equivariant Graph Neural Network for Jet Tagging\"","results":["2201.08187v6"],"categories":[]}
+{"at":"2026-12-18T00:44:26Z","kind":"arxiv","query":"ti:\"symmetry preserving attention\" OR ti:SPANet OR ti:\"unstable heavy particles\" AND abs:attention","results":["2309.01886v3","2106.03898v4","2010.09206v6","2412.03819v3","2308.11568v1"],"categories":[]}
+{"at":"2026-12-18T00:44:28Z","kind":"arxiv","query":"id:2309.01886 OR id:2106.03898","results":["2309.01886v3","2106.03898v4"],"categories":[]}
+{"at":"2026-12-18T00:44:31Z","kind":"arxiv","query":"abs:transformer AND abs:\"event classification\" AND cat:hep-ph","results":["2211.05143v4","2607.27501v1","2406.03096v1","2502.02918v2","2401.00452v3","2611.13222v1","2501.03432v3"],"categories":[]}
+{"at":"2026-12-18T00:44:32Z","kind":"arxiv","query":"abs:\"graph neural network\" AND abs:\"event classification\" AND abs:\"signal\" AND abs:\"background\"","results":["2211.05143v4","2501.03432v3","2209.03042v3","2507.23723v1"],"categories":[]}
+{"at":"2026-12-18T00:44:36Z","kind":"arxiv","query":"id:2211.05143 OR id:2501.03432 OR id:2401.00452","results":["2501.03432v3","2401.00452v3","2211.05143v4"],"categories":[]}
+{"at":"2026-12-18T00:44:41Z","kind":"arxiv","query":"abs:\"Lorentz-equivariant\" AND abs:\"symmetry breaking\" AND abs:jet","results":["2508.14898v3"],"categories":[]}
+{"at":"2026-12-18T00:44:41Z","kind":"arxiv","query":"abs:equivariant AND abs:azimuthal AND abs:\"event classification\"","results":[],"categories":[]}
+{"at":"2026-12-18T00:44:42Z","kind":"arxiv","query":"abs:\"rotation equivariant\" AND abs:collider","results":["2604.04244v1"],"categories":[]}
+{"at":"2026-12-18T00:44:46Z","kind":"arxiv","query":"ti:\"A Lorentz-Equivariant Transformer for All of the LHC\"","results":["2411.00446v3"],"categories":[]}
+{"at":"2026-12-18T00:44:47Z","kind":"arxiv","query":"abs:\"Lorentz\" AND abs:\"symmetry breaking\" AND abs:\"top tagging\"","results":["2508.14898v3"],"categories":[]}
+{"at":"2026-12-18T00:44:50Z","kind":"arxiv","query":"abs:HEPMASS AND abs:AUC","results":[],"categories":[]}
+{"at":"2026-12-18T00:46:08Z","kind":"citations:s2","query":"1601.07913 HEPMASS","results":["2202.00424"]}
+{"at":"2026-12-18T00:47:44Z","kind":"citations:inspire","query":"2212.10659","results":["1910.11333","astro-ph/0207347","1012.4804","1304.7762","1412.7420","2002.08953","0811.2197","1403.3985","1511.07586","2007.14792","2002.12778","1902.10045","2105.06980","1112.6238","0901.2686","0709.1075","1511.03190","0808.2041","1201.5902","1807.06210","hep-ph/0702143","1508.06294","1711.03528","1003.2613","1606.00180","1204.4325","1503.06237","2111.09849","1709.03489","2007.15633","1502.03807","1902.08191","1504.04623","1406.5473","1908.00921","1404.7149","1406.6311","2206.07501","1502.04684","hep-ex/0609040"]}
+{"at":"2026-12-18T00:47:47Z","kind":"citations:s2","query":"2212.10659 event","results":["2410.18553","2401.10323","2512.04839","2607.18022"]}
+{"at":"2026-12-18T00:50:19Z","kind":"citations:s2","query":"2202.03772 event classification","results":["2401.00452","2309.01886","2211.05143","2509.22535","2502.17301","2406.18469","2311.11011","2509.08461","2506.19920","2506.18336","2611.13222","2607.29088","2606.18460","2605.21789","2603.21326","2610.40268","2607.18022","2605.07470","2601.16417","2511.13111","2508.19190","2503.01452","2401.00428","2611.33223","2609.24334"]}
+{"at":"2026-12-18T00:50:44Z","kind":"arxiv","query":"id:2410.18553 OR id:2607.18022 OR id:2401.10323","results":["2607.18022v1","2410.18553v1","2401.10323v1"],"categories":[]}
+{"at":"2026-12-18T00:51:02Z","kind":"arxiv","query":"abs:HEPMASS","results":["2202.00424v5"],"categories":[]}
+{"at":"2026-12-18T00:51:05Z","kind":"arxiv","query":"id:2202.00424 OR id:1601.07913","results":["2202.00424v5","1601.07913v1"],"categories":[]}
+{"at":"2026-12-18T00:51:11Z","kind":"arxiv","query":"abs:\"SUSY dataset\" AND abs:\"AUC\"","results":[],"categories":[]}
+{"at":"2026-12-18T00:51:14Z","kind":"arxiv","query":"abs:SUSY AND abs:HIGGS AND abs:UCI","results":["2303.05155v2"],"categories":[]}
+{"at":"2026-12-18T00:51:23Z","kind":"arxiv","query":"ti:TabR OR (abs:retrieval AND abs:tabular AND abs:\"nearest neighbors\" AND abs:deep)","results":["2307.14338v2","2406.19380v4"],"categories":[]}
+{"at":"2026-12-18T00:51:28Z","kind":"arxiv","query":"id:2406.19380 OR id:2307.14338","results":["2307.14338v2","2406.19380v4"],"categories":[]}
+{"at":"2026-12-18T00:51:33Z","kind":"arxiv","query":"abs:distillation AND abs:tabular AND abs:ensemble","results":["2501.13905v1","2302.12360v2","2605.18702v1","2006.14284v1","2606.08295v1","2511.08667v2","2610.01435v1","2612.01168v1","2512.09886v1","2608.23538v2"],"categories":[]}
+{"at":"2026-12-18T00:51:36Z","kind":"arxiv","query":"id:2302.12360 OR id:2006.14284","results":["2302.12360v2","2006.14284v1"],"categories":[]}
+{"at":"2026-12-18T00:51:45Z","kind":"arxiv","query":"abs:\"mixture of experts\" AND abs:tabular AND abs:MLP","results":["2502.03608v1"],"categories":[]}
+{"at":"2026-12-18T00:51:46Z","kind":"arxiv","query":"ti:\"Scaling MLPs\"","results":["2306.13575v3","2208.10701v1","2304.12615v1"],"categories":[]}
+{"at":"2026-12-18T00:51:48Z","kind":"arxiv","query":"id:2502.03608 OR id:2306.13575 OR id:2207.03208","results":["2306.13575v3","2502.03608v1","2207.03208v2"],"categories":[]}
+{"at":"2026-12-18T01:12:10Z","kind":"arxiv","query":"ti:TabR AND ti:nearest neighbors","results":["2307.14338v2"],"categories":[]}
+{"at":"2026-12-18T01:12:12Z","kind":"arxiv","query":"ti:TabReD","results":["2307.14338v2","2406.19380v4"],"categories":[]}
+{"at":"2026-12-18T01:12:16Z","kind":"arxiv","query":"ti:pretraining objectives AND ti:tabular","results":["2207.03208v2","2610.13909v1","2404.10176v1","2509.01966v1","2405.16971v2"],"categories":[]}
+{"at":"2026-12-18T01:12:26Z","kind":"arxiv","query":"id:2302.12360 OR id:2006.14284 OR id:2502.03608 OR id:2202.00424 OR id:1601.07913","results":["2302.12360v2","2202.00424v5","2502.03608v1","1601.07913v1","2006.14284v1"],"categories":[]}

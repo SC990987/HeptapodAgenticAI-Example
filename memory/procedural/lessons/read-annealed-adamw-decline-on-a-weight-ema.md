@@ -98,5 +98,6 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
 - To keep the model from before the decline, keep the EMA at its best validation reading and register that choice
   before the runs it applies to (I002's final model, E022).
 - With BatchNorm, recompute the BatchNorm statistics for the EMA weights at every readout (as `torch.optim.swa_utils`
-  does for weight averages) before reading or keeping an EMA; the logged readouts of the current code are not usable
-  for it (E025).
+  does for weight averages) before reading or keeping an EMA: `runtime.ema_bn_reestimate_rows` since q013 (lesson
+  read-a-weight-ema-of-a-batchnorm-network-with-batchnorm-stat; E030). The logged EMA readouts of runs without it
+  (E025, queue q012) are not usable.

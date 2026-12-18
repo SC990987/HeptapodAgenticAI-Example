@@ -107,6 +107,7 @@ Not on this project's task.
   helps.
 - The BatchNorm pass for averaged weights (I003, 2026-12-16): the project's EMA readout copied the live network's BatchNorm statistics; recomputed for the averaged weights, the 5-epoch EMA of E025 read val AUC 0.89630-0.89661 instead of 0.68858-0.70287 (post hoc). E028 re-estimates them on 262,144 training rows before every EMA readout, this paper's extra pass on a subset.
 - Checked (I005, 2026-12-17): with the BatchNorm pass run before every EMA readout and EMA checkpoint (262,144 training rows, cumulative averages), the kept EMAs of E028 and E029 read within 0.000013 val AUC of a re-estimation on fresh rows (2,097,152 rows included), so one pass over a quarter-million rows suffices here.
+- Checked by E030 (I005, 2026-12-17, supported): the 30 EMA checkpoints of q013's BatchNorm runs not covered by the post hoc check (kept 5-epoch EMAs, end-of-run EMAs) read within 4.43e-05 val AUC of their readouts with statistics re-estimated on two fresh draws of 262,144 rows; the old code's readouts of the same end-of-run checkpoints were off by 0.00095-0.21133 (`analysis/i005_readout_check.py`).
 
 ## Citation
 

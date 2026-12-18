@@ -3,7 +3,7 @@ type: paper
 id: arxiv:2405.13698
 title: How to set AdamW's weight decay as you scale model and dataset size
 authors: [Xi Wang, Laurence Aitchison]
-year: 2024
+year: 2025
 venue: ICML 2025
 doi: null
 url: https://arxiv.org/abs/2405.13698v3
@@ -131,3 +131,6 @@ no HIGGS: nothing comparable with this project's metrics; nothing added to `benc
   archivePrefix = {arXiv}
 }
 ```
+
+Card year set from 2024 (arXiv) to 2025 on 2026-12-17 to match the venue (ICML 2025) and the BibTeX entry; the key keeps the
+year labmind assigned.

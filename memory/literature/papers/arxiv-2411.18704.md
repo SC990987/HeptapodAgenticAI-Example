@@ -51,6 +51,13 @@ the paper's schedule and be read at every validation pass.
 - **Batch norm limits the window; models without BN avoid it.** "model parameters tolerate larger averaging window
   sizes than BN statistics"; "Models that do not use BN (e.g., VGG-16, Transformer models) naturally avoid this
   problem." (Sec. Batch Norm Statistics and EMA decay). Our tanh MLP has no BN.
+- **Recomputing BN statistics recovers an EMA that averaged statistics break.** The paper's EMA keeps "a moving average
+  of the BN statistics of the student" (EMAN, arxiv:2101.08482); with it "the EMA model can *diverge* when a very slow
+  decay (*i.e.*, large α) is used. Interestingly, if we recompute the BN stats of that same EMA model (once after every
+  epoch) we recover full performance, indicating that it is BN that breaks an EMA model as we increase the size of the
+  averaging window." and "We also observe that recomputing BN stats always improves generalization." (Sec. Batch Norm
+  Statistics and EMA decay, source.tex l.950-953; Fig. `fig:ema_bn_vs_not`). Added 2026-12-17 from the paper's text
+  (I005, step 2).
 - **Label noise: EMA at a high learning rate resists memorization** (Sec. "Label Noise", l.1043-1117). On CIFAR-10N
   and CIFAR-100N, "two datasets with human annotator label noise of approximately 40\%" (l.1043), with a ResNet-34,
   an EMA of momentum-SGD weights reached 86.71 +- 0.17 / 65.15 +- 0.20 test accuracy (Table `tab:noisy_c100`, l.1089;
@@ -147,6 +154,7 @@ ResNet-18 66.03 ± 0.26, 67.97 ± 0.14, SWA 68.11 ± 0.2. Not on this project's 
   validation, is still open (agenda, Next up).
 - BatchNorm statistics for EMA weights (I003, 2026-12-16): copying the live network's statistics made E025's EMA readouts wrong (5-epoch EMA 0.68858-0.70287 against 0.89630-0.89661 recomputed, post hoc). E028 re-estimates them before every EMA readout and keeps the 1-epoch EMA at its best val AUC, as E022 did.
 - Result (I003's final model E028, 2026-12-17): the 1-epoch EMA, re-estimated BatchNorm statistics, kept at its best val AUC (epochs 70-75 of 120), led the live weights' own peak by 0.0072 and the final weights by 0.0177, because the BatchNorm network memorizes late in the anneal (I006); use (b), an EMA that needs no selection on validation, is the open alternative.
+- Checked by E030 (I005, 2026-12-17, supported): the 30 EMA checkpoints of q013's BatchNorm runs not covered by the post hoc check (kept 5-epoch EMAs, end-of-run EMAs) read within 4.43e-05 val AUC of their readouts with statistics re-estimated on two fresh draws of 262,144 rows; the old code's readouts of the same end-of-run checkpoints were off by 0.00095-0.21133 (`analysis/i005_readout_check.py`).
 
 ## Citation
 

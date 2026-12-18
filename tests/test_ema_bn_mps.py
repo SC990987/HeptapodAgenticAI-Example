@@ -8,7 +8,8 @@ Run by hand right before queue q013, on the machine that trains it; q013 does no
 Four short runs through E028's training code path on tiny synthetic data, on MPS: a SiLU MLP with BatchNorm before each
 activation and dropout 0.1 (so that the dropout masks draw from the MPS generator at every step), AdamW with weight decay
 on the weight matrices, a cosine schedule with one warm-up epoch, and weight EMAs of 1 and 5 epochs read at every epoch
-and kept at their bests (E022's runtime keys). A and B run with the switch off, C with it on (the EMAs' BatchNorm
+and kept at their bests (E022's runtime keys). A and B run with the switch off (an explicit null, which a BatchNorm
+network with EMAs must state, I005), C with it on (the EMAs' BatchNorm
 statistics re-estimated on 640 fixed training rows, 20 batches of 32, before every readout and EMA checkpoint), D with
 it on and E023's step-level diagnostics (a window every 5 steps, a probe every 10). It passes if
 
@@ -89,7 +90,7 @@ CONFIG = textwrap.dedent(f"""\
     eval:
       significance: {{n_signal: 100, n_background: 1000, rel_background_uncertainty: 0.05, min_background_mc: 20}}
     runtime: {{device: cpu, log_every_steps: 10, checkpoint_every_minutes: 10, ema_eval_every_epochs: 1,
-              ema_keep_best: true}}
+              ema_keep_best: true, ema_bn_reestimate_rows: null}}
     """)
 SWITCH = [f"+runtime.ema_bn_reestimate_rows={ROWS}"]
 DIAG = ["+runtime.diagnostics=true", f"+runtime.diag_window_steps={WINDOW}", f"+runtime.diag_probe_every_steps={PROBE}"]
@@ -140,7 +141,7 @@ def training_differences(a, b) -> list[str]:
             out.append(f"last.pt {key}")
     if not same(without(x["rng"], "python"), without(y["rng"], "python")):
         out.append("last.pt generator states")
-    skip = ("samples_per_s", "ema_best", "ema_bn_reestimate")
+    skip = ("samples_per_s", "ema_best", "ema_bn_reestimate", "ema_drop")  # ema_drop: I006's readout bookkeeping
     if not same(without(x["state"], *skip), without(y["state"], *skip)):
         out.append("last.pt training state")
     if set(x) - {"diagnostics"} != set(y) - {"diagnostics"}:

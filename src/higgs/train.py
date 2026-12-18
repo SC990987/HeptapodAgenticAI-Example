@@ -43,9 +43,11 @@ Optional, all off by default:
   instead of the live network's. Recorded as ``bn_reestimate`` in those checkpoints, in
   ``eval/val@ema<k>.json`` and in ``summary.json`` (``ema.bn_reestimate``). Training is unchanged:
   the rows come from their own generator, the re-estimation runs in the evaluation copy without
-  gradients and with dropout off. Without BatchNorm it changes nothing; with BatchNorm and EMAs but
-  without it, a warning is logged (the readouts are then those of I005). A resume that changes it
-  after the first readout is refused.
+  gradients and with dropout off. Without BatchNorm it changes nothing and may be left out. With
+  BatchNorm and EMAs it is required (I005): a config without it is refused before its run directory
+  is opened (a completed run still exits 0 at once), and an explicit ``null`` reads the EMAs with
+  the live network's statistics, as before the switch existed (queue q012), with a warning. A resume
+  that changes it after the first readout is refused.
 * ``runtime.snapshot_every_epochs: k``: keep ``checkpoints/epoch_XXXX.pt`` only at
   multiples of k (up to ``runtime.keep_snapshots`` of them).
 * ``train.augment``: symmetry copies and cut-out on the training batches only
@@ -55,10 +57,25 @@ Optional, all off by default:
   ``runtime.diag_window_steps`` (25) steps the window's batch losses, per-tensor gradient norms and
   AdamW update RMS; every ``runtime.diag_probe_every_steps`` (250) steps dead units, pre-activations,
   biases and second moments per layer on the first 20,000 validation rows. Training is unchanged.
+* ``optim.weight_decay_hidden`` and ``optim.weight_decay_output`` (AdamW only; I006): the decoupled
+  decay of the hidden weight matrices (every linear layer but the last) and of the output layer's,
+  each defaulting to ``optim.weight_decay``; biases and normalization parameters keep none. With
+  either key (or the next) the weight matrices form two parameter groups instead of one
+  (``decay_group`` hidden and output, then none for the other parameters); without them the
+  optimizer is the one of before. ``optim.weight_decay_schedule: corrected`` (default ``constant``):
+  the hidden group's decay is ``weight_decay_hidden x lr_t / optim.lr`` at every step, set after the
+  step's learning rate, so its decoupled shrink per step is ``lr_t**2 x weight_decay_hidden /
+  optim.lr`` (AdamC, arxiv:2506.02285); the output group's stays constant. Train and val records then
+  carry ``weight_decay_hidden``, the value that goes with their ``lr``. These keys enter the run id;
+  SGD refuses them. The groups are recorded in a ``weight_decay_groups`` event.
 
 Always on, reading only the val AUC: I003's issue metric in every val record after the first
 (``auc_fall``, and its running maximum ``auc_fall_max`` with ``auc_fall_max_epoch``), and
-``auc_fall_max`` in ``summary.json`` (``higgs.diagnostics``).
+``auc_fall_max`` in ``summary.json`` (``higgs.diagnostics``). With weight EMAs, I006's issue metric
+in every val record with an EMA readout (``auc_<ema>_drop``: the EMA's best readout so far minus
+this one, with ``auc_<ema>_peak`` and ``auc_<ema>_peak_epoch``), and at the last readout in
+``summary.json``. Reading only the weights: each linear layer's weight norm in every val record
+(``weight_norm_h1``, ..., ``weight_norm_out``).
 """
 
 from __future__ import annotations
@@ -79,14 +96,18 @@ from labmind.checkpoint import CheckpointManager, capture_rng_state, restore_rng
 from labmind.config import load_config
 from labmind.interrupt import GracefulInterrupt
 from labmind.metrics import binary_report, best_discovery_significance, roc_auc
+from labmind.project import find_project
 from labmind.stats import auc_ci
 from labmind.tracking import Run
-from labmind.util import utcnow_iso, write_json
+from labmind.tracking.run import run_location
+from labmind.tracking.runs import load_run
+from labmind.util import read_json, utcnow_iso, write_json
 
 from higgs import continuation, stopping
 from higgs.augment import build_augmenter
-from higgs.data import load_split
-from higgs.diagnostics import StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update
+from higgs.data import feature_columns, load_split
+from higgs.diagnostics import (StepDiagnostics, auc_fall_new, auc_fall_state, auc_fall_update, ema_drop_new,
+                               ema_drop_state, ema_drop_summary, ema_drop_update, weight_norms)
 from higgs.ema import BatchNormStats, WeightEMA, batchnorm_layers
 from higgs.model import build_model, count_params
 from higgs.schedules import lr_at, momentum_at
@@ -148,19 +169,65 @@ class AutoreleasePool:
             self._token = None
 
 
+WD_SCHEDULES = ("constant", "corrected")  # optim.weight_decay_schedule (I006)
+WD_SPLIT_KEYS = ("weight_decay_hidden", "weight_decay_output", "weight_decay_schedule")
+
+
+def weight_decay_split(cfg_optim: dict[str, Any]) -> dict[str, Any] | None:
+    """I006: AdamW's decoupled weight decay set apart for the hidden weight matrices and the output layer's.
+
+    ``optim.weight_decay_hidden`` (every weight matrix but the last linear layer's) and ``optim.weight_decay_output``
+    (the last linear layer's, ``MLP.out``) each default to ``optim.weight_decay``; ``optim.weight_decay_schedule`` is
+    ``constant`` (the default) or ``corrected``: the hidden group's ``weight_decay`` set to ``weight_decay_hidden x
+    lr_t / optim.lr`` at every step (:func:`corrected_weight_decay`), the output group's left constant. Biases and
+    normalization parameters keep no decay. Returns None if none of the three keys is set (or all are null): the one
+    group of weight matrices of before, so existing configs and checkpoints are unchanged. AdamW only."""
+    if all(cfg_optim.get(k) is None for k in WD_SPLIT_KEYS):
+        return None
+    name = cfg_optim.get("name", "sgd")
+    if name != "adamw":
+        set_keys = ", ".join(f"optim.{k}" for k in WD_SPLIT_KEYS if cfg_optim.get(k) is not None)
+        raise ValueError(f"{set_keys}: AdamW only (optim.name is {name!r})")
+    wd = cfg_optim.get("weight_decay", 0.0)
+    out: dict[str, Any] = {}
+    for key, short in (("weight_decay_hidden", "hidden"), ("weight_decay_output", "output")):
+        value = cfg_optim.get(key)
+        value = wd if value is None else value
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"optim.{key} must be a non-negative number (default optim.weight_decay), not {value!r}")
+        out[short] = float(value)
+    schedule = cfg_optim.get("weight_decay_schedule")
+    schedule = "constant" if schedule is None else schedule
+    if schedule not in WD_SCHEDULES:
+        raise ValueError(f"optim.weight_decay_schedule must be one of {WD_SCHEDULES}, not {schedule!r}")
+    out["schedule"] = schedule
+    return out
+
+
+def corrected_weight_decay(weight_decay: float, lr: float, lr_max: float) -> float:
+    """AdamC's decay of the normalized layers (arxiv:2506.02285, Alg. ``alg:corrected``): ``weight_decay x lr /
+    lr_max``, so that AdamW's decoupled shrink per step, ``lr x`` this, is ``lr**2 x weight_decay / lr_max``."""
+    return weight_decay * lr / lr_max
+
+
 def make_optimizer(model, cfg_optim: dict[str, Any]) -> tuple[torch.optim.Optimizer, bool]:
     """Optimizer with weight matrices and other parameters in separate groups.
 
     Returns (optimizer, l2_in_loss): for SGD the L2 penalty is applied as coupled weight
     decay; other optimizers get it added to the loss (AdamW's decoupled ``weight_decay``
-    is a separate knob).
+    is a separate knob). With :func:`weight_decay_split` (AdamW, I006) the weight matrices
+    form two groups, ``decay_group`` ``hidden`` and ``output``, before the group of the
+    other parameters (``decay_group`` ``none``); the parameters keep their order, so the
+    optimizer state's parameter indices are those of the one-group layout.
     """
     name = cfg_optim.get("name", "sgd")
-    weight_ids = {id(p) for p in model.weight_matrices()}
+    weights = model.weight_matrices()
+    weight_ids = {id(p) for p in weights}
     decay = [p for p in model.parameters() if id(p) in weight_ids]
     other = [p for p in model.parameters() if id(p) not in weight_ids]
     lr = float(cfg_optim["lr"])
     l2 = float(cfg_optim.get("l2_coeff", 0.0))
+    split = weight_decay_split(cfg_optim)  # None unless the I006 keys are set; refuses them for SGD
     if name == "sgd":
         groups = [{"params": decay, "weight_decay": 2.0 * l2}, {"params": other, "weight_decay": 0.0}]
         opt = torch.optim.SGD(groups, lr=lr, momentum=float(cfg_optim.get("momentum", 0.0)),
@@ -168,11 +235,25 @@ def make_optimizer(model, cfg_optim: dict[str, Any]) -> tuple[torch.optim.Optimi
         return opt, False
     if name == "adamw":
         wd = float(cfg_optim.get("weight_decay", 0.0))
-        groups = [{"params": decay, "weight_decay": wd}, {"params": other, "weight_decay": 0.0}]
+        if split is None:
+            groups = [{"params": decay, "weight_decay": wd}, {"params": other, "weight_decay": 0.0}]
+        else:
+            last = weights[-1]  # the output layer (MLP.out, the last linear layer)
+            groups = [{"params": [p for p in decay if p is not last], "weight_decay": split["hidden"],
+                       "decay_group": "hidden"},
+                      {"params": [last], "weight_decay": split["output"], "decay_group": "output"},
+                      {"params": other, "weight_decay": 0.0, "decay_group": "none"}]
         opt = torch.optim.AdamW(groups, lr=lr, betas=tuple(cfg_optim.get("betas", (0.9, 0.999))),
                                 eps=float(cfg_optim.get("eps", 1e-8)))
         return opt, l2 > 0
     raise ValueError(f"optim.name must be sgd or adamw, not {name!r}")
+
+
+def decay_group(opt: torch.optim.Optimizer, name: str) -> dict[str, Any]:
+    """The parameter group ``decay_group == name`` of an optimizer built with :func:`weight_decay_split` (look it up
+    after ``load_state_dict``, which replaces the group dicts)."""
+    (group,) = [g for g in opt.param_groups if g.get("decay_group") == name]
+    return group
 
 
 def l2_penalty(model) -> torch.Tensor:
@@ -212,6 +293,41 @@ def evaluation_record(y: np.ndarray, scores: np.ndarray, loss: float, cfg: dict)
 
 def to_device(arr: np.ndarray, device: torch.device) -> torch.Tensor:
     return torch.from_numpy(arr).to(device)
+
+
+# I005: the weight EMAs of a BatchNorm network are read either with BatchNorm statistics re-estimated for their own
+# weights or with the live network's, and the config must say which (higgs.ema).
+EMA_BN_CHOICE = (
+    "the model has BatchNorm layers and train.ema_windows_epochs is set, so runtime.ema_bn_reestimate_rows must be "
+    "set (issue I005: EMA readouts and EMA checkpoints that use the live network's BatchNorm statistics are not "
+    "readouts of the averaged weights). Choose one: a number of training rows, a multiple of train.batch_size (262144 "
+    "as in configs/modern/i003_final.yaml), re-estimates each EMA's BatchNorm statistics for its own weights before "
+    "every EMA readout and EMA checkpoint; an explicit null reproduces the old readouts with the live network's "
+    "statistics (as queue q012 ran), with a warning. It is a runtime key: the run id does not change.")
+
+
+def ema_bn_choice_missing(cfg: dict, model: torch.nn.Module | None = None) -> bool:
+    """True if ``cfg`` sets weight EMAs (``train.ema_windows_epochs``) of a network with BatchNorm layers
+    (:func:`higgs.ema.batchnorm_layers`) and its runtime section has no ``ema_bn_reestimate_rows``
+    (:data:`EMA_BN_CHOICE`). ``model``: that network; by default the configured one, built on PyTorch's meta device
+    (no data, no memory and no random numbers drawn)."""
+    if "ema_bn_reestimate_rows" in (cfg.get("runtime") or {}):
+        return False
+    if not (cfg.get("train") or {}).get("ema_windows_epochs"):
+        return False
+    if model is None:
+        lo, hi = feature_columns(cfg["data"])
+        with torch.device("meta"):
+            model = build_model(hi - lo, cfg["model"])
+    return bool(batchnorm_layers(model))
+
+
+def run_completed(cfg: dict) -> bool:
+    """Whether the run of ``cfg`` (and its seed) has completed, so that :func:`main` exits 0 without training; read
+    before ``Run.start`` opens the run directory (as ``continuation.prepare_if_needed`` does)."""
+    project = find_project(required=False)
+    _, _, path = run_location(cfg, project.runs_dir if project else Path("runs"))
+    return (read_json(path / "status.json", {}) or {}).get("state") == "completed"
 
 
 def load_ema(ema: WeightEMA, ema_model, model, i: int, bn: BatchNormStats | None = None):
@@ -275,6 +391,28 @@ def auc_fall_from_logs(run: Run, epoch: int) -> dict[str, Any]:
         run.event("auc_fall_restart", epoch=epoch, reason=f"{type(exc).__name__}: {exc}")
         print(f"[higgs] auc_fall: could not rebuild from the logged val records ({exc}); starting afresh", flush=True)
         return auc_fall_new()
+
+
+def ema_drop_from_logs(run: Run, epoch: int, names: list[str]) -> dict[str, dict[str, Any]]:
+    """I006's issue-metric bookkeeping rebuilt from the EMA readouts (``auc_<name>``) this run logged for epochs up to
+    ``epoch``, for a checkpoint written before the bookkeeping existed. Only this run's records: the EMAs of a
+    continuation start with it. Call it after the ``resume`` event, so that records past the checkpoint are dropped.
+    It must not stop training: on any error the bookkeeping starts afresh at this resume and the run records why."""
+    try:
+        evals = load_run(Path(run.path)).evals  # labmind applies the resume rewinds
+        out = {}
+        for name in names:
+            key = f"auc_{name}"
+            readouts = {int(e["epoch"]): float(e[key]) for e in evals
+                        if e.get("split", "val") == "val" and e.get(key) is not None and e.get("epoch") is not None
+                        and int(e["epoch"]) <= epoch}
+            out[name] = ema_drop_state(sorted(readouts.items()))
+        return out
+    except Exception as exc:  # noqa: BLE001 - bookkeeping only
+        run.event("ema_drop_restart", epoch=epoch, reason=f"{type(exc).__name__}: {exc}")
+        print(f"[higgs] auc_ema<k>_drop: could not rebuild from the logged val records ({exc}); starting afresh",
+              flush=True)
+        return {}
 
 
 def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = None) -> int:
@@ -416,18 +554,30 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             state.setdefault("ema_best", {})
         else:
             state.pop("ema_best", None)
+        # I006's issue metric (higgs.diagnostics.ema_drop_update): per EMA, its best readout so far in this run, in
+        # state so that last.pt carries it. A checkpoint written before the bookkeeping existed misses the readouts of
+        # its epochs: they are rebuilt from this run's logged readouts. A continuation's EMAs start afresh, and so does
+        # their bookkeeping (continuation.initial_state carries none).
+        if "ema_drop" not in state:
+            state["ema_drop"] = (ema_drop_from_logs(run, state["epoch"], ema.names)
+                                 if from_checkpoint and state["epoch"] > ema.start_epoch else {})
+        for name in ema.names:
+            state["ema_drop"].setdefault(name, ema_drop_new())
     # runtime.ema_bn_reestimate_rows: BatchNorm statistics re-estimated for the averaged weights (higgs.ema). Only a
-    # model with BatchNorm layers is affected; without them the switch changes nothing, not even last.pt.
+    # model with BatchNorm layers is affected; without them the switch changes nothing, not even last.pt. With them the
+    # key must be present (main refuses a config without it before opening the run): rows, or an explicit null.
     bn = None
     if ema is not None and batchnorm_layers(model):
+        if ema_bn_choice_missing(cfg, model):
+            raise ValueError(EMA_BN_CHOICE)
         if bn_rows:
             bn = BatchNormStats(X, bn_rows, bs)  # the rows are drawn here, by their own generator
             print(f"[higgs] runtime.ema_bn_reestimate_rows: the EMAs' BatchNorm statistics are re-estimated for the "
                   f"averaged weights on {bn.rows:,} training rows ({bn.rows // bs} batches of {bs:,}; rows from "
                   f"numpy default_rng({bn.seed})) before every EMA readout and EMA checkpoint", flush=True)
-        else:
-            msg = ("the model has BatchNorm layers and train.ema_windows_epochs is set, but "
-                   "runtime.ema_bn_reestimate_rows is not: the EMA readouts (auc_ema<k>, loss_ema<k>), "
+        else:  # an explicit null: the readouts as before the switch existed
+            msg = ("the model has BatchNorm layers and train.ema_windows_epochs is set, and "
+                   "runtime.ema_bn_reestimate_rows is null: the EMA readouts (auc_ema<k>, loss_ema<k>), "
                    "eval/val@ema<k>.json, ema<k>.pt and ema<k>_best.pt use the live network's BatchNorm statistics, "
                    "not statistics of the averaged weights (I005)")
             run.event("warning", topic="ema_bn_live_statistics", message=msg)
@@ -474,6 +624,29 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
     if source is not None and not from_checkpoint:
         save_last()  # the continuation is self-contained from its first moment
 
+    # I006: AdamW's decay of the hidden weight matrices apart from the output layer's (weight_decay_split); with
+    # optim.weight_decay_schedule: corrected, the hidden group's decay follows the learning rate (AdamC), set at every
+    # step after the learning rate, so a resumed run sets the same values at the same steps
+    wd_split = weight_decay_split(cfg["optim"])
+    hidden_group = None
+    corrected: float | None = None  # optim.weight_decay_hidden when the schedule is corrected
+    if wd_split is not None:
+        hidden_group = decay_group(opt, "hidden")  # looked up after load_state_dict, which replaces the group dicts
+        if wd_split["schedule"] == "corrected":
+            corrected = wd_split["hidden"]
+        names = {id(p): n for n, p in model.named_parameters()}
+        members = {g["decay_group"]: [names[id(p)] for p in g["params"]] for g in opt.param_groups}
+        run.event("weight_decay_groups", hidden=members["hidden"], output=members["output"],
+                  weight_decay_hidden=wd_split["hidden"], weight_decay_output=wd_split["output"],
+                  schedule=wd_split["schedule"], lr_max=base_lr)
+        print(f"[higgs] AdamW weight decay: {wd_split['hidden']:g} on the {len(members['hidden'])} hidden weight "
+              f"matrices" + (f" x lr_t / {base_lr:g} (corrected)" if corrected is not None else "")
+              + f", {wd_split['output']:g} on the output layer's ({', '.join(members['output'])})", flush=True)
+
+    def wd_fields(lr_now: float) -> dict[str, float]:
+        """The corrected hidden decay that goes with the logged learning rate (train and val records)."""
+        return {} if corrected is None else {"weight_decay_hidden": corrected_weight_decay(corrected, lr_now, base_lr)}
+
     log_every = int(rt.get("log_every_steps", 1000))
     ckpt_every = float(rt.get("checkpoint_every_minutes", 10)) * 60.0
     max_hours = rt.get("max_hours")
@@ -500,6 +673,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                 lr = lr_at(state["step"], epoch, base_lr, sched.get("lr"), steps_per_epoch, max_epochs)
                 for g in opt.param_groups:
                     g["lr"] = lr
+                if corrected is not None:  # optim.weight_decay_schedule: corrected (AdamC on the hidden matrices)
+                    hidden_group["weight_decay"] = corrected_weight_decay(corrected, lr, base_lr)
                 idx = order[b * bs:(b + 1) * bs]
                 xb = X[idx] if augmenter is None else augmenter(X[idx], epoch, b)  # train.augment: this batch only
                 logits = model(xb)
@@ -528,7 +703,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                         print(f"[higgs] diverged at step {state['step']}", flush=True)
                         return EXIT_DIVERGED
                     run.log("train", epoch=epoch, step=state["step"], loss=mean_loss, lr=lr, momentum=momentum,
-                            samples_per_s=round(sps))
+                            samples_per_s=round(sps), **wd_fields(lr))
                     run.heartbeat(epoch=epoch, step=state["step"])
                     state["samples_per_s"] = (state["samples_per_s"] + [sps])[-200:]
                     loss_acc.zero_()
@@ -576,6 +751,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
             else:
                 stop_now = None
             extra: dict[str, Any] = auc_fall_update(state["auc_fall"], done, vauc)  # I003's issue metric
+            extra.update(weight_norms(model))  # each linear layer's weight norm, live weights (higgs.diagnostics)
+            extra.update(wd_fields(lr))
             if rule == "pylearn2_2014":
                 extra.update(es_countdown=es["countdown"], es_signals=es["signals"])
             improved: list[str] = []  # EMAs whose readout beat their own best (runtime.ema_keep_best)
@@ -590,6 +767,7 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                     last_ema_epoch = done
                     for name, (eloss, _, eauc) in last_ema.items():
                         extra[f"auc_{name}"], extra[f"loss_{name}"] = eauc, eloss
+                        extra.update(ema_drop_update(state["ema_drop"][name], name, done, eauc))  # I006's metric
                     if keep_best:
                         improved = keep_ema_bests(ema, ema_model, model, last_ema, state["ema_best"], done, ckpt,
                                                   bn)
@@ -711,6 +889,8 @@ def _train(run: Run, cfg: dict, seed: int, source: continuation.Source | None = 
                      "max_stop_signals epochs after the first trigger); null if not reached before this stop")}
     if ema_summary is not None:
         summary["ema"] = ema_summary
+        # I006's issue metric at the last readout (the stop), with each EMA's best readout and their epochs
+        summary.update(ema_drop_summary(state["ema_drop"], ema.names))
     if run.meta.get("init_from"):
         prov = run.meta["init_from"]
         summary["init_from"] = {k: prov.get(k) for k in ("run_id", "run_dir", "sha256", "epoch", "step", "replay")}
@@ -735,6 +915,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.seed is not None:
         cfg["seed"] = args.seed
     seed = int(cfg.get("seed", 0))
+    weight_decay_split(cfg.get("optim") or {})  # I006's keys are checked before any run directory is opened
+    if ema_bn_choice_missing(cfg) and not run_completed(cfg):
+        # I005, refused before any run directory is opened, so that setting the key is all a rerun needs; a completed
+        # run still exits 0 below, whatever its runtime keys say (queues rely on it)
+        raise ValueError(EMA_BN_CHOICE)
     source = None
     if (cfg.get("train") or {}).get("init_from"):
         # validate the source and load its checkpoint before any run directory exists (InitFromError otherwise)

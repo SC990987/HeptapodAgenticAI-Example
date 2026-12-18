@@ -86,7 +86,7 @@ Not written as equations in the paper; from Methods and the released pylearn2 sc
 ## Training protocol and hyperparameters
 | item | value | status |
 |---|---|---|
-| data | HIGGS, 11M MC events, 21 low-level + 7 high-level features, 53% signal (Methods, Datasets) | stated |
+| data | HIGGS, 11M MC events (Results, Benchmark Case for Higgs Bosons), 21 low-level + 7 high-level features, 53% signal (Methods, Datasets) | stated |
 | splits | first 10M train, next 500k validation, next 500k test | row ranges and the 10M training size from released `physics.py` l.44-62; validation and test sizes stated (Methods: "validation set (500,000 examples)"; Results, Performance: "tested on 500,000") |
 | preprocessing | signed features standardized, strictly positive ones scaled to mean 1, "over the entire train/test set" (Datasets) | stated; already applied in the UCI file (our manifest: mean 0 / std 1 and mean ≈ 1); the released `physics.py` defines `standardize` (l.104-121) but `__init__` never calls it, so the released code reads `HIGGS.csv` as is |
 | data file | released `physics.py` reads `HIGGS.csv` with `np.loadtxt` (higgs-susy `physics.py` l.31, l.36); as first committed (f9883ac, 2014-05-11) it loaded `HIGGS.pkl` with pickle, replaced two days later by commit 5fb79f1 "Fixed bugs in physics dataset" | stated (commit history); the pickle the authors trained on is not released, so its row order and any preprocessing are unknown |

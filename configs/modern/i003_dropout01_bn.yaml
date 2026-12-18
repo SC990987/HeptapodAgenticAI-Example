@@ -10,3 +10,6 @@ experiment:
   name: i003-dropout01-bn
 model:
   norm: batch
+runtime:
+  # queue q012 ran without re-estimation (issue I005); set 262144 to read the EMAs with statistics of their own
+  ema_bn_reestimate_rows: null

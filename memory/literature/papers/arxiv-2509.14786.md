@@ -3,7 +3,7 @@ type: paper
 id: arxiv:2509.14786
 title: Pre-training under infinite compute
 authors: [Konwoo Kim, Suhas Kotha, Percy Liang, Tatsunori Hashimoto]
-year: 2025
+year: 2026
 venue: ICLR 2026
 doi: null
 url: https://arxiv.org/abs/2509.14786v1
@@ -61,6 +61,11 @@ loss), not tabular data.
   ensemble asymptote 3.34 against 3.43 for the regularized recipe; members do best with "the same learning rate,
   half weight decay, and double epoch count relative to the optimal single model hyperparameters" (Appendix
   "Hyperparameter tuning for ensembles", l.741). *Shown*.
+- **Ensemble distillation keeps most of the ensemble's gain** (Sec. "Reducing final parameter count via ensemble
+  distillation", l.541): "Despite the $8\times$ smaller inference compute budget, our distillation procedure attains
+  a loss of $3.36$, preserving $83\%$ of the ensemble improvement over the regularized 300M model loss of $3.57$".
+  The student is trained from scratch on the real tokens mixed with tokens sampled from an 8-ensemble of 300M models
+  (loss 3.32), l.536-541. *Shown* for language modelling only (added 2026-12-17, objective 2 literature scan).
 
 ## Methods and algorithms
 Coordinate descent over a discretized grid of lr (1 or 3 times a power of 10), epoch count (powers of 2) and weight
@@ -135,3 +140,6 @@ added to `benchmarks/`. Asymptotes at 200M tokens: regularized recipe 3.43 (l.41
   archivePrefix = {arXiv}
 }
 ```
+
+Card year set from 2025 (arXiv) to 2026 on 2026-12-17 to match the venue (ICLR 2026) and the BibTeX entry; the key keeps the
+year labmind assigned.

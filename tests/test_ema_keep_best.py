@@ -23,6 +23,9 @@ DROPOUT = ["+model.dropout=0.1"]  # draws from the global torch generator at eve
 NAMES = ("ema1", "ema2")
 EMA_KEYS = tuple(f"{m}_{n}" for m in ("auc", "loss") for n in NAMES)
 TIMING = ("samples_per_s", "evaluated_at", "t")
+# the training state's entries that only the EMA readouts decide: the throughput log, the kept EMAs' record and
+# I006's drop bookkeeping
+READOUT_STATE = ("samples_per_s", "ema_best", "ema_drop")
 
 
 def every(k):
@@ -66,12 +69,13 @@ def same(x, y):
 
 
 def assert_same_training(a, b):
-    """last.pt (model, optimizer, EMA state, every generator state; the training state except the best-EMA record
-    and the throughput log), the live weights' best.pt, every live-weight metric and every training-loss log line."""
+    """last.pt (model, optimizer, EMA state, every generator state; the training state except the best-EMA record,
+    I006's drop bookkeeping and the throughput log), the live weights' best.pt, every live-weight metric and every
+    training-loss log line."""
     x, y = ckpt(a), ckpt(b)
     assert x.keys() == y.keys() == {"model", "optimizer", "rng", "state", "ema"}
     assert same(without(x, "state"), without(y, "state"))
-    assert same(without(x["state"], "samples_per_s", "ema_best"), without(y["state"], "samples_per_s", "ema_best"))
+    assert same(without(x["state"], *READOUT_STATE), without(y["state"], *READOUT_STATE))
     assert same(ckpt(a, "best"), ckpt(b, "best"))
     live = ("epoch", "step", "auc", "loss", "objective", "lr", "momentum")
     assert [{k: e[k] for k in live} for e in a.evals] == [{k: e[k] for k in live} for e in b.evals]

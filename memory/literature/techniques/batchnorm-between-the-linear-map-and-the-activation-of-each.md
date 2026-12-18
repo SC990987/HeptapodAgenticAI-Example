@@ -41,10 +41,11 @@ validation runs in evaluation mode on the running statistics.
   normalization, we run one additional pass over the data [...] to compute the running mean and standard deviation"
   (arxiv:1803.05407, Sec. SWA Algorithm); "model parameters tolerate larger averaging window sizes than BN
   statistics" (arxiv:2411.18704, Sec. Batch Norm Statistics and EMA decay).
-- This project's EMA readout does not do this: `WeightEMA.copy_to(..., buffers_from=model)` (`src/higgs/ema.py`
-  l.108-114) evaluates the averaged weights with the live model's running statistics. With BN and strong weight decay
-  the readouts are wrong (Our results). Until the statistics are re-estimated for the averaged weights, read a BN
-  network on its live weights, not on `ema<k>` or `ema<k>_best`.
+- This project's EMA readout does this since queue q013 (`runtime.ema_bn_reestimate_rows: 262144`; technique
+  re-estimate-batchnorm-statistics-for-each-weight-average-ema; checked by E030). Without it, `WeightEMA.copy_to(...,
+  buffers_from=model)` (`src/higgs/ema.py` l.108-114 at f3c11d9) evaluated the averaged weights with the live model's
+  running statistics (I005), so the EMA readouts and EMA checkpoints of q012's BatchNorm runs (E025) are wrong: read
+  those runs on their live weights.
 - Cost on this machine (MPS, 5x512, batch 1024): wall time per 40-epoch run +20-25% against an arm of the same code
   without it (1,742-1,823 s against 1,426-1,488 s; I003 rigor review of 2026-12-16); 5,120 more parameters
   (1,071,105 against 1,065,985).

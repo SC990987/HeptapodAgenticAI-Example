@@ -14,8 +14,8 @@ and memory and keeps the rest of the text.
 | [I002-modern-mlp-peaks-early-then-memorizes](I002-modern-mlp-peaks-early-then-memorizes/README.md) | issue | Modern AdamW MLPs peak at epochs 11-29, then lose up to 0.031 val AUC… | mitigated, step 6 of 6 (final report) | Modern MLPs trained by AdamW on the full HIGGS data peaked at epochs 11-29 and then lost up to 0.031 val AUC by their final weights; the 5x512 recipe at learni… |
 | [I003-deep-modern-mlp-collapses-to-constant](I003-deep-modern-mlp-collapses-to-constant/README.md) | issue | Unnormalized SiLU MLPs under AdamW collapse to a constant output afte… | resolved, step 6 of 6 (final report) | – |
 | [I004-labmind-tables-read-best-epoch-not-final](I004-labmind-tables-read-best-epoch-not-final/README.md) | issue | labmind compare, leaderboard and writeup read metrics at the best-val… | open, step 1 of 6 (problem and evidence) | – |
-| [I005-batchnorm-ema-readouts-use-live-statistics](I005-batchnorm-ema-readouts-use-live-statistics/README.md) | issue | Weight-EMA readouts of BatchNorm networks use the live network's runn… | open, step 1 of 6 (problem and evidence) | – |
-| [I006-batchnorm-mlp-memorizes-late-in-the-cosi](I006-batchnorm-mlp-memorizes-late-in-the-cosi/README.md) | issue | BatchNorm MLP memorizes late in the cosine anneal: its 1-epoch EMA pe… | open, step 1 of 6 (problem and evidence) | – |
+| [I005-batchnorm-ema-readouts-use-live-statistics](I005-batchnorm-ema-readouts-use-live-statistics/README.md) | issue | Weight-EMA readouts of BatchNorm networks use the live network's runn… | resolved, step 6 of 6 (final report) | A weight EMA of a BatchNorm network is read with BatchNorm statistics, and the training code read every EMA with the running statistics of the live network, wh… |
+| [I006-batchnorm-mlp-memorizes-late-in-the-cosi](I006-batchnorm-mlp-memorizes-late-in-the-cosi/README.md) | issue | BatchNorm MLP memorizes late in the cosine anneal: its 1-epoch EMA pe… | investigating, step 3 of 6 (fix experiments) | – |
 
 The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 19 test-set evaluations in the project so far):
 
@@ -25,7 +25,7 @@ The best configurations by `val_auc` (higher is better; mean ± standard deviati
 | 2 | i003-final-wd4e-2 | `ece0601371` | 5 | 0.8932 ± 0.0002 | – |
 | 3 | i003-final | `1732524321` | 5 | 0.8916 ± 0.0002 | – |
 | 4 | i003-wd2e-2-bn | `92e932d6a4` | 3 | 0.8913 ± 0.0002 | – |
-| 5 | i002-final, i002-wd2e-2-120ep, i003-replay-final | `e436bf34ef` | 9 | 0.8885 ± 0.0013 | – |
+| 5 | baldi2014-dn6-all-published | `0e71ceec0f` | 3 | 0.8890 ± 0.0006 | – |
 
 The final models (experiments with `stage: final`):
 

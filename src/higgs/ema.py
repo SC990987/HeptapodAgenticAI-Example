@@ -22,9 +22,11 @@ new_anchor``.
 Cost per update: one concatenation of the parameters into a flat buffer, one subtraction and one ``lerp_`` per
 window, each a single kernel over all 279,901 weights.
 
-Parameters only. Buffers (BatchNorm's running means and variances) are not averaged. By default an EMA is read and
-saved with the live model's buffers (``WeightEMA.copy_to(..., buffers_from=model)``), which normalizes the averaged
-weights with statistics of other weights (I005). ``runtime.ema_bn_reestimate_rows: N`` (a runtime key, not in the run
+Parameters only. Buffers (BatchNorm's running means and variances) are not averaged. With
+``runtime.ema_bn_reestimate_rows: null`` an EMA is read and saved with the live model's buffers
+(``WeightEMA.copy_to(..., buffers_from=model)``), which normalizes the averaged weights with statistics of other weights
+(I005); ``higgs.train`` refuses a BatchNorm network with EMAs whose config leaves the key out, so that either choice is
+explicit. ``runtime.ema_bn_reestimate_rows: N`` (a runtime key, not in the run
 id; :class:`BatchNormStats`) instead re-estimates the statistics for the averaged weights before every EMA readout and
 before every EMA checkpoint is written: the EMA's weights are loaded into the evaluation copy, every BatchNorm layer's
 ``running_mean``, ``running_var`` and ``num_batches_tracked`` are reset and re-estimated as the cumulative average

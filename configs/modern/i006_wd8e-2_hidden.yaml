@@ -1,0 +1,9 @@
+# E037 (I006 screen, queue q014): the control (i006_control.yaml, E035) with AdamW weight decay 8e-2 on the five hidden
+# weight matrices and 2e-2 on the output layer's (optim.weight_decay_hidden and optim.weight_decay_output,
+# higgs.train.weight_decay_split: two parameter groups of weight matrices instead of one). Nothing else changed.
+extends: i006_control.yaml
+experiment:
+  name: i006-wd8e-2-hidden
+optim:
+  weight_decay_hidden: 8.0e-2
+  weight_decay_output: 2.0e-2

@@ -1,0 +1,16 @@
+# E035 (I006 screen, queue q014), the control: bed D of I003's screen (i003_wd2e-2_bn.yaml, E025: a 5x512 SiLU MLP with
+# BatchNorm before each SiLU, AdamW lr 4e-3, weight decay 2e-2 on all six weight matrices, batch 1024, cosine over 40
+# epochs with 1 warm-up epoch to 1e-5, weight EMAs of 1 and 5 epochs) with the EMAs read as in I003's final model
+# (i003_final.yaml, E028): BatchNorm statistics re-estimated for the averaged weights on 262,144 training rows (I005), a
+# readout on validation at every epoch, each EMA kept at its best val AUC. Only runtime keys change, so the run id keeps
+# bed D's training hash (92e932d6a4); the new experiment.name gives the runs their own folder (runs/i006-control/):
+# under bed D's name a queue would find q012's completed runs and train nothing. Every run logs I006's issue metric
+# (auc_ema1_drop) at every epoch and each linear layer's weight norm (higgs.diagnostics). Every arm of the screen
+# extends this file and changes only its own keys (tests/test_configs.py).
+extends: i003_wd2e-2_bn.yaml
+experiment:
+  name: i006-control
+runtime:
+  ema_bn_reestimate_rows: 262144   # re-estimate the EMAs' BatchNorm statistics on 262,144 training rows (256 batches)
+  ema_eval_every_epochs: 1         # an EMA readout at every epoch (default 5)
+  ema_keep_best: true              # keep each EMA at its best readout (the first epoch with the highest val AUC)

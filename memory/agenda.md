@@ -79,6 +79,17 @@ Reference points below the reproduction (E001, E003, I001):
   (2026-12-16).
 
 ## In flight
+- q014-i006-screen (E035-E039, I006 step 3) written on 2026-12-17, not started: 15 runs of the BatchNorm MLP, 40
+  epochs on the full protocol data, seeds 1-3, seed-major (control 2e-2 on all six weight matrices; 8e-2 on all six;
+  8e-2 hidden / 2e-2 output; 2e-2 hidden / 8e-2 output; AdamC-corrected decay on the hidden matrices). About 7.7 h
+  alone (7.4-8.4 h; E028/E029's per-epoch times with the same EMA readouts), about 11.5 h beside q007, so stop q007
+  first; the MPS check `tests/test_weight_decay_groups_mps.py` runs before it and q007 resumes after it (the command is
+  in the queue's description). Code: `optim.weight_decay_hidden`, `optim.weight_decay_output` and
+  `optim.weight_decay_schedule` (AdamW only; without them the optimizer and every run id are as before), and two
+  readings always on: I006's issue metric `auc_ema<k>_drop` (with `_peak`, `_peak_epoch`) at every EMA readout and
+  `weight_norm_h<i>`/`weight_norm_out` at every epoch. q007's next session runs this code: the same training (CPU tests;
+  the MPS check covers the readings), plus these fields in its records. Readout `analysis/i006_screen_readout.py`,
+  checked on fake runs (`--selftest`, `tests/test_i006_screen_readout.py`). Not committed yet.
 - q013-i003-final (E028, I003's final model; E029, weight decay 4e-2) finished on 2026-12-17: the MPS check passed at
   18:59 CST on 2026-12-16, the ten runs trained alone from 18:59 CST to 10:52 CST on 2026-12-17 (1.48-1.98 active h
   each, no resume), the kept EMAs' validation files were written at 10:52 CST, then q007 resumed. Registered
@@ -164,41 +175,46 @@ Reference points below the reproduction (E001, E003, I001):
   Chosen: BatchNorm. Final model E028 registered (I002's final configuration with BatchNorm, 120 epochs). Watch: a
   late val-AUC decline with BatchNorm, units switched off by a norm gain near 0, and the EMA readout, which needs
   BatchNorm statistics re-estimated for the averaged weights. Report `reports/I003-deep-modern-mlp-collapses-to-constant/`.
-- I005-batchnorm-ema-readouts-use-live-statistics (medium; open, phase evidence, opened 2026-12-16): the weight-EMA
-  readouts of BatchNorm networks normalize the EMA weights with the live network's running statistics
-  (`src/higgs/ema.py`, `copy_to(..., buffers_from=model)`), so the logged EMA val AUCs and the kept EMA checkpoints
-  are wrong: in E025 the 5-epoch EMA read 0.68858-0.79280 as logged and 0.89259-0.89661 with the statistics
-  recomputed (post hoc). No registered result is affected. Fix: re-estimate the statistics before every EMA readout
-  and saved EMA checkpoint, part of E028's code. Its study follows I003's step 5 and closes with I003's step 6. Report
-  `reports/I005-batchnorm-ema-readouts-use-live-statistics/`.
-- I006-batchnorm-mlp-memorizes-late-in-the-cosi (medium; open, phase evidence, opened 2026-12-17): with BatchNorm,
+- I006-batchnorm-mlp-memorizes-late-in-the-cosi (medium; open, phase literature, opened 2026-12-17): with BatchNorm,
   I002's final recipe memorizes late in the 120-epoch cosine: the 1-epoch EMA peaks at epochs 70-75 (lr 0.37 of its
   peak) and loses 0.01728 ± 0.00055 val AUC by epoch 120 (E022: 0.00352 ± 0.00154; E029 at decay 4e-2: 0.00994 ±
-  0.00048), the live weights 0.0105, with a fixed-weight val-train BCE gap of 0.127 at the final weights. Measured
-  mechanism: under BatchNorm the decay sets the hidden weights' norm instead of shrinking the function, so the
-  effective step anneals more slowly than the lr; the output scale grows 2.2 times. Issue metric auc_ema1_drop
-  (minimize; not logged yet). The registered model (E028's kept EMA) is unaffected. Its study follows I003 and I005.
-  Report `reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`.
+  0.00048). Measured mechanism: under BatchNorm the decay sets the hidden weights' norm instead of shrinking the
+  function, so their angular step anneals with the square root of the lr; the output scale grows 2.22 times. Step 2
+  (2026-12-17, eight cards): more decay enlarges the late angle yet shrank the decline in every comparison (40 epochs:
+  0.00457 ± 0.00034 at 2e-2, 0.00176 ± 0.00014 at 4e-2; LayerNorm does not decline; `analysis/i006_screen_basis.py`),
+  so the slow anneal probably times the memorization or the decay acts through the output layer. Screen planned (40
+  epochs, seeds 1-3): control, decay 8e-2, 8e-2 on the hidden matrices or on the output layer only, and AdamC (decay
+  following the lr on the hidden matrices). The registered model (E028's kept EMA) is unaffected. Report
+  `reports/I006-batchnorm-mlp-memorizes-late-in-the-cosi/`.
 - I004-labmind-tables-read-best-epoch-not-final (medium; phase evidence, opened 2026-12-14): `labmind compare`,
   `leaderboard`, `status` and `writeup` read every metric at the best-val-AUC epoch, ignoring `train.select: final`;
   for I002's runs the two readings differ by up to 0.35 AUC. Workaround: report text takes registered metrics from
   the pre-registered readouts. The fix belongs in labmind and waits for the user's decision.
+- I005-batchnorm-ema-readouts-use-live-statistics was resolved on 2026-12-17 (E030: with the fix, 40 EMA checkpoints
+  of q013 read within 4.43e-05 val AUC of their readouts on independent rows; the fix,
+  `runtime.ema_bn_reestimate_rows`, is mandatory for BatchNorm networks with weight EMAs; final model E028, no new
+  test access; report `reports/I005-batchnorm-ema-readouts-use-live-statistics/`, steps 5-6 to finish).
 - I001-dn-complete-below-table-1 was resolved on 2026-12-12 (E003, pre-registered test evaluation; report
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. I003 step 6 (2026-12-17): finish the report (sections 5-7 and the Summary), the reference check, update 6, and
-   the commit with the user's approval. Then I005 (fix-issue steps 1-6 without training runs: its fix is in E028's
-   code and its post hoc check passed), then I006 (BatchNorm memorizes late in the anneal; step 1, then a literature
-   search on weight decay with scale-invariant weights, then a 40-epoch screen: decay on the BatchNorm gains, hidden
-   weights at a fixed norm, a bounded output scale, decay 8e-2, a shorter schedule). Objective 2 waits for E004's
-   registered evaluation (q007, seeds 3-5, about 1.5-2 days) and E028's comparison with it. Later: width, depth and
-   ensembles (Next up 2).
-2. Candidates from the literature search of 2026-12-13 (16 new cards). No published result reaches 0.893 on the
-   full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
-   subsets or other data. Ranked by expected gain per hour on this machine before q006; after q006, the ones that
-   regularize (c, e) feed I002 first. Their experiment records and decision rules are written when a batch is
-   planned.
+1. I005 is done (2026-12-17): report finished, reference check PASS, final model E028; the commit waits for the
+   user's approval. I006 (BatchNorm memorizes late in the anneal): step 2 (literature of 2026-12-17: eight cards;
+   ranked fixes are corrected decay that follows the learning rate on the hidden matrices, hidden rows at a fixed norm
+   or decay switched off late, decay on the BatchNorm gains, output-layer decay, with stronger decay as a diagnostic
+   arm; the report's reference check is in progress), then a 40-epoch screen on the full data (step 3: a control at
+   2e-2 and 8e-2 on all, the hidden or the output weights, and AdamC on the hidden weights; seeds 1-3, about 8 h
+   alone). Objective 2 waits for E004's registered evaluation (q007, seeds 3-5) and E028's comparison with it. Then
+   Next up 2, in the order its header gives.
+2. Candidates from the literature searches of 2026-12-13 (16 new cards) and 2026-12-17 (14 new cards: transfer
+   hypotheses from collider event classification and from large tabular data). No published result reaches 0.893 on
+   the full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
+   subsets or other data. After E031 (2026-12-17: E028's five seeds averaged read 0.90116 val AUC against 0.89878 for
+   one; its rule puts distillation first among the ensemble-type methods, TabM after it) the order by expected gain per
+   hour, decided then, is: b (E033, minutes), a (E032, about 5 h; the ensemble itself as a model is the user's
+   decision), f, i (E034), then c, d, e, g, h; new architectures also face the compute bar of the decision log
+   (2026-12-17). The ones that regularize (c,
+   e) also bear on I006. E032-E034 hold their decision rules; the others get theirs when a batch is planned.
    a. Prediction ensembles of seeds and architectures on stored validation scores (`labmind ensemble`): minutes,
       no new code. Five annealed DN seeds gained +0.0013 over their best member (E003). On HIGGS-small (98k rows,
       accuracy) five-model ensembles helped a residual network more than an MLP: 0.7256 to 0.7307 against 0.7180
@@ -206,6 +222,15 @@ Reference points below the reproduction (E001, E003, I001):
       After q006 (exploratory, E006 Analysis): a modern lr-4e-3 seed adds +0.00020 ± 0.00012 to a DN seed (p 0.12),
       while two lr-4e-3 seeds gain +0.00636 together over the better one (rank correlation of their logits 0.933,
       against 0.970-0.978 between DN seeds; `analysis/q006_val_slices.py` section 4).
+      Measured for E028 (E031, supported, validation only; rigor review accept with caveats): the five seeds' mean
+      score reads 0.90116 (DeLong SE 0.00042, as for each member) against 0.89878 (seed SD 0.00013), +0.00237 over
+      the mean member (jackknife SE 0.00008) and +0.00227 over the best (paired DeLong SE 0.00007), where E003's DN
+      seeds gained +0.0040 and +0.0013; 2, 3 and 4 seeds give +0.0015, +0.0020 and +0.0022, levelling off near
+      +0.0030; rank correlation of two seeds' scores 0.986. Post hoc, ensembles of the epoch-120 checkpoints read
+      0.90007-0.90054 against members at 0.8811-0.8835: I006's late decline is largely seed-specific. Next: E032, distillation of that ensemble into
+      one 5x512 network (on tabular data, distillation kept about two thirds of an ensemble teacher's gain,
+      arxiv:2006.14284, `tab:selavgs`). The ensemble itself as the model needs a registered test evaluation of its
+      own; E028's runs hold test@ema1_best scores, so no test ensemble is computed before that (Open questions 6).
    b. Symmetry check, then averaging at evaluation over eight copies (all azimuthal angles rotated together by
       pi, all of them negated, all pseudorapidities negated): minutes on existing checkpoints, about 20 lines of
       evaluation code. First score rotated and flipped validation copies: an AUC drop means the model is not
@@ -215,7 +240,9 @@ Reference points below the reproduction (E001, E003, I001):
       In scope (the user's decision of 2026-12-13, Open questions 5). Units: the UCI data rescales the six azimuthal
       columns, each spanning about -1.74 to +1.74 rather than ±pi (`data/processed/manifest.json`,
       `train_feature_stats`, every 10th training row), so the rotation by pi is a shift by the measured half-period
-      with wrap-around; negating the angles or the pseudorapidities (all centred on zero) needs no scale. Measured 2026-12-14 on validation, information only (`analysis/i002_symmetry_check.py`, E017 Setup): a single transformed copy lowers the val AUC by at most 0.00023 ± 0.00006 (E003's five DN seeds) and 0.00084 ± 0.00019 (E007's two lr 4e-3 seeds), and the mean prediction over the eight copies raises it by +0.00123 ± 0.00005 and +0.00564 ± 0.00041. The six angle columns span slightly different ranges (half-ranges 1.7413-1.7436), so each is rotated by its own half-range and reflected about its own centre. A test-time-averaging experiment on the final models needs its own record and pre-registered readout.
+      with wrap-around; negating the angles or the pseudorapidities (all centred on zero) needs no scale. Measured 2026-12-14 on validation, information only (`analysis/i002_symmetry_check.py`, E017 Setup): a single transformed copy lowers the val AUC by at most 0.00023 ± 0.00006 (E003's five DN seeds) and 0.00084 ± 0.00019 (E007's two lr 4e-3 seeds), and the mean prediction over the eight copies raises it by +0.00123 ± 0.00005 and +0.00564 ± 0.00041. The six angle columns span slightly different ranges (half-ranges 1.7413-1.7436), so each is rotated by its own half-range and reflected about its own centre. A test-time-averaging experiment on the final models needs its own record and pre-registered readout. For E028:
+      E033 (rule in the record), which also tells whether symmetry-equivariant networks (i) have anything to gain from
+      these symmetries.
    c. Pre-norm residual MLP blocks (arxiv:2106.11959, eq. `resnet`), now a candidate fix for I002 and I003 (E008
       did not measure depth: both runs collapsed): a new block type (the existing `residual: true` is a
       different, one-linear variant), about 46 min per 40-epoch seed at hidden factor 1. Tuned, it beat the tuned
@@ -229,14 +256,34 @@ Reference points below the reproduction (E001, E003, I001):
       random copies give the network eight distinct inputs per event, against memorizing the training rows.
    f. TabM, k = 4-8 weight-sharing members (arxiv:2410.24210): HIGGS-small accuracy 0.7394 ± 0.0018 against
       0.7180 ± 0.0027 for the MLP. Here about k times the MLP's cost (batch 1024 is compute-bound), so it must
-      beat a k-seed ensemble at equal compute.
+      beat a k-seed ensemble at equal compute. At millions of rows only regression results exist (three seeds,
+      arxiv:2410.24210, `tab:large`): Weather, 13M rows, RMSE 1.4090 against 1.4842 for the MLP and 1.4234 for
+      XGBoost; Maps Routing, 6.5M rows, 0.1583 against 0.1592 and 0.1601. After E032 it must also beat the distilled
+      network.
    g. Per-feature numerical embeddings (PLR, arxiv:2203.05556): MLP 0.720 to 0.728 accuracy on HIGGS-small, but
-      no gain on the 500,000-row subsample (MLP-PLR and MLP both 0.252 error, arxiv:2407.04491); new code.
+      no gain on the 500,000-row subsample (MLP-PLR and MLP both 0.252 error, arxiv:2407.04491); new code. The
+      search of 2026-12-17 found no result at millions of rows that changes this.
    h. Diagnostics and schedule: the gradient noise scale, to weigh batch size against epochs (it grew by at least
       an order of magnitude during training in arxiv:1812.06162, appendix on dynamic batch sizes); linear decay or
       warmup-stable-decay (arxiv:2310.07831, arxiv:2405.18392), the latter to map training length within one
       run; weight EMA. Dropout and weight decay only if the larger networks start to overfit.
-   Not recommended: label smoothing (it harmed RealMLP's AUC, arxiv:2407.04491, l.1292); tabular transformers
+   i. Object models from collider physics (research of 2026-12-17; transfer hypotheses, none shown on HIGGS). Without
+      computed pair quantities, gains over a network on the same flattened inputs were modest and came from small
+      data: a message-passing network reached 0.7794 AUC against 0.7632 for an MLP that lost to XGBoost (ttH
+      multilepton, about 475k events, arxiv:2607.18022, `tab:scaling`(a)); plain ParticleNet and ParT were 0 to
+      +0.015 above a fully connected network (four-top, 48k events, arxiv:2211.05143, `table:1`). HIGGS has six
+      objects in slots that are not exchangeable (zero b-tag share 0.490 in slot 1 to 0.649 in slot 4; slots not in pT
+      order; `analysis/research_object_slots.py`). E034 screens a transformer over the six objects with the high-level
+      features as an event token, timed first. Flagged because they compute physics quantities from the inputs (Open
+      questions 8): azimuthal angles taken relative to the lepton's; pairwise physics biases (ln ΔR, ln kT, ln z,
+      ln m², or m_ij and ΔR_ij), which gave the largest published gains (ParT 0.8236 to 0.8469 on four-top,
+      arxiv:2211.05143, `table:3_50k`); Lorentz-equivariant networks (LorentzNet, PELICAN, L-GATr: Minkowski
+      products); the Lorentz Boost Network (boosts and masses, arxiv:1812.09722). Not applicable: SPA-NET's assignment
+      heads, which need truth jet-parton labels the UCI data lacks (arxiv:2309.01886).
+   Not recommended: retrieval models such as TabR (more than 18 h on one A100 for a 3M-row dataset, arxiv:2307.14338,
+   l.1084) and pretraining on HIGGS itself (its gain vanished on the largest datasets, Covertype 0.963 to 0.965,
+   arxiv:2207.03208); on time-split industrial data both mostly lost their benchmark gains (arxiv:2406.19380,
+   l.1136-1175). Label smoothing (it harmed RealMLP's AUC, arxiv:2407.04491, l.1292); tabular transformers
    (FT-Transformer took 2.8 times a ResNet's time on HIGGS-small, arxiv:2106.11959); gradient-boosted trees and
    kernel methods, whose best full-data AUCs are 0.8573 (LightGBM, its own split, arxiv:1809.04559) and 0.8213
    (LogFalkon, 80/20 splits, arxiv:2006.10350).
@@ -247,31 +294,48 @@ Reference points below the reproduction (E001, E003, I001):
    of the 2.6M-row screen (`configs/screen/dn_all.yaml`) is superseded (Decision log, 2026-12-13).
 
 ## Open questions
-1. **Stopping rule.** Resolved 2026-12-12: the authors' 2014 rule (stop on the 200th MonitorBased stop signal,
-   epochs 843-893 here) reproduces Table 1 DN/complete on test (E003; I001 resolved). The history (the 2026-12-10
-   correction of how the released script stops, the first trigger at epochs 62-92 on validation noise, the
-   epoch-200 shortfall) is in I001, E001-E003, the Decision log and the lessons
-   `patience-10-early-stopping-fires-on-validation-noise` and
+1. **Stopping rule.** Resolved 2026-12-12: the authors' 2014 rule (stop on the 200th MonitorBased stop signal, epochs
+   843-893 here) reproduces Table 1 DN/complete on test (E003; I001 resolved). The history (the 2026-12-10 correction
+   of how the released script stops, the first trigger at epochs 62-92 on validation noise, the epoch-200 shortfall)
+   is in I001, E001-E003, the Decision log and the lessons `patience-10-early-stopping-fires-on-validation-noise` and
    `deferred-early-stopping-countdown-stops-at-min-epochs`.
-2. **Discovery significance.** Ours (Asimov Z, 5% relative background uncertainty, ≥ 100 simulated background
-   events) gives 4.86σ at val AUC 0.837, more than the paper's 3.7σ at 0.816 (NN) and close to its 5.0σ at
-   0.885 (DN). Simple variants fit neither point. Do not compare σ values until the paper's definition is
-   reconstructed (note in `benchmarks/higgs_baldi2014_significance.yaml`).
-3. **Suppl. Table 3** (6-layer DN 0.893 etc.) gives no spread or run count: single run, mean or best of 5?
-   Treat 0.893 as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread. E004
-   measures our 6-layer DN under the 2014 rule with five seeds and its spread (registered test rule).
-4. Which 2.6M / 100k rows the authors tuned on (we use the first 2.6M training rows and the full validation
-   split).
-5. **Physics symmetries.** Resolved 2026-12-13 by the user: in scope. Averaging predictions over rotated and
-   mirrored copies of each event, or augmenting training with them (Next up 2b, 2e), encodes physics knowledge
-   but adds no input feature; the models still see the 28 features, so the task's rule against new
-   hand-engineered features does not apply.
+2. **Discovery significance.** Ours (Asimov Z, 5% relative background uncertainty, ≥ 100 simulated background events)
+   gives 4.86σ at val AUC 0.837, more than the paper's 3.7σ at 0.816 (NN) and close to its 5.0σ at 0.885 (DN). Simple
+   variants fit neither point. Do not compare σ values until the paper's definition is reconstructed (note in
+   `benchmarks/higgs_baldi2014_significance.yaml`).
+3. **Suppl. Table 3** (6-layer DN 0.893 etc.) gives no spread or run count: single run, mean or best of 5? Treat 0.893
+   as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread. E004 measures our 6-layer
+   DN under the 2014 rule with five seeds and its spread (registered test rule).
+4. Which 2.6M / 100k rows the authors tuned on (we use the first 2.6M training rows and the full validation split).
+5. **Physics symmetries.** Resolved 2026-12-13 by the user: in scope. Averaging predictions over rotated and mirrored
+   copies of each event, or augmenting training with them (Next up 2b, 2e), encodes physics knowledge but adds no
+   input feature; the models still see the 28 features, so the task's rule against new hand-engineered features does
+   not apply.
 6. **labmind's test ledger and `test@<checkpoint>` reads.** `labmind delong` and `labmind ensemble` write a ledger
    entry only when the split is `test` (labmind `src/labmind/api.py`, `_ledger_if_test`); reading a checkpoint's test
    scores as `--split test@<checkpoint>` leaves none, although an ensemble of test scores is a new model scored on
-   test. Found by the rigor review of E028's test claims (2026-12-17), which found no such read in the project. The fix
-   belongs in labmind; the user decides. Until then, test@ scores are read only by a registered readout, and any other
-   read is registered first and recorded in its experiment record.
+   test. Found by the rigor review of E028's test claims (2026-12-17), which found no such read in the project. The
+   fix belongs in labmind; the user decides. Until then, test@ scores are read only by a registered readout, and any
+   other read is registered first and recorded in its experiment record.
+
+7. **Live-weight readouts of BatchNorm networks.** They use BatchNorm's running statistics (momentum 0.1), which lag
+   weights that move fast: E025's live weights read 0.00003-0.00038 below recomputed statistics at the stop, E028's
+   and E029's live checkpoints +0.00011 to +0.00047 (I006, Diagnosis). The EMA readouts re-estimate their statistics
+   (I005), so a rule that compares an EMA with the live weights (E028's rule 3) favors the EMA by that much, and
+   live-weight val AUCs of BatchNorm networks (E028's final weights: 0.88108 ± 0.00054) read slightly low. Option:
+   also read live weights with re-estimated statistics, reported beside the standard reading (arxiv:2105.07576, Sec.
+   Inaccuracy of EMA: with a large momentum, running averages are dominated by features of past weights while the
+   model changes, shown at total batch 8,192 with BatchNorm over 32 images per GPU). Until decided, live weights keep
+   the running statistics and reports state the bias (raised 2026-12-17 by the rigor review of I005's fix).
+
+8. **Object models that compute physics quantities.** TASK.md excludes new hand-engineered features. Models that
+   compute pair masses, ΔR or Δφ, Minkowski products or boosts from the inputs inside the network (Next up 2i) add no
+   input column but build physics formulas into the model, unlike the symmetry averaging ruled in scope (Open
+   questions 5). Which side they fall on is the user's decision (raised 2026-12-17). They also need physical units:
+   the six angle columns share one scale (half-ranges 1.7413-1.7436), and above the W peak m_lν equals the lepton and
+   missing-energy transverse mass up to one constant (interquartile range of the log ratio 0.0011), but the jet pT
+   scales can only be bounded (minimum scaled pT 0.139-0.365 per slot against the 20 GeV threshold) and the data has
+   no jet masses (`analysis/research_object_slots.py`, training rows 0-1M).
 
 ## Decision log
 - 2026-12-09: Splits follow the UCI convention and the authors' code: train [0, 10M), val [10M, 10.5M), test
@@ -487,3 +551,21 @@ Reference points below the reproduction (E001, E003, I001):
   comparison with E022 holds at the kept checkpoints; 0.893 has no spread; a larger network at about half E003's
   training arithmetic). I006 opened for the late memorization of the BatchNorm
   network, recorded apart from I002, whose configuration and verdict stand.
+- 2026-12-17: I005 resolved. E030 (registered before its readout) supports the fix: the 30 EMA checkpoints of q013's
+  BatchNorm runs not covered by I003's post hoc check read within 4.43e-05 val AUC of their readouts with statistics
+  re-estimated on two independent draws (threshold 1e-4); the old code's readouts of the same end-of-run checkpoints
+  were 0.00095-0.21133 off. Rigor review: accept with caveats (scope, near-ties, about 1e-5 of selection optimism,
+  live readouts still on running statistics: Open questions 7). The re-estimation is now mandatory: `higgs.train`
+  refuses a BatchNorm network with EMAs without `runtime.ema_bn_reestimate_rows` (null only to reproduce q012), and
+  `higgs.evaluate` flags EMA checkpoints read with live statistics.
+- 2026-12-17: Research on objective 2's transfer hypotheses (14 new cards: object models from collider physics,
+  methods from large tabular data). E031 (rule written before the readout; rigor review accept with caveats) found a
+  large gain from averaging E028's seeds on validation: 0.90116 (DeLong SE 0.00042) against 0.89878 (seed SD
+  0.00013) for one seed. By its rule, distillation (E032) comes first among the ensemble-type methods, TabM after it.
+  Decided after the result: Next up 2 is reordered by expected gain per hour (E033 first, then E032, TabM, E034), and
+  new architectures face a compute bar: a candidate whose training takes c times E028's per seed (wall-clock on this
+  machine) is adopted only if its val AUC at its own validation-selected checkpoint beats the c-seed E028 ensemble at
+  ema1_best (0.90026, 0.90076, 0.90101, 0.90116 for c = 2-5, interpolated linearly from 0.89878 at c = 1), with its
+  inference cost reported beside it. Models that compute physics quantities wait for the user's decision (Open
+  questions 8). I005 done: report finished, reference
+  check PASS.

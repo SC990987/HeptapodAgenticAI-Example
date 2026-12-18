@@ -15,6 +15,38 @@ ask the agent to analyze the results and plan what comes next. Training costs no
 The goals, data, protocol and constraints are in [TASK.md](TASK.md). The agent's plan, open questions and
 decisions are in [memory/agenda.md](memory/agenda.md).
 
+## Results
+
+Test AUC, mean ± standard deviation over five seeds. Every model was selected on validation data only, and every
+test evaluation was registered before it ran.
+
+| Model | Test AUC | Record |
+|---|---|---|
+| Reproduction of Table 1's deep network (4 hidden layers of 300, all 28 features), paper protocol | 0.8836 ± 0.0019 | [E003](memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) |
+| 5×512 SiLU MLP, AdamW, cosine schedule over 120 epochs, weight EMA (I002's final model) | 0.8917 ± 0.0018 | [E022](memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) |
+| Best so far: the same MLP with BatchNorm before each SiLU (I003's final model) | 0.89905 ± 0.00016 | [E028](memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) |
+
+The reproduction agrees with Table 1's 0.885 ± 0.002 (Welch p = 0.29) once training follows the stopping rule of
+the authors' 2014 code, which stopped these runs at epochs 843-893 (issue I001).
+
+The best model, E028, is `configs/modern/i003_final.yaml`: five hidden layers of 512 SiLU units with BatchNorm
+before each activation, AdamW at learning rate 4e-3 and weight decay 2e-2, batch 1024, and a cosine schedule over
+120 epochs. It is read at its 1-epoch weight EMA (a running average of the weights), kept at its best validation
+AUC (0.89878 ± 0.00013, epochs 70-75) with BatchNorm statistics re-estimated for the averaged weights. The
+checkpoints are `runs/i003-final/1732524321-s4` to `-s8`, `checkpoints/ema1_best.pt`. On test it lies 0.00734
+above I002's final model, paired by seed (95% CI +0.00508 to +0.00961), and 0.00605 above the paper's 0.893, with
+three qualifications:
+- 0.893 is a single published number without a spread. E028 has 2.9 times the parameters of the paper's 6-layer
+  network in our count (1,071,105 against 370,201; the paper gives none), at about half the training arithmetic
+  of the reproduction (1.5-2.0 h per seed on the M5 against 9.8-13.9 h).
+- The gain over I002's model holds at the checkpoints each model keeps. At their final weights E028 is 0.0067
+  lower on validation, because it declines late in its schedule (issue I006).
+- Beating 0.893 (TASK.md, objective 2) is not claimed yet. It waits for our own five-seed measurement of the
+  6-layer network (E004, queue q007, training now), a Welch test against it and a rigor review.
+
+The study is written up in
+[reports/I003-deep-modern-mlp-collapses-to-constant/README.md](reports/I003-deep-modern-mlp-collapses-to-constant/README.md).
+
 ## Setup
 
 You need Python 3.10 or later.
@@ -129,10 +161,14 @@ runs/             (git-ignored) one directory per run: config, metrics, checkpoi
 tests/            CPU tests on synthetic data
 ```
 
-## Status (2026-12-09)
+## Status (2026-12-17)
 
-- Data prepared. The smoke test and a 3-epoch calibration of the paper protocol are done (validation AUC
-  0.837 after 3 epochs).
-- Next: `queue/q003-reproduce-dn-all.yaml`, two seeds of 200 epochs each. Each run also records where the
-  authors' released early-stopping rule would have stopped, so one night answers which of the paper's two
-  stopping rules reproduces 0.885.
+- Objective 1 is met: E003 reproduces Table 1 (Results above). Objective 2 waits for E004.
+- Training: queue q007, E004, the paper's 6-layer network under the authors' 2014 stopping rule (two of five
+  seeds done, the third training).
+- Issues: I001 and I003 are resolved and I002 is mitigated. Open: I005 (weight-EMA readouts of BatchNorm
+  networks used the live network's statistics; fixed in the code and checked, study under way), I006 (the
+  BatchNorm MLP memorizes late in its schedule; study under way) and I004 (labmind's tables read metrics at the
+  best epoch; waits for a change to labmind).
+- Studies and their reports: [reports/README.md](reports/README.md). Plan, decisions and open questions:
+  [memory/agenda.md](memory/agenda.md).
