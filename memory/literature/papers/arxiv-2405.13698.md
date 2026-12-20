@@ -117,6 +117,12 @@ no HIGGS: nothing comparable with this project's metrics; nothing added to `benc
   no dead unit in the unnormalized 5x512 (the control's last hidden layer: 96-97% dead), contrary to the I003 note
   above (`analysis/i002_screen_diagnosis.py`).
 
+- Our results (E047, 2026-12-20; validation rows without a training twin, kept EMA-1): compared with an unscaled decay
+  across dataset sizes. For E035's BatchNorm MLP on the first 312,500 to 5M training rows, decay scaled as 2e-2 x 10M/n
+  (tau_epoch held at its 10M value) read +0.0009 to +0.0056 above the unscaled 2e-2 at every size, one unscaled seed per
+  size (sign test p 0.031; the differences at 312,500 and 625,000 rows are within seed noise) (E047, Results; technique
+  `stronger-decoupled-weight-decay-under-adamw-against-multi-ep`).
+
 ## Citation
 
 ```bibtex

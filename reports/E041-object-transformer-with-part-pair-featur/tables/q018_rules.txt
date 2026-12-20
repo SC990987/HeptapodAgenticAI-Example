@@ -1,0 +1,72 @@
+== 0. inputs: run states, the kept 1-epoch EMA in summary.json (MPS, at training) against the CPU readout
+  e034-objformer/b3446b2f12-s1         completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 33: mps 0.906718, cpu 0.906718 (cpu - mps +1.6e-09; DeLong SE 0.00040); from the score file 0.906718; drop to epoch 40 0.00043
+  e034-objformer/b3446b2f12-s2         completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 34: mps 0.907030, cpu 0.907030 (cpu - mps -1.8e-09; DeLong SE 0.00040); from the score file 0.907030; drop to epoch 40 0.00040
+  e034-objformer/b3446b2f12-s3         completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 34: mps 0.906410, cpu 0.906410 (cpu - mps -1.6e-10; DeLong SE 0.00040); from the score file 0.906410; drop to epoch 40 0.00042
+  e041-objformer-pairs/da6f2828b5-s1   completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 30: mps 0.909184, cpu 0.909184 (cpu - mps -1.5e-09; DeLong SE 0.00040); from the score file 0.909184; drop to epoch 40 0.00102
+  e041-objformer-pairs/da6f2828b5-s2   completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 31: mps 0.908943, cpu 0.908943 (cpu - mps -9.8e-10; DeLong SE 0.00040); from the score file 0.908943; drop to epoch 40 0.00106
+  e041-objformer-pairs/da6f2828b5-s3   completed/max_epochs (40 epochs, 0 resumes; events ['max_epochs']) | kept EMA-1 epoch 30: mps 0.908825, cpu 0.908825 (cpu - mps +6.7e-10; DeLong SE 0.00040); from the score file 0.908825; drop to epoch 40 0.00095
+  every CPU readout agrees with summary.json within 1e-05: largest |cpu - mps| 1.8e-09; every score file's labels equal y[10M:10.5M] (n 500,000, signal share 0.530222)
+  E035 (summary.json ema.best.ema1): s1 0.896620 (epoch 27), s2 0.896597 (epoch 26), s3 0.896814 (epoch 26); mean 0.896677 ± 0.000119 (SD, n 3; registered 0.89668 ± 0.00012)
+  E028 session_seconds, seeds 4, 5, 6, 8: 5497.0, 5433.0, 5397.4, 5358.0; mean 5421.4 s (registered 5,421 s)
+  E031 (mean probability of E028's five ema1_best networks): val AUC 0.901158 (registered 0.90116)
+
+== 1. E034: the rule against E035 (summary.json values, as the rule reads; CPU readouts beside)
+  [mps] seeds 0.906718, 0.907030, 0.906410: mean 0.906720 ± 0.000310 (SD, n 3); E035 0.896677 ± 0.000119
+  [mps] gain +0.010042; pooled seed SD 0.000235, twice it 0.000469; gain >= 0.0005: True; gain > 2 x pooled SD: True; gain < 0.0002: False  ->  rule 1 supported
+  [cpu] seeds 0.906718, 0.907030, 0.906410: mean 0.906720 ± 0.000310 (SD, n 3); E035 0.896677 ± 0.000119
+  [cpu] gain +0.010042; pooled seed SD 0.000235, twice it 0.000469; gain >= 0.0005: True; gain > 2 x pooled SD: True; gain < 0.0002: False  ->  rule 1 supported
+  robustness of rule 1's second condition to the SD convention: pooled SD, population variances 0.000192 (gain / it 52); larger of the two sample SDs 0.000310 (gain / it 32); SE of the difference of means 0.000192 (gain / it 52)
+  Welch over seeds (information): t 52.4, p 5.7e-05; the gain over E035 in units of E035's own seed SD: 84
+  amendment 4: seeds 2-3 mean 0.906720 (seed 1 0.906718) beside the three-seed mean 0.906720; seeds 2-3 gain over E035 +0.010043 (pooled SD with two seeds 0.000271; the rule with seeds 2-3 alone: 1 supported); against E031's 0.90116 +0.005560
+
+== 2. E034: against E031 (amendment 1; read only, no decision)
+  one-sample t over seeds against 0.90116 (two-sided, df 2): mean - 0.90116 = +0.005560 (SE 0.000179; 95% CI +0.004790 to +0.006329); t 31.07, p 1.03e-03
+  e034-objformer/b3446b2f12-s1 - E031 (paired DeLong, 500,000 validation rows): +0.005560 ± 0.000154 (z 36.0, p 2.7e-284); AUCs 0.906718 and 0.901158
+  e034-objformer/b3446b2f12-s2 - E031 (paired DeLong, 500,000 validation rows): +0.005872 ± 0.000157 (z 37.3, p 2.8e-305); AUCs 0.907030 and 0.901158
+  e034-objformer/b3446b2f12-s3 - E031 (paired DeLong, 500,000 validation rows): +0.005253 ± 0.000156 (z 33.7, p 1.5e-249); AUCs 0.906410 and 0.901158
+  the paired DeLong SEs carry the validation rows' sampling only (no seed variance, no correction for the rate and epoch chosen on these rows)
+
+== 3. E034: the compute bar (amendment 2) and adoption (amendment 3)
+  session_seconds 6645.8, 6710.5, 6700.7 (mean 6685.7 s; per seed c 1.226, 1.238, 1.236); c = 6685.7 / 5,421 = 1.2333; bar at c 0.899125 (0.89878 + 0.2333 x 0.00148)
+  three-seed mean 0.906720 - bar 0.899125 = +0.007594: above the bar True; rule 1 holds True  ->  adoption clause: the 40-epoch model may enter the final model as it is (E045, which also decides between E034 and E041); the 120-epoch run is optional
+  the lowest seed 0.906410 against the bar: +0.007285; at the slowest seed's c (1.238) the bar is 0.899132
+
+== 1. E041: the rule against E035 (summary.json values, as the rule reads; CPU readouts beside)
+  [mps] seeds 0.909184, 0.908943, 0.908825: mean 0.908984 ± 0.000183 (SD, n 3); E035 0.896677 ± 0.000119
+  [mps] gain +0.012307; pooled seed SD 0.000154, twice it 0.000308; gain >= 0.0005: True; gain > 2 x pooled SD: True; gain < 0.0002: False  ->  rule 1 supported
+  [cpu] seeds 0.909184, 0.908943, 0.908825: mean 0.908984 ± 0.000183 (SD, n 3); E035 0.896677 ± 0.000119
+  [cpu] gain +0.012307; pooled seed SD 0.000154, twice it 0.000308; gain >= 0.0005: True; gain > 2 x pooled SD: True; gain < 0.0002: False  ->  rule 1 supported
+  robustness of rule 1's second condition to the SD convention: pooled SD, population variances 0.000126 (gain / it 98); larger of the two sample SDs 0.000183 (gain / it 67); SE of the difference of means 0.000126 (gain / it 98)
+  Welch over seeds (information): t 97.7, p 4.8e-07; the gain over E035 in units of E035's own seed SD: 103
+
+== 2. E041: against E031 (amendment 1; read only, no decision)
+  one-sample t over seeds against 0.90116 (two-sided, df 2): mean - 0.90116 = +0.007824 (SE 0.000106; 95% CI +0.007370 to +0.008278); t 74.15, p 1.82e-04
+  e041-objformer-pairs/da6f2828b5-s1 - E031 (paired DeLong, 500,000 validation rows): +0.008026 ± 0.000165 (z 48.6, p 0.0e+00); AUCs 0.909184 and 0.901158
+  e041-objformer-pairs/da6f2828b5-s2 - E031 (paired DeLong, 500,000 validation rows): +0.007785 ± 0.000167 (z 46.7, p 0.0e+00); AUCs 0.908943 and 0.901158
+  e041-objformer-pairs/da6f2828b5-s3 - E031 (paired DeLong, 500,000 validation rows): +0.007667 ± 0.000164 (z 46.7, p 0.0e+00); AUCs 0.908825 and 0.901158
+  the paired DeLong SEs carry the validation rows' sampling only (no seed variance, no correction for the rate and epoch chosen on these rows)
+
+== 3. E041: the compute bar (amendment 2) and adoption (amendment 3)
+  session_seconds 7183.7, 7752.0, 7229.4 (mean 7388.4 s; per seed c 1.325, 1.430, 1.334); c = 7388.4 / 5,421 = 1.3629; bar at c 0.899317 (0.89878 + 0.3629 x 0.00148)
+  three-seed mean 0.908984 - bar 0.899317 = +0.009667: above the bar True; rule 1 holds True  ->  adoption clause: the 40-epoch model may enter the final model as it is (E045, which also decides between E034 and E041); the 120-epoch run is optional
+  the lowest seed 0.908825 against the bar: +0.009508; at the slowest seed's c (1.430) the bar is 0.899416
+
+== 4. E041, reported outside the rule
+  E041 - E034, Welch over seeds: +0.002264 (SE 0.000208, df 3.24, 95% CI +0.001630 to +0.002898); t 10.90, p 1.16e-03
+  paired by seed (s1, s2, s3): +0.002465, +0.001912, +0.002415; mean +0.002264, SD 0.000306, SE 0.000177 (95% CI +0.001505 to +0.003024); paired t 12.83 (df 2), p 6.02e-03
+  seed 1: E041 - E034 by paired DeLong on the validation rows (CPU scores): +0.002465 ± 0.000132 (z 18.7)
+  seed 2: E041 - E034 by paired DeLong on the validation rows (CPU scores): +0.001912 ± 0.000133 (z 14.4)
+  seed 3: E041 - E034 by paired DeLong on the validation rows (CPU scores): +0.002415 ± 0.000133 (z 18.1)
+  inputs of E045's variant clause (information only; E045's registered readout applies it): E034 qualifies True, E041 qualifies True; E041's mean - E034's +0.002264 (>= 0.0002: True); mean seed-paired difference +0.002264 against twice its SE 0.000353 (exceeds: True)
+
+  training time per epoch (between validation records; training plus that epoch's readouts)
+  E034: median 164.8 s (per seed 164.4, 164.8, 165.7; slowest epoch per seed 179.0, 197.7, 189.9); session_seconds / 40 166.1, 167.8, 167.5; samples/s 63381, 62823, 62907
+  E041: median 180.8 s (per seed 179.6, 187.2, 180.7; slowest epoch per seed 182.0, 236.4, 183.9); session_seconds / 40 179.6, 193.8, 180.7; samples/s 58569, 54516, 58247
+  E035: median 46.0 s (per seed 46.6, 45.9, 45.4; slowest epoch per seed 53.9, 47.7, 54.0); session_seconds / 40 47.4, 46.1, 45.8; samples/s 227463, 233345, 235071
+  ratios of the medians: E041 / E035 3.93, E034 / E035 3.58, E041 / E034 1.097
+
+  inference cost per event (as implemented; module higgs.objformer)
+  E034: 1.6075M multiply-adds (linear layers 1574720, of which the pair network 0; attention products 32768; bias placement 0); 201,857 parameters
+  E041: 1.6804M multiply-adds (linear layers 1643840, of which the pair network 69120; attention products 32768; bias placement 3840); 206,597 parameters
+  against one 5x512 MLP 1.06M (E028, E035) and E031's five 5.30M (E045, Setup); E041 / E034 1.045
+exit 0

@@ -63,7 +63,13 @@ Exponents per domain in the text and figures; only the image-classification expo
 
 ## Ambiguities and reproduction notes
 1. No domain reached the irreducible region (l.444), so the paper gives no worked asymptote estimate.
-2. The model size is re-tuned per shard; a fixed recipe across shards measures a different curve.
+2. The model size is re-tuned per shard for the main, composite learning curves (l.189-195, l.240); a fixed recipe
+   across shards measures a different curve. The paper's own fixed-size models (Sec. Neural Machine Translation) follow
+   a power law plus a constant, "learning curves for a single model family can be closely represented by a power-law +
+   constant" (l.236), as prior work predicts for a model that "runs out of capacity on larger data sets", with gamma
+   "the error when the model family has exhausted its capacity" (l.234); their exponents were -0.360 and -0.300 (l.236)
+   against about -0.128 for the composite curve (l.240), and with more data "optimization becomes more difficult and
+   models run out of capacity" (l.242). Added 2026-12-20 (reference check of E047's report).
 
 ## Ideas to test
 - **HIGGS learning curve as headroom measurement.** Train the E035 recipe on nested train subsets of 1/64 to 1 of the
@@ -71,6 +77,13 @@ Exponents per domain in the text and figures; only the image-classification expo
   log loss). A curve still straight on log-log at 10M rows says data is the bottleneck and the asymptote is not
   identifiable; a bent curve gives this family's limit, which is an upper estimate for this recipe, not the Bayes
   limit.
+
+  Done as E047 (2026-12-20; validation rows without a training twin): E035's MLP on 312,500 to 10M rows and E034's
+  transformer on 1.25M to 10M, the decay scaled with the rows. The MLP's curve is still straight in log-log at 10M
+  (local exponent 0.12-0.13 over the last three doublings), so its asymptote is not identified; the transformer's bends,
+  and its fit levels off at 0.914 (0.911 to 0.921) at its fixed size, a figure that rests on one seed per size below
+  10M, which is this recipe's limit under more rows, not the Bayes limit (E047, Analysis). This paper re-searched the
+  model size per shard (Ambiguities 2); E047 did not.
 
 ## Citation
 

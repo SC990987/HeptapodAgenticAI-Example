@@ -95,7 +95,7 @@ SiLU activations, untied embeddings, rotary positions, context 4096.
 - Seeds: asymptote sensitivity over 3 seeds, "vary by at most $0.02$ loss" (l.415). *Stated*.
 
 ## Published results
-Validation loss (nats/token) on DCLM, not tabular, not AUC; nothing comparable with this project's metrics, nothing
+Validation loss on a held-out i.i.d. DCLM set (l.388; the paper states no unit), not tabular, not AUC; nothing comparable with this project's metrics, nothing
 added to `benchmarks/`. Asymptotes at 200M tokens: regularized recipe 3.43 (l.415); 300M-member ensembles 3.34 (l.444),
 3.27 with ensemble-tuned hyperparameters (l.455); asymptotes vary by at most 0.02 over 3 seeds (l.415).
 

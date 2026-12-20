@@ -1,0 +1,325 @@
+{
+ "experiment": "E045-final-ensemble-q018-s-transformer-seeds",
+ "script": "analysis/final_ensemble_readout.py",
+ "meta": {
+  "written_at": "2026-12-20T04:54:47Z",
+  "script_sha256": "7aa8ff5a6115335867ce8926dca2b24d97fc79779cb433f8a9c7349a1b6c9600",
+  "selection": "reports/E045-final-ensemble-q018-s-transformer-seeds/data/e045_selection.json",
+  "selection_sha256": "0bdfd27799c6c295f450fe78f85a872df2b0b018259af59bfd921e619a0063a2",
+  "selection_written_at": "2026-12-20T04:33:14Z",
+  "selection_script_sha256": "7aa8ff5a6115335867ce8926dca2b24d97fc79779cb433f8a9c7349a1b6c9600",
+  "argv": [
+   "--test",
+   "--model",
+   "C1"
+  ],
+  "torch": "2.11.0",
+  "earlier_stopped_attempts": {
+   "file": "reports/E045-final-ensemble-q018-s-transformer-seeds/data/e045_stopped_attempts.jsonl",
+   "count": 0
+  }
+ },
+ "reads_note": "labmind writes no ledger entry for reads of existing test@ files (agenda, Open questions 6): every test file this readout opened is listed here with its sha256 and ledger entries",
+ "reads": [
+  {
+   "run_id": "i003-final/1732524321-s4",
+   "checkpoint": "ema1_best",
+   "auc": 0.8988064236450702,
+   "evaluated_at": "2026-12-17T20:02:01Z",
+   "files": [
+    {
+     "path": "runs/i003-final/1732524321-s4/eval/test@ema1_best.json",
+     "sha256": "2beaa63973b81d99c748e5b69009e941e4161ab72485a51becf3f63f152b2500"
+    },
+    {
+     "path": "runs/i003-final/1732524321-s4/eval/test@ema1_best_scores.npz",
+     "sha256": "22ed924fd48ee51d85e12ccaca4d445bd155c1ce2b17caa29f4e9cccbb8cd3ad"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-17T20:02:01Z",
+     "reason": "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022"
+    }
+   ],
+   "role": "E028 comparison"
+  },
+  {
+   "run_id": "i003-final/1732524321-s5",
+   "checkpoint": "ema1_best",
+   "auc": 0.8991649653200895,
+   "evaluated_at": "2026-12-17T20:02:03Z",
+   "files": [
+    {
+     "path": "runs/i003-final/1732524321-s5/eval/test@ema1_best.json",
+     "sha256": "40439f361b56df7250895e5ce1d32564126d954e4d66026042461cbeb6f748a0"
+    },
+    {
+     "path": "runs/i003-final/1732524321-s5/eval/test@ema1_best_scores.npz",
+     "sha256": "6bd88a4478e2ee1484e8f4b47b1a72105dabf69df568350041a1091d9857a9db"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-17T20:02:03Z",
+     "reason": "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022"
+    }
+   ],
+   "role": "E028 comparison"
+  },
+  {
+   "run_id": "i003-final/1732524321-s6",
+   "checkpoint": "ema1_best",
+   "auc": 0.8990025104942748,
+   "evaluated_at": "2026-12-17T20:02:05Z",
+   "files": [
+    {
+     "path": "runs/i003-final/1732524321-s6/eval/test@ema1_best.json",
+     "sha256": "924838064a0a00a6a864e586c1af915429d121481103a9e53759b1670d426d95"
+    },
+    {
+     "path": "runs/i003-final/1732524321-s6/eval/test@ema1_best_scores.npz",
+     "sha256": "4df63d6c359b70ce934961295be3c6502b11b5219d8d351473cc1f1126fb1b44"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-17T20:02:05Z",
+     "reason": "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022"
+    }
+   ],
+   "role": "E028 comparison"
+  },
+  {
+   "run_id": "i003-final/1732524321-s7",
+   "checkpoint": "ema1_best",
+   "auc": 0.8990755417205828,
+   "evaluated_at": "2026-12-17T20:02:07Z",
+   "files": [
+    {
+     "path": "runs/i003-final/1732524321-s7/eval/test@ema1_best.json",
+     "sha256": "f0ba532a8f7418336e3169fbbc49a52949121be80ceb794ce485d9c084e37d83"
+    },
+    {
+     "path": "runs/i003-final/1732524321-s7/eval/test@ema1_best_scores.npz",
+     "sha256": "e8039d86c02ffa9fde69577c45942593711b7f45ccace6f18c1974f4c668f40c"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-17T20:02:07Z",
+     "reason": "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022"
+    }
+   ],
+   "role": "E028 comparison"
+  },
+  {
+   "run_id": "i003-final/1732524321-s8",
+   "checkpoint": "ema1_best",
+   "auc": 0.8992013063212816,
+   "evaluated_at": "2026-12-17T20:02:09Z",
+   "files": [
+    {
+     "path": "runs/i003-final/1732524321-s8/eval/test@ema1_best.json",
+     "sha256": "6ea0b5243b2ae1b92ebc515adff36a720a875ead45027b667d0cd8b5f21379fe"
+    },
+    {
+     "path": "runs/i003-final/1732524321-s8/eval/test@ema1_best_scores.npz",
+     "sha256": "c621b6236094a076f3e81e8fc75b32275ad0b061cae25de6cb759e49a38fe702"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-17T20:02:09Z",
+     "reason": "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022"
+    }
+   ],
+   "role": "E028 comparison"
+  },
+  {
+   "run_id": "e041-objformer-pairs/da6f2828b5-s1",
+   "checkpoint": "ema1_best",
+   "auc": 0.9093269351606782,
+   "evaluated_at": "2026-12-20T04:52:21Z",
+   "files": [
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s1/eval/test@ema1_best.json",
+     "sha256": "ca190291d0b4f887614e0b0c58cb813f95fe1cba7e1124307379adc088b3ede8"
+    },
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s1/eval/test@ema1_best_scores.npz",
+     "sha256": "20cdf96c094d11c8a1b34c458d89f402e72fcd6f9c891a10a7a57dc31ce73409"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-20T04:52:21Z",
+     "reason": "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)"
+    }
+   ],
+   "role": "member"
+  },
+  {
+   "run_id": "e041-objformer-pairs/da6f2828b5-s2",
+   "checkpoint": "ema1_best",
+   "auc": 0.9090198792590669,
+   "evaluated_at": "2026-12-20T04:53:15Z",
+   "files": [
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s2/eval/test@ema1_best.json",
+     "sha256": "c9d58c23846a15b6856a56846158421aba872ef979e6f58f478e3a30ee1d68fb"
+    },
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s2/eval/test@ema1_best_scores.npz",
+     "sha256": "dd88b4d325fbbf7830b65fa02b1da63ecd747da4788dc2dce9f1c2180608b8cc"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-20T04:53:15Z",
+     "reason": "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)"
+    }
+   ],
+   "role": "member"
+  },
+  {
+   "run_id": "e041-objformer-pairs/da6f2828b5-s3",
+   "checkpoint": "ema1_best",
+   "auc": 0.909080025137202,
+   "evaluated_at": "2026-12-20T04:54:19Z",
+   "files": [
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s3/eval/test@ema1_best.json",
+     "sha256": "d6796efa651a328c22eed66199ba666a915164ab22f614a4793a55dce3f9a7a6"
+    },
+    {
+     "path": "runs/e041-objformer-pairs/da6f2828b5-s3/eval/test@ema1_best_scores.npz",
+     "sha256": "8c74b5e30d296aed30d70243e1f7852d495e69592870cd9ce672d1c5c31e0374"
+    }
+   ],
+   "ledger_entries": [
+    {
+     "at": "2026-12-20T04:54:20Z",
+     "reason": "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)"
+    }
+   ],
+   "role": "member"
+  },
+  {
+   "path": "memory/experiments/test_ledger.jsonl",
+   "role": "test ledger",
+   "sha256": "3ec1784a8cd5c1f44e72a1d59d309f8adc7d7f1380666739790fe68990a7aa2b"
+  }
+ ],
+ "result": {
+  "chosen": "C1",
+  "label": "T: the transformer seeds of V",
+  "n": 500000,
+  "labels_sha256": "e7b09c27b8d6f1a7d9ee68d1b248a0c856e9673d3d2afaf022dcd44310879604",
+  "auc": 0.9110908235477045,
+  "delong_se": 0.00039287821618740455,
+  "jackknife": {
+   "parts": {
+    "T": {
+     "n": 3,
+     "var": 3.531223143754971e-08,
+     "se": 0.0001879154901479644
+    },
+    "E": {
+     "n": 5,
+     "var": 4.930380657631324e-32,
+     "se": 2.220446049250313e-16
+    }
+   },
+   "var": 3.531223143754971e-08,
+   "se": 0.0001879154901479644
+  },
+  "vs_E028_networks": [
+   {
+    "run_id": "i003-final/1732524321-s4",
+    "auc": 0.8988064236450702,
+    "diff": 0.012284399902634302,
+    "delong_se": 0.00017032728935820323,
+    "z": 72.12232372699614,
+    "p": 0.0
+   },
+   {
+    "run_id": "i003-final/1732524321-s5",
+    "auc": 0.8991649653200895,
+    "diff": 0.01192585822761505,
+    "delong_se": 0.00016874526456606815,
+    "z": 70.6737356943482,
+    "p": 0.0
+   },
+   {
+    "run_id": "i003-final/1732524321-s6",
+    "auc": 0.8990025104942748,
+    "diff": 0.012088313053429722,
+    "delong_se": 0.00016870581456374318,
+    "z": 71.65320937330289,
+    "p": 0.0
+   },
+   {
+    "run_id": "i003-final/1732524321-s7",
+    "auc": 0.8990755417205828,
+    "diff": 0.012015281827121749,
+    "delong_se": 0.0001700055371872121,
+    "z": 70.67582636376355,
+    "p": 0.0
+   },
+   {
+    "run_id": "i003-final/1732524321-s8",
+    "auc": 0.8992013063212816,
+    "diff": 0.011889517226422952,
+    "delong_se": 0.00016837495007349004,
+    "z": 70.61333779896407,
+    "p": 0.0
+   }
+  ],
+  "vs_E028_summary": {
+   "mean_diff": 0.012040674047444754,
+   "min_diff": 0.011889517226422952,
+   "max_diff": 0.012284399902634302,
+   "delong_se_of_mean": 0.00015278676372217315,
+   "jackknife": {
+    "parts": {
+     "T": {
+      "n": 3,
+      "var": 3.531223143754971e-08,
+      "se": 0.0001879154901479644
+     },
+     "E": {
+      "n": 5,
+      "var": 4.9173794628361925e-09,
+      "se": 7.012402914006149e-05
+     }
+    },
+    "var": 4.02296109003859e-08,
+    "se": 0.00020057320583863117
+   },
+   "E028_mean_test_auc": 0.8990501495002597
+  },
+  "vs_0.893": {
+   "diff": 0.018090823547704526,
+   "delong_se": 0.00039287821618740455,
+   "z": 46.046899019402815,
+   "wording": "better than 0.893 at higher compute (training 4.09 E028 runs, inference 5.04M multiply-adds per event)"
+  },
+  "cost": {
+   "training_e028_runs": 4.088747463567607,
+   "inference_macs": 5040000
+  },
+  "prediction_test": {
+   "minus_0.89905": 0.012040823547704527,
+   "more_than_0.003": true
+  },
+  "known": {
+   "E028_mean_test": {
+    "value": 0.8990501495002597,
+    "recorded": 0.89905,
+    "tolerance": 5.1e-06,
+    "where": "E028, Results: test AUC 0.89905 +- 0.00016 over the five seeds"
+   }
+  }
+ }
+}

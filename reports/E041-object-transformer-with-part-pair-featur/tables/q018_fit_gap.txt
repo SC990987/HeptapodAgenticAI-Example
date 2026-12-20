@@ -1,0 +1,38 @@
+training rows: 500,000 (default_rng(20261213), sorted; signal share 0.530334); validation rows: 500,000 (signal share 0.530222)
+
+run                                  ckpt       epoch | train BCE  train AUC | val BCE    val AUC   (record)   | gap BCE   gap AUC  | val logit SD | s
+e034-objformer/b3446b2f12-s1         ema1_best     33 | 0.37457  0.91139 | 0.38392  0.90672 (-2e-09) | +0.00936  +0.00467 | 2.843 | 100
+e034-objformer/b3446b2f12-s1         last          40 | 0.37239  0.91246 | 0.38514  0.90619 (+2e-09) | +0.01275  +0.00627 | 2.890 | 97
+e034-objformer/b3446b2f12-s2         ema1_best     34 | 0.37376  0.91181 | 0.38342  0.90703 (+2e-09) | +0.00966  +0.00478 | 2.854 | 101
+e034-objformer/b3446b2f12-s2         last          40 | 0.37221  0.91256 | 0.38458  0.90649 (+3e-09) | +0.01237  +0.00607 | 2.873 | 99
+e034-objformer/b3446b2f12-s3         ema1_best     34 | 0.37441  0.91148 | 0.38456  0.90641 (+8e-10) | +0.01016  +0.00507 | 2.847 | 102
+e034-objformer/b3446b2f12-s3         last          40 | 0.37285  0.91224 | 0.38564  0.90593 (+4e-10) | +0.01278  +0.00631 | 2.877 | 95
+e041-objformer-pairs/da6f2828b5-s1   ema1_best     30 | 0.37011  0.91361 | 0.37908  0.90918 (+1e-09) | +0.00897  +0.00443 | 2.898 | 103
+e041-objformer-pairs/da6f2828b5-s1   last          40 | 0.36578  0.91569 | 0.38158  0.90810 (+2e-09) | +0.01580  +0.00759 | 2.974 | 113
+e041-objformer-pairs/da6f2828b5-s2   ema1_best     31 | 0.36981  0.91379 | 0.37969  0.90894 (+8e-10) | +0.00988  +0.00485 | 2.903 | 109
+e041-objformer-pairs/da6f2828b5-s2   last          40 | 0.36644  0.91542 | 0.38247  0.90774 (-1e-09) | +0.01603  +0.00768 | 2.957 | 109
+e041-objformer-pairs/da6f2828b5-s3   ema1_best     30 | 0.37082  0.91328 | 0.37988  0.90883 (-3e-10) | +0.00906  +0.00445 | 2.898 | 105
+e041-objformer-pairs/da6f2828b5-s3   last          40 | 0.36684  0.91522 | 0.38223  0.90780 (+6e-10) | +0.01539  +0.00742 | 2.970 | 109
+i006-control/92e932d6a4-s1           ema1_best     27 | 0.38016  0.90883 | 0.40270  0.89662 (-2e-09) | +0.02254  +0.01221 | 2.702 | 15
+i006-control/92e932d6a4-s1           last          40 | 0.34881  0.92389 | 0.42860  0.88707 (+2e-10) | +0.07979  +0.03683 | 3.232 | 17
+i006-control/92e932d6a4-s2           ema1_best     26 | 0.38160  0.90810 | 0.40280  0.89660 (-6e-11) | +0.02120  +0.01151 | 2.677 | 14
+i006-control/92e932d6a4-s2           last          40 | 0.34591  0.92516 | 0.43162  0.88637 (-2e-09) | +0.08570  +0.03879 | 3.275 | 13
+i006-control/92e932d6a4-s3           ema1_best     26 | 0.38133  0.90825 | 0.40236  0.89681 (-2e-10) | +0.02103  +0.01144 | 2.685 | 14
+i006-control/92e932d6a4-s3           last          40 | 0.34704  0.92473 | 0.43016  0.88669 (+4e-10) | +0.08312  +0.03804 | 3.255 | 15
+e034-lrcheck-2e-3/8e71e8f048-s1      ema1_best     10 | 0.38709  0.90501 | 0.39180  0.90255 (+3e-10) | +0.00471  +0.00245 | 2.724 | 98
+e034-lrcheck-2e-3/8e71e8f048-s1      last          10 | 0.38649  0.90532 | 0.39162  0.90265 (-3e-09) | +0.00513  +0.00267 | 2.733 | 82
+
+per group, mean ± SD over seeds (one run for the check)
+  E034       ema1_best : gap +0.00972 ± 0.00041; train BCE 0.37424, val BCE 0.38397; train AUC 0.91156, val AUC 0.90672 (train - val +0.00484); val logit SD 2.848
+  E034       last      : gap +0.01263 ± 0.00023; train BCE 0.37248, val BCE 0.38512; train AUC 0.91242, val AUC 0.90621 (train - val +0.00622); val logit SD 2.880
+  E034       kept EMA-1 -> final weights: train BCE -0.00176 ± 0.00036, val BCE +0.00115 ± 0.00007, gap +0.00291 ± 0.00042; train AUC +0.00086, val AUC -0.00051; val logit SD +0.032
+  E041       ema1_best : gap +0.00930 ± 0.00050; train BCE 0.37025, val BCE 0.37955; train AUC 0.91356, val AUC 0.90898 (train - val +0.00457); val logit SD 2.900
+  E041       last      : gap +0.01574 ± 0.00032; train BCE 0.36635, val BCE 0.38209; train AUC 0.91544, val AUC 0.90788 (train - val +0.00756); val logit SD 2.967
+  E041       kept EMA-1 -> final weights: train BCE -0.00389 ± 0.00048, val BCE +0.00254 ± 0.00022, gap +0.00643 ± 0.00035; train AUC +0.00189, val AUC -0.00110; val logit SD +0.068
+  E035       ema1_best : gap +0.02159 ± 0.00083; train BCE 0.38103, val BCE 0.40262; train AUC 0.90839, val AUC 0.89668 (train - val +0.01172); val logit SD 2.688
+  E035       last      : gap +0.08287 ± 0.00296; train BCE 0.34726, val BCE 0.43013; train AUC 0.92459, val AUC 0.88671 (train - val +0.03788); val logit SD 3.254
+  E035       kept EMA-1 -> final weights: train BCE -0.03378 ± 0.00222, val BCE +0.02750 ± 0.00148, gap +0.06128 ± 0.00370; train AUC +0.01620, val AUC -0.00997; val logit SD +0.566
+  check 2e-3 ema1_best : gap +0.00471 ± 0.00000; train BCE 0.38709, val BCE 0.39180; train AUC 0.90501, val AUC 0.90255 (train - val +0.00245); val logit SD 2.724
+  check 2e-3 last      : gap +0.00513 ± 0.00000; train BCE 0.38649, val BCE 0.39162; train AUC 0.90532, val AUC 0.90265 (train - val +0.00267); val logit SD 2.733
+  check 2e-3 kept EMA-1 -> final weights: train BCE -0.00061 ± 0.00000, val BCE -0.00018 ± 0.00000, gap +0.00042 ± 0.00000; train AUC +0.00031, val AUC +0.00010; val logit SD +0.009
+exit 0

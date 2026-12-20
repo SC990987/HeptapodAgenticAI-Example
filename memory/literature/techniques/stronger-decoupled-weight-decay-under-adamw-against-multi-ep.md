@@ -7,13 +7,21 @@ tags: [weight-decay, adamw, regularization, overfitting, tabular, mlp]
 sources: ['arxiv:2405.13698', 'arxiv:1711.05101', 'arxiv:2407.04491', 'arxiv:2509.14786',
   'arxiv:2106.11189', 'arxiv:2209.06053']
 status: helps
-evidence: [E011-i002-screen-control-the-lr-4e-3-modern-m, E012-weight-decay-1e-3-against-1e-4-for-the-l,
-  E013-weight-decay-1e-2-against-1e-4-for-the-l, E014-weight-decay-2e-2-against-1e-4-for-the-l,
-  E019-weight-decay-2e-2-at-120-epochs-the-regi, E020-weight-decay-4e-2-against-2e-2-for-the-l,
-  E022-final-model-of-i002-weight-decay-2e-2-at, E035-i006-screen-control-batchnorm-mlp-weight,
-  E036-i006-screen-weight-decay-8e-2-on-all-six, E037-i006-screen-weight-decay-8e-2-on-the-hid,
-  E028-final-model-of-i003-i002-s-final-configu, E029-batchnorm-at-weight-decay-4e-2-instead-o]
-updated: '2026-12-18'
+evidence:
+- E011-i002-screen-control-the-lr-4e-3-modern-m
+- E012-weight-decay-1e-3-against-1e-4-for-the-l
+- E013-weight-decay-1e-2-against-1e-4-for-the-l
+- E014-weight-decay-2e-2-against-1e-4-for-the-l
+- E019-weight-decay-2e-2-at-120-epochs-the-regi
+- E020-weight-decay-4e-2-against-2e-2-for-the-l
+- E022-final-model-of-i002-weight-decay-2e-2-at
+- E035-i006-screen-control-batchnorm-mlp-weight
+- E036-i006-screen-weight-decay-8e-2-on-all-six
+- E037-i006-screen-weight-decay-8e-2-on-the-hid
+- E028-final-model-of-i003-i002-s-final-configu
+- E029-batchnorm-at-weight-decay-4e-2-instead-o
+- E047-validation-auc-against-the-number-of-tra
+updated: '2026-12-20'
 ---
 
 ## What it is
@@ -122,5 +130,14 @@ sets their norm and with it the angle each update turns, not the function (I006,
   0.00048 against 0.01728 ± 0.00055, its peak later (epoch 90.0 against 71.0 on average), the kept EMA-1 +0.00020 (95%
   CI +0.00007 to +0.00034) and the final weights +0.00751. Its I006 reading is post hoc: the issue was opened from
   these runs.
+- Decay scaled with the rows against decay unscaled, on fewer rows (E047's secondary arm, 2026-12-20; the BatchNorm MLP
+  of E035, validation rows without a training twin, kept EMA-1; one unscaled seed per size): on the first 312,500 to 5M
+  training rows, decay 2e-2 x 10M/n (6.4e-1 down to 4e-2) read above the unscaled 2e-2 at every size, by +0.0018,
+  +0.0009, +0.0029, +0.0056 and +0.0048 (the scaled points at 2.5M and 5M are means of two seeds; the seed SD at 5M is
+  0.0023), and the unscaled runs kept earlier epochs (12-14 below 5M rows and 20 at 5M, against 23-26). Holding
+  tau_epoch fixed as the rows shrink (arxiv:2405.13698, l.294) is better than leaving the decay unscaled for this recipe
+  on fewer rows: one unscaled seed per size, the differences paired by seed 1 at 312,500 and 625,000 rows are within
+  seed noise, and the sign is the same at all five sizes (sign test p 0.031). E047 does not compare 1/n with other
+  scalings. At 10M rows the two arms are the same runs, and the 10M result above is unchanged.
 With BatchNorm the result is mixed: stronger decay improves the final weights and shrinks the late decline by moving
 its onset later, and does not raise the kept 1-epoch EMA (I006, closed as wontfix on 2026-12-18).

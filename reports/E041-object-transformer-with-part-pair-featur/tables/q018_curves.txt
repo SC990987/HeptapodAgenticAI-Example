@@ -1,0 +1,156 @@
+== 1. per epoch, mean over seeds 1-3 (gap = live val BCE - running training BCE)
+
+  E034 (e034-objformer): epoch | lr/peak | AUC live, EMA-1, EMA-5 | val BCE live, EMA-1 | train BCE (running) | gap live, EMA-1
+    1 | 1.000 | 0.85465 0.77179 0.60855 | 0.47311 0.57173 | 0.52045 | -0.04735 +0.05127
+    2 | 0.998 | 0.87366 0.83808 0.69719 | 0.44228 0.50113 | 0.45775 | -0.01547 +0.04338
+    3 | 0.994 | 0.88117 0.87158 0.72130 | 0.43062 0.44761 | 0.43752 | -0.00690 +0.01009
+    5 | 0.974 | 0.88680 0.89296 0.76716 | 0.42123 0.40939 | 0.42370 | -0.00246 -0.01431
+   10 | 0.875 | 0.89021 0.90009 0.86086 | 0.41483 0.39656 | 0.41317 | +0.00166 -0.01661
+   15 | 0.716 | 0.89423 0.90255 0.89004 | 0.40790 0.39197 | 0.40693 | +0.00098 -0.01495
+   20 | 0.523 | 0.89678 0.90421 0.89945 | 0.40261 0.38877 | 0.40072 | +0.00188 -0.01195
+   25 | 0.326 | 0.90080 0.90558 0.90342 | 0.39525 0.38615 | 0.39384 | +0.00140 -0.00769
+   26 | 0.289 | 0.90091 0.90581 0.90391 | 0.39532 0.38571 | 0.39224 | +0.00308 -0.00653
+   27 | 0.254 | 0.90142 0.90602 0.90435 | 0.39418 0.38530 | 0.39060 | +0.00358 -0.00530
+   28 | 0.220 | 0.90230 0.90621 0.90473 | 0.39248 0.38492 | 0.38881 | +0.00368 -0.00389
+   29 | 0.188 | 0.90292 0.90638 0.90507 | 0.39158 0.38459 | 0.38718 | +0.00439 -0.00259
+   30 | 0.158 | 0.90373 0.90651 0.90536 | 0.38980 0.38435 | 0.38548 | +0.00432 -0.00112
+   31 | 0.130 | 0.90391 0.90661 0.90562 | 0.38941 0.38416 | 0.38376 | +0.00564 +0.00039
+   32 | 0.105 | 0.90449 0.90669 0.90585 | 0.38832 0.38401 | 0.38201 | +0.00630 +0.00200
+   33 | 0.082 | 0.90496 0.90672 0.90605 | 0.38740 0.38396 | 0.38018 | +0.00722 +0.00378
+   34 | 0.062 | 0.90542 0.90672 0.90622 | 0.38649 0.38398 | 0.37858 | +0.00791 +0.00540
+   35 | 0.045 | 0.90571 0.90666 0.90637 | 0.38602 0.38410 | 0.37694 | +0.00907 +0.00716
+   36 | 0.031 | 0.90585 0.90659 0.90648 | 0.38575 0.38426 | 0.37573 | +0.01002 +0.00853
+   37 | 0.019 | 0.90604 0.90651 0.90657 | 0.38537 0.38445 | 0.37444 | +0.01093 +0.01001
+   38 | 0.011 | 0.90618 0.90643 0.90662 | 0.38512 0.38464 | 0.37345 | +0.01168 +0.01120
+   39 | 0.007 | 0.90621 0.90635 0.90665 | 0.38513 0.38481 | 0.37270 | +0.01243 +0.01211
+   40 | 0.005 | 0.90621 0.90630 0.90666 | 0.38512 0.38493 | 0.37227 | +0.01284 +0.01266
+
+  E041 (e041-objformer-pairs): epoch | lr/peak | AUC live, EMA-1, EMA-5 | val BCE live, EMA-1 | train BCE (running) | gap live, EMA-1
+    1 | 1.000 | 0.87712 0.76956 0.59727 | 0.43739 0.59600 | 0.48788 | -0.05049 +0.10812
+    2 | 0.998 | 0.89013 0.86365 0.68656 | 0.41484 0.46690 | 0.42658 | -0.01173 +0.04033
+    3 | 0.994 | 0.89396 0.88893 0.72293 | 0.40844 0.41793 | 0.41273 | -0.00429 +0.00520
+    5 | 0.974 | 0.89745 0.90170 0.76549 | 0.40281 0.39352 | 0.40437 | -0.00156 -0.01085
+   10 | 0.875 | 0.89871 0.90563 0.85696 | 0.39968 0.38601 | 0.39804 | +0.00165 -0.01203
+   15 | 0.716 | 0.90110 0.90699 0.89278 | 0.39535 0.38340 | 0.39373 | +0.00162 -0.01034
+   20 | 0.523 | 0.90349 0.90790 0.90359 | 0.39017 0.38162 | 0.38921 | +0.00096 -0.00759
+   25 | 0.326 | 0.90507 0.90864 0.90725 | 0.38720 0.38018 | 0.38397 | +0.00323 -0.00379
+   26 | 0.289 | 0.90527 0.90876 0.90763 | 0.38699 0.37996 | 0.38264 | +0.00435 -0.00268
+   27 | 0.254 | 0.90531 0.90886 0.90794 | 0.38680 0.37976 | 0.38135 | +0.00545 -0.00158
+   28 | 0.220 | 0.90627 0.90892 0.90819 | 0.38505 0.37965 | 0.37986 | +0.00519 -0.00020
+   29 | 0.188 | 0.90634 0.90896 0.90840 | 0.38496 0.37957 | 0.37853 | +0.00644 +0.00104
+   30 | 0.158 | 0.90688 0.90898 0.90856 | 0.38386 0.37955 | 0.37714 | +0.00672 +0.00241
+   31 | 0.130 | 0.90699 0.90897 0.90870 | 0.38354 0.37958 | 0.37572 | +0.00781 +0.00386
+   32 | 0.105 | 0.90735 0.90893 0.90879 | 0.38285 0.37970 | 0.37429 | +0.00856 +0.00541
+   33 | 0.082 | 0.90763 0.90885 0.90886 | 0.38230 0.37988 | 0.37275 | +0.00955 +0.00714
+   34 | 0.062 | 0.90769 0.90874 0.90891 | 0.38231 0.38014 | 0.37136 | +0.01094 +0.00877
+   35 | 0.045 | 0.90791 0.90860 0.90893 | 0.38192 0.38045 | 0.36998 | +0.01195 +0.01047
+   36 | 0.031 | 0.90800 0.90844 0.90892 | 0.38161 0.38080 | 0.36892 | +0.01269 +0.01188
+   37 | 0.019 | 0.90792 0.90830 0.90889 | 0.38187 0.38113 | 0.36784 | +0.01404 +0.01329
+   38 | 0.011 | 0.90792 0.90816 0.90885 | 0.38195 0.38146 | 0.36700 | +0.01495 +0.01446
+   39 | 0.007 | 0.90790 0.90805 0.90878 | 0.38205 0.38171 | 0.36631 | +0.01574 +0.01540
+   40 | 0.005 | 0.90788 0.90797 0.90871 | 0.38209 0.38190 | 0.36594 | +0.01615 +0.01596
+
+  E035 (i006-control): epoch | lr/peak | AUC live, EMA-1, EMA-5 | val BCE live, EMA-1 | train BCE (running) | gap live, EMA-1
+    1 | 1.000 | 0.84357 0.83632 0.78553 | 0.48613 0.50012 | 0.51667 | -0.03053 -0.01655
+    2 | 0.998 | 0.85775 0.85716 0.80746 | 0.46568 0.46809 | 0.47615 | -0.01047 -0.00805
+    3 | 0.994 | 0.86215 0.86792 0.82295 | 0.45929 0.45007 | 0.46256 | -0.00326 -0.01249
+    5 | 0.974 | 0.86939 0.87607 0.84886 | 0.44829 0.43738 | 0.45117 | -0.00288 -0.01378
+   10 | 0.875 | 0.87674 0.88602 0.87564 | 0.43673 0.42103 | 0.43799 | -0.00126 -0.01697
+   15 | 0.715 | 0.88212 0.89236 0.88441 | 0.42796 0.41019 | 0.42764 | +0.00032 -0.01745
+   20 | 0.521 | 0.88578 0.89529 0.89077 | 0.42175 0.40505 | 0.41932 | +0.00243 -0.01427
+   25 | 0.324 | 0.88910 0.89660 0.89462 | 0.41616 0.40271 | 0.40939 | +0.00677 -0.00668
+   26 | 0.287 | 0.88985 0.89667 0.89511 | 0.41499 0.40261 | 0.40691 | +0.00808 -0.00430
+   27 | 0.252 | 0.89009 0.89665 0.89552 | 0.41453 0.40272 | 0.40415 | +0.01039 -0.00143
+   28 | 0.218 | 0.89067 0.89656 0.89585 | 0.41357 0.40297 | 0.40102 | +0.01256 +0.00195
+   29 | 0.186 | 0.89091 0.89637 0.89611 | 0.41349 0.40346 | 0.39780 | +0.01569 +0.00566
+   30 | 0.156 | 0.89128 0.89601 0.89628 | 0.41312 0.40434 | 0.39431 | +0.01881 +0.01003
+   31 | 0.128 | 0.89111 0.89551 0.89637 | 0.41371 0.40558 | 0.39044 | +0.02327 +0.01513
+   32 | 0.103 | 0.89103 0.89479 0.89636 | 0.41430 0.40731 | 0.38626 | +0.02804 +0.02105
+   33 | 0.080 | 0.89083 0.89395 0.89625 | 0.41531 0.40943 | 0.38162 | +0.03369 +0.02782
+   34 | 0.060 | 0.89019 0.89295 0.89603 | 0.41739 0.41203 | 0.37707 | +0.04031 +0.03496
+   35 | 0.042 | 0.88975 0.89182 0.89572 | 0.41930 0.41503 | 0.37234 | +0.04696 +0.04269
+   36 | 0.028 | 0.88893 0.89065 0.89529 | 0.42190 0.41831 | 0.36803 | +0.05387 +0.05027
+   37 | 0.017 | 0.88819 0.88953 0.89478 | 0.42479 0.42156 | 0.36394 | +0.06085 +0.05762
+   38 | 0.009 | 0.88760 0.88858 0.89418 | 0.42660 0.42446 | 0.36061 | +0.06599 +0.06385
+   39 | 0.004 | 0.88713 0.88785 0.89354 | 0.42867 0.42676 | 0.35811 | +0.07057 +0.06865
+   40 | 0.003 | 0.88671 0.88736 0.89286 | 0.43013 0.42833 | 0.35675 | +0.07337 +0.07158
+
+== 2. per run: peaks, minima and the changes to epoch 40
+  run | EMA-1 peak: epoch, AUC, lr/peak, lr integral left | drop to 40 | live peak: epoch, drop to 40 | EMA-5 peak: epoch, drop | live val BCE min: epoch, rise to 40 | EMA-1 val BCE min: epoch, rise to 40 | running train BCE: at EMA-1 peak, fall to 40, fall after live val BCE min
+  e034-objformer/b3446b2f12-s1         | 33 0.90672 0.082 0.0108 | 0.00043 | 39 0.00005 | 39 0.00000 | 39 +0.00016 | 33 +0.00096 | 0.38006 +0.00798 +0.00045
+  e034-objformer/b3446b2f12-s2         | 34 0.90703 0.062 0.0072 | 0.00040 | 39 0.00008 | 40 0.00000 | 38 +0.00012 | 34 +0.00093 | 0.37836 +0.00615 +0.00114
+  e034-objformer/b3446b2f12-s3         | 34 0.90641 0.062 0.0072 | 0.00042 | 40 0.00000 | 40 0.00000 | 40 +0.00000 | 33 +0.00101 | 0.37904 +0.00650 +0.00000
+  E034 mean ± SD: EMA-1 peak epoch 33.7 (lr/peak 0.069, lr integral left 0.0084), drop 0.00042 ± 0.00001; live peak epoch 39.3, drop 0.00004 ± 0.00004; live val BCE min at epoch 39.0 (lr/peak 0.008), rise +0.00009 ± 0.00008; running train BCE falls +0.00053 after it and +0.00688 after the EMA-1 peak (to 0.37227)
+  e041-objformer-pairs/da6f2828b5-s1   | 30 0.90918 0.158 0.0284 | 0.00102 | 36 0.00007 | 35 0.00021 | 36 +0.00046 | 30 +0.00237 | 0.37662 +0.01144 +0.00307
+  e041-objformer-pairs/da6f2828b5-s2   | 31 0.90894 0.130 0.0212 | 0.00106 | 36 0.00026 | 35 0.00023 | 36 +0.00076 | 29 +0.00250 | 0.37572 +0.00971 +0.00299
+  e041-objformer-pairs/da6f2828b5-s3   | 30 0.90883 0.158 0.0284 | 0.00095 | 38 0.00006 | 35 0.00021 | 36 +0.00023 | 30 +0.00220 | 0.37756 +0.01092 +0.00287
+  E041 mean ± SD: EMA-1 peak epoch 30.3 (lr/peak 0.149, lr integral left 0.0260), drop 0.00101 ± 0.00006; live peak epoch 36.7, drop 0.00013 ± 0.00012; live val BCE min at epoch 36.0 (lr/peak 0.031), rise +0.00048 ± 0.00027; running train BCE falls +0.00298 after it and +0.01069 after the EMA-1 peak (to 0.36594)
+  i006-control/92e932d6a4-s1           | 27 0.89662 0.252 0.0576 | 0.00881 | 30 0.00418 | 32 0.00324 | 28 +0.01557 | 26 +0.02410 | 0.40460 +0.04627 +0.04325
+  i006-control/92e932d6a4-s2           | 26 0.89660 0.287 0.0710 | 0.00968 | 30 0.00474 | 31 0.00369 | 29 +0.01838 | 26 +0.02704 | 0.40666 +0.05115 +0.04195
+  i006-control/92e932d6a4-s3           | 26 0.89681 0.287 0.0710 | 0.00946 | 30 0.00480 | 31 0.00360 | 30 +0.01745 | 26 +0.02600 | 0.40673 +0.05032 +0.03755
+  E035 mean ± SD: EMA-1 peak epoch 26.3 (lr/peak 0.276, lr integral left 0.0665), drop 0.00932 ± 0.00045; live peak epoch 30.0, drop 0.00457 ± 0.00034; live val BCE min at epoch 29.0 (lr/peak 0.187), rise +0.01713 ± 0.00143; running train BCE falls +0.04092 after it and +0.04925 after the EMA-1 peak (to 0.35675)
+
+  2b. the EMA-1 drop split as in lesson read-annealed-adamw-decline-on-a-weight-ema: drop = (lead of the EMA-1 over the live weights at its peak - lead at 40) - (live AUC at 40 - live AUC at the EMA-1 peak)
+  e034-objformer/b3446b2f12-s1         drop 0.00043 = lost lead 0.00150 (lead +0.00160 at the peak, +0.00010 at 40) - live change +0.00107; lost lead / drop 3.50
+  e034-objformer/b3446b2f12-s2         drop 0.00040 = lost lead 0.00115 (lead +0.00129 at the peak, +0.00014 at 40) - live change +0.00075; lost lead / drop 2.87
+  e034-objformer/b3446b2f12-s3         drop 0.00042 = lost lead 0.00131 (lead +0.00137 at the peak, +0.00006 at 40) - live change +0.00089; lost lead / drop 3.13
+  E034 mean: drop 0.00042, lost lead 0.00132, live change after the EMA-1 peak +0.00090 (lost lead / drop 3.17)
+  e041-objformer-pairs/da6f2828b5-s1   drop 0.00102 = lost lead 0.00228 (lead +0.00234 at the peak, +0.00006 at 40) - live change +0.00126; lost lead / drop 2.24
+  e041-objformer-pairs/da6f2828b5-s2   drop 0.00106 = lost lead 0.00181 (lead +0.00195 at the peak, +0.00014 at 40) - live change +0.00074; lost lead / drop 1.70
+  e041-objformer-pairs/da6f2828b5-s3   drop 0.00095 = lost lead 0.00164 (lead +0.00172 at the peak, +0.00008 at 40) - live change +0.00069; lost lead / drop 1.73
+  E041 mean: drop 0.00101, lost lead 0.00191, live change after the EMA-1 peak +0.00090 (lost lead / drop 1.89)
+  i006-control/92e932d6a4-s1           drop 0.00881 = lost lead 0.00596 (lead +0.00670 at the peak, +0.00074 at 40) - live change -0.00285; lost lead / drop 0.68
+  i006-control/92e932d6a4-s2           drop 0.00968 = lost lead 0.00593 (lead +0.00648 at the peak, +0.00055 at 40) - live change -0.00375; lost lead / drop 0.61
+  i006-control/92e932d6a4-s3           drop 0.00946 = lost lead 0.00659 (lead +0.00726 at the peak, +0.00066 at 40) - live change -0.00287; lost lead / drop 0.70
+  E035 mean: drop 0.00932, lost lead 0.00616, live change after the EMA-1 peak -0.00316 (lost lead / drop 0.66)
+
+== 3. the gap (live val BCE - running training BCE), mean ± SD over seeds, at matched epochs
+  E034: 1: -0.0473±0.0053; 5: -0.0025±0.0015; 10: +0.0017±0.0007; 15: +0.0010±0.0021; 20: +0.0019±0.0016; 25: +0.0014±0.0008; 30: +0.0043±0.0005; 33: +0.0072±0.0004; 35: +0.0091±0.0004; 38: +0.0117±0.0005; 40: +0.0128±0.0004
+     at the EMA-1 peak +0.0076; growth from the EMA-1 peak to 40 +0.0052 (+0.00083 per epoch); from 30 to 40 +0.0085
+  E041: 1: -0.0505±0.0043; 5: -0.0016±0.0014; 10: +0.0016±0.0021; 15: +0.0016±0.0018; 20: +0.0010±0.0005; 25: +0.0032±0.0007; 30: +0.0067±0.0008; 33: +0.0096±0.0003; 35: +0.0119±0.0002; 38: +0.0149±0.0005; 40: +0.0162±0.0005
+     at the EMA-1 peak +0.0070; growth from the EMA-1 peak to 40 +0.0092 (+0.00095 per epoch); from 30 to 40 +0.0094
+  E035: 1: -0.0305±0.0021; 5: -0.0029±0.0014; 10: -0.0013±0.0010; 15: +0.0003±0.0003; 20: +0.0024±0.0003; 25: +0.0068±0.0003; 30: +0.0188±0.0007; 33: +0.0337±0.0015; 35: +0.0470±0.0018; 38: +0.0660±0.0027; 40: +0.0734±0.0029
+     at the EMA-1 peak +0.0090; growth from the EMA-1 peak to 40 +0.0644 (+0.00471 per epoch); from 30 to 40 +0.0546
+  check 1e-3 (10 epochs, cosine fitted to them): gap by epoch -0.0554 -0.0161 -0.0102 -0.0054 -0.0015 -0.0017 -0.0017 +0.0007 +0.0026 +0.0044; running train BCE at 10 0.38986, live val BCE 0.39431, kept EMA-1 0.90114
+  check 2e-3 (10 epochs, cosine fitted to them): gap by epoch -0.0530 -0.0143 -0.0071 -0.0054 -0.0026 -0.0030 -0.0025 -0.0006 +0.0015 +0.0039; running train BCE at 10 0.38769, live val BCE 0.39162, kept EMA-1 0.90255
+  check 4e-3 (10 epochs, cosine fitted to them): gap by epoch -0.0472 -0.0105 -0.0033 -0.0076 -0.0053 -0.0039 -0.0042 -0.0016 -0.0000 +0.0037; running train BCE at 10 0.38760, live val BCE 0.39135, kept EMA-1 0.90265
+  E034 at epoch 10 (lr still 0.875 of its peak): gap +0.0017, running train BCE 0.41317; the epoch whose running train BCE first falls below the 2e-3 check's at 10 (0.38769): 29, 29, 30; gap there +0.0049, +0.0041, +0.0041
+  E041 at epoch 10 (lr still 0.875 of its peak): gap +0.0016, running train BCE 0.39804; the epoch whose running train BCE first falls below the 2e-3 check's at 10 (0.38769): 22, 22, 23; gap there +0.0011, +0.0039, +0.0035
+
+== 4. post hoc: where the running training BCE meets the run's lowest EMA-1 val BCE (lesson's observation)
+  e034-objformer/b3446b2f12-s1         lowest EMA-1 val BCE 0.38392 (epoch 33); running train BCE at the EMA-1 peak (epoch 33) 0.38006 (-0.00387); crosses it at epoch 31
+  e034-objformer/b3446b2f12-s2         lowest EMA-1 val BCE 0.38342 (epoch 34); running train BCE at the EMA-1 peak (epoch 34) 0.37836 (-0.00506); crosses it at epoch 31
+  e034-objformer/b3446b2f12-s3         lowest EMA-1 val BCE 0.38455 (epoch 33); running train BCE at the EMA-1 peak (epoch 34) 0.37904 (-0.00551); crosses it at epoch 31
+  e041-objformer-pairs/da6f2828b5-s1   lowest EMA-1 val BCE 0.37908 (epoch 30); running train BCE at the EMA-1 peak (epoch 30) 0.37662 (-0.00247); crosses it at epoch 29
+  e041-objformer-pairs/da6f2828b5-s2   lowest EMA-1 val BCE 0.37967 (epoch 29); running train BCE at the EMA-1 peak (epoch 31) 0.37572 (-0.00395); crosses it at epoch 29
+  e041-objformer-pairs/da6f2828b5-s3   lowest EMA-1 val BCE 0.37988 (epoch 30); running train BCE at the EMA-1 peak (epoch 30) 0.37756 (-0.00232); crosses it at epoch 29
+  i006-control/92e932d6a4-s1           lowest EMA-1 val BCE 0.40267 (epoch 26); running train BCE at the EMA-1 peak (epoch 27) 0.40460 (+0.00192); crosses it at epoch 28
+  i006-control/92e932d6a4-s2           lowest EMA-1 val BCE 0.40280 (epoch 26); running train BCE at the EMA-1 peak (epoch 26) 0.40666 (+0.00386); crosses it at epoch 28
+  i006-control/92e932d6a4-s3           lowest EMA-1 val BCE 0.40236 (epoch 26); running train BCE at the EMA-1 peak (epoch 26) 0.40673 (+0.00437); crosses it at epoch 28
+
+== 5. weight norms (logged, live weights): total over the logged matrices and the head, EMA-1 peak -> 40
+  e034-objformer/b3446b2f12-s1         total 59.77 -> 57.62 (0.964); peak of the total at epoch 8; weight_norm_head 0.506 -> 0.534
+  e034-objformer/b3446b2f12-s2         total 57.50 -> 55.97 (0.973); peak of the total at epoch 8; weight_norm_head 0.457 -> 0.470
+  e034-objformer/b3446b2f12-s3         total 58.53 -> 57.09 (0.975); peak of the total at epoch 8; weight_norm_head 0.413 -> 0.423
+  e041-objformer-pairs/da6f2828b5-s1   total 63.01 -> 58.23 (0.924); peak of the total at epoch 8; weight_norm_head 0.463 -> 0.483
+  e041-objformer-pairs/da6f2828b5-s2   total 59.58 -> 55.57 (0.933); peak of the total at epoch 8; weight_norm_head 0.404 -> 0.416
+  e041-objformer-pairs/da6f2828b5-s3   total 60.31 -> 55.18 (0.915); peak of the total at epoch 9; weight_norm_head 0.511 -> 0.536
+  i006-control/92e932d6a4-s1           total 162.09 -> 111.96 (0.691); peak of the total at epoch 4; weight_norm_out 1.480 -> 2.225
+  i006-control/92e932d6a4-s2           total 173.19 -> 114.45 (0.661); peak of the total at epoch 4; weight_norm_out 1.486 -> 2.272
+  i006-control/92e932d6a4-s3           total 172.14 -> 113.77 (0.661); peak of the total at epoch 4; weight_norm_out 1.499 -> 2.211
+
+== 6. time per epoch (between validation records) and the slow epochs (> 1.10 x the run's median)
+  e034-objformer/b3446b2f12-s1         median 164.4 s, max 179.0; slow epochs: none
+  e034-objformer/b3446b2f12-s2         median 164.8 s, max 197.7; slow epochs: 10 (191 s, ended 12:49 CST), 11 (198 s, ended 12:52 CST), 12 (184 s, ended 12:55 CST), 13 (182 s, ended 12:58 CST)
+  e034-objformer/b3446b2f12-s3         median 165.7 s, max 189.9; slow epochs: 8 (190 s, ended 16:45 CST)
+  e041-objformer-pairs/da6f2828b5-s1   median 179.6 s, max 182.0; slow epochs: none
+  e041-objformer-pairs/da6f2828b5-s2   median 187.2 s, max 236.4; slow epochs: 8 (222 s, ended 14:39 CST), 9 (215 s, ended 14:42 CST), 10 (210 s, ended 14:46 CST), 22 (236 s, ended 15:24 CST), 23 (219 s, ended 15:28 CST), 33 (206 s, ended 15:59 CST), 34 (218 s, ended 16:03 CST), 35 (206 s, ended 16:06 CST), 36 (208 s, ended 16:10 CST)
+  e041-objformer-pairs/da6f2828b5-s3   median 180.7 s, max 183.9; slow epochs: none
+  i006-control/92e932d6a4-s1           median 46.6 s, max 53.9; slow epochs: 37 (53 s, ended 21:32 CST), 38 (53 s, ended 21:33 CST), 40 (54 s, ended 21:35 CST)
+  i006-control/92e932d6a4-s2           median 45.9 s, max 47.7; slow epochs: none
+  i006-control/92e932d6a4-s3           median 45.4 s, max 54.0; slow epochs: 21 (54 s, ended 02:29 CST)
+  e034-lrcheck-1e-3/2c65c63894-s1      median 166.8 s, max 168.0; slow epochs: none
+  e034-lrcheck-2e-3/8e71e8f048-s1      median 166.0 s, max 168.7; slow epochs: none
+  e034-lrcheck-4e-3/1190a6fccd-s1      median 165.8 s, max 167.0; slow epochs: none
+
+== 7. figures: reports/E034-transformer-over-the-six-objects-with-th/figures/q018-learning-curves.png/.pdf, reports/E041-object-transformer-with-part-pair-featur/figures/q018-learning-curves.png/.pdf

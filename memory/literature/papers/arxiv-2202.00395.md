@@ -5,7 +5,7 @@ title: Is the Performance of My Deep Network Too Good to Be True? A Direct Appro
   to Estimating the Bayes Error in Binary Classification
 authors: [Takashi Ishida, Ikko Yamane, Nontawat Charoenphakdee, Gang Niu, Masashi
     Sugiyama]
-year: 2022
+year: 2023
 venue: ICLR 2023
 doi: null
 url: https://arxiv.org/abs/2202.00395v2
@@ -84,3 +84,6 @@ Not copied; no tabular or HIGGS data.
  year = {2023}
 }
 ```
+
+Card year set from 2022 (arXiv) to 2023 on 2026-12-20 to match the venue (ICLR 2023) and the BibTeX entry; the key keeps the
+year labmind assigned.

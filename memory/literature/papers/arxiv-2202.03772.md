@@ -18,7 +18,7 @@ ingested: '2026-12-17'
 version: v3
 categories: [hep-ph, cs.LG, hep-ex, physics.data-an]
 source_sha256: d14b700ef4083b9a2c34162dd94d30ef903736052f31c3159c0488c7d4be6cf1
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -122,11 +122,20 @@ Not copied to `benchmarks/`: a different task.
 ## Citation
 
 ```bibtex
-@Article{Qu2022ParticleTF,
- author = {H. Qu and Cong-Qiao Li and Si-Tian Qian},
- booktitle = {International Conference on Machine Learning},
- pages = {18281-18292},
- title = {Particle Transformer for Jet Tagging},
- year = {2022}
+@inproceedings{Qu2022ParticleTF,
+  title = {Particle Transformer for Jet Tagging},
+  author = {Huilin Qu and Congqiao Li and Sitian Qian},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning (ICML)},
+  series = {Proceedings of Machine Learning Research},
+  volume = {162},
+  pages = {18281--18292},
+  year = {2022},
+  eprint = {2202.03772},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-19 (reference check of E045's report): Semantic Scholar returns an @Article with the
+venue only in booktitle, which BibTeX ignores, and author names that differ from arXiv's; INSPIRE's entry (Qu:2022mxj)
+has no venue. Authors and title from the arXiv record; venue, volume and pages from this card's venue field (Proceedings
+of the 39th International Conference on Machine Learning, PMLR 162:18281-18292, 2022).

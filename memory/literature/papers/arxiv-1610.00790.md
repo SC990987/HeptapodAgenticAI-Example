@@ -4,8 +4,8 @@ id: arxiv:1610.00790
 title: Adaptive Neuron Apoptosis for Accelerating Deep Learning on Large Scale Systems
 authors: [Charles Siegel, Jeff Daily, Abhinav Vishnu]
 year: 2016
-venue: null
-doi: null
+venue: 2016 IEEE International Conference on Big Data (Big Data)
+doi: 10.1109/BigData.2016.7840668
 url: https://arxiv.org/abs/1610.00790v1
 code: null
 datasets: [HIGGS (UCI)]
@@ -16,6 +16,7 @@ ingested: '2026-12-13'
 version: v1
 categories: [cs.NE]
 source_sha256: 631aea0d1c98d95f023d521abe3cca581d96e0af5d0ba6e9cba8e0a54096e059
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -90,12 +91,20 @@ on HIGGS", it traces to this unsupported statement.
 ## Citation
 
 ```bibtex
-@article{Siegel2016Adaptive,
+@inproceedings{Siegel2016Adaptive,
   title = {Adaptive Neuron Apoptosis for Accelerating Deep Learning on Large Scale Systems},
   author = {Charles Siegel and Jeff Daily and Abhinav Vishnu},
+  booktitle = {2016 IEEE International Conference on Big Data (Big Data)},
+  pages = {753--762},
   year = {2016},
+  doi = {10.1109/BigData.2016.7840668},
   eprint = {1610.00790},
   archivePrefix = {arXiv},
   primaryClass = {cs.NE}
 }
 ```
+
+Entry written by hand on 2026-12-20 (reference check of E047's report): the paper appeared in the 2016 IEEE
+International Conference on Big Data, pp. 753-762, doi 10.1109/BigData.2016.7840668 (Crossref record checked on
+2026-12-20: same title, authors and year); arXiv gives no journal reference, and Semantic Scholar was rate-limited. Line
+numbers on this card refer to arXiv v1, not the IEEE text.

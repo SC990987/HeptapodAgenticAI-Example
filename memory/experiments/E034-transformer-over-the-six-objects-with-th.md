@@ -2,8 +2,8 @@
 type: experiment
 id: E034-transformer-over-the-six-objects-with-th
 title: Transformer over the six objects with the high-level features as an event token
-status: queued
-result: pending
+status: completed
+result: supported
 hypothesis: A transformer over six object tokens (lepton, missing energy, four jet
   slots, each with its own slot embedding), an event token for the seven high-level
   features and a class token, computing no pair quantity, reaches a peak val AUC at
@@ -11,7 +11,8 @@ hypothesis: A transformer over six object tokens (lepton, missing energy, four j
   to +0.0010, since its published gains were over weaker MLPs on 48k-475k events
 stage: screening
 baseline: E035-i006-screen-control-batchnorm-mlp-weight
-runs: [e034-lrcheck-1e-3/2c65c63894-s1, e034-lrcheck-2e-3/8e71e8f048-s1, e034-lrcheck-4e-3/1190a6fccd-s1]
+runs: [e034-lrcheck-1e-3/2c65c63894-s1, e034-lrcheck-2e-3/8e71e8f048-s1, e034-lrcheck-4e-3/1190a6fccd-s1,
+  e034-objformer/b3446b2f12-s1, e034-objformer/b3446b2f12-s2, e034-objformer/b3446b2f12-s3]
 queue: queue/q018-objformer-screens.yaml
 sources: ['arxiv:2607.18022', 'arxiv:2211.05143', 'arxiv:2202.03772', 'arxiv:2309.01886',
   'arxiv:2212.10659', E031-five-seed-validation-ensemble-of-e028-a]
@@ -186,6 +187,71 @@ above are sound for their purpose; the review reproduced the AUCs to 1e-6. The e
 show that the transformer errs differently from the MLPs and motivate a registered ensemble (E045); they are no
 model's performance.
 
+### Stage 2: the 40-epoch screen (q018; analyzed 2026-12-19)
+Queue q018 ran the six screens one at a time on MPS, seed-major, from 2026-12-19 08:30 to 20:14 CST (E034's seeds
+started at 08:30, 12:21 and 16:22 CST); every run completed 40 epochs (stop reason `max_epochs`), with no resume and no
+event other than the stop. Launched from commit 3f3e5ff with the two configs' rate written in and no change under
+`src/` (each run's `code.diff`). Readout: the kept 1-epoch EMA, summary.json `ema.best.ema1` (MPS, at training: the
+number the rule reads) beside the CPU readout of each `ema1_best` checkpoint (`python -m higgs.evaluate <runs> --split
+val --checkpoint ema1_best --device cpu`, 2026-12-19 22:00-22:05 CST); they agree within 1.8e-9, and the saved scores
+reproduce the readout. Rules applied by `analysis/q018_rules.py` (validation only; output
+`reports/E041-object-transformer-with-part-pair-featur/tables/q018_rules.txt` and `.json`).
+
+| seed | run | kept EMA-1 val AUC, MPS (epoch) | CPU readout | live weights at 40 | EMA-1 at 40 | session s |
+|---|---|---|---|---|---|---|
+| 1 | `e034-objformer/b3446b2f12-s1` | 0.906718 (33) | 0.906718 | 0.906192 | 0.906290 | 6,645.8 |
+| 2 | `e034-objformer/b3446b2f12-s2` | 0.907030 (34) | 0.907030 | 0.906491 | 0.906629 | 6,710.5 |
+| 3 | `e034-objformer/b3446b2f12-s3` | 0.906410 (34) | 0.906410 | 0.905932 | 0.905991 | 6,700.7 |
+| mean ± SD | | 0.906720 ± 0.000310 | | 0.906205 ± 0.000280 | 0.906303 ± 0.000319 | 6,685.7 |
+
+The rule as written (gain = mean kept EMA-1 minus E035's 0.896677 ± 0.000119, summary.json of
+`i006-control/92e932d6a4-s1` to `-s3`): gain **+0.010042**; pooled seed SD 0.000235 (the two groups' sample variances
+pooled, as for E032's identical clause), twice it 0.000469. Gain >= 0.0005 and more than twice the pooled SD: **rule 1,
+supported**. The second condition holds under every SD convention tried (gain 32-52 times the pooled SD with population
+variances, the larger sample SD, or the SE of the difference of means); Welch over seeds t 52.4, p 5.7e-05. The
+prediction (0 to +0.0010) was ten times too low.
+
+Amendment of 2026-12-19, as registered:
+1. Against E031 (0.90116; read only, no decision): +0.005560 (SE over seeds 0.000179; 95% CI +0.004790 to +0.006329),
+   one-sample t 31.07 (df 2), two-sided p 0.0010. Each seed's paired DeLong difference from E031's mean probability on
+   the 500,000 validation rows: +0.005560 ± 0.000154 (z 36.0), +0.005872 ± 0.000157 (z 37.3), +0.005253 ± 0.000156
+   (z 33.7); these SEs carry the validation rows' sampling only, with no seed variance and no correction for the rate
+   and the epoch chosen on the same rows.
+2. Compute bar: c = 6,685.7 / 5,421 = 1.233 (seeds 1.226, 1.238, 1.236); bar 0.89878 + 0.233 x 0.00148 = 0.899125. The
+   three-seed mean lies +0.007594 above it, the lowest seed +0.007285.
+3. Adoption: rule 1 holds and the mean is above the bar at the measured c, so the 40-epoch model may enter the final
+   model as it is (E045, which decides between E034 and E041); the 120-epoch run at three seeds is optional.
+4. Seeds 2-3: mean 0.906720 (seed 1 0.906718), equal to the three-seed mean within 2e-6; the rule read on seeds 2-3
+   alone gives rule 1 as well (gain +0.010043, pooled SD 0.000271).
+
+Cost: 164.8 s per epoch (median between validation records; seeds 164.4-165.7), 3.58 times E035's 46.0 s; about 63,000
+samples/s; 1.85-1.86 active h per seed. Inference: 1.6075M multiply-adds per event (1,574,720 in the linear layers,
+32,768 in the attention products), 201,857 parameters, against 1.06M for one 5x512 MLP and 5.30M for E031's five.
+
+`labmind compare e034-objformer e041-objformer-pairs i006-control` (live weights at their best epoch, not the kept
+EMA-1 the rule reads; I004):
+
+```
+grp  config    experiment            n  states       best val_auc       test  epochs  time/run  model.kind  model.pair_bias  optim.lr
+A    b3446b2f  e034-objformer        3  completed:3  0.9062 ± 3.20e-04  -     40      1h51m     objformer   None             0.002
+B    da6f2828  e041-objformer-pairs  3  completed:3  0.9080 ± 1.58e-04  -     40      2h03m     objformer   [64, 64]         0.002
+C    92e932d6  i006-control          3  completed:3  0.8913 ± 1.93e-04  -     40      31m01s    None        None             0.004
+B vs A: val_auc diff +0.00176 (Welch p=0.00371)
+C vs A: val_auc diff -0.01497 (Welch p=2.5e-06)
+```
+(columns of the other differing model keys omitted: E035 is the 5x512 SiLU MLP with BatchNorm, the transformers width
+64, depth 4, 4 heads, GELU, LayerNorm.)
+
+Rigor review (2026-12-19, claims A: E034 and E041 against E035, the compute bar, E041 minus E034; verdict relayed by
+the lead): accept with caveats; every number reproduced independently. Caveats carried into the report: (1) only seed 1
+shares its first epoch with the 2e-3 check, and exactly: the same logged training losses in epoch 1 (0.586045,
+0.521202, 0.499579, 0.48835), the same epoch-1 eval record (val AUC 0.854553, val BCE 0.470803, weight norms; both
+runs' metrics.jsonl, compared 2026-12-19); (2) the same 500,000 validation rows chose the rate (of three), each run's
+kept epoch (the best of 40 EMA-1 readouts) and the variant E045 reads; the resulting bias is probably of order 1e-4,
+small against the effects; the comparisons with E031 (and E041 minus E034) are validation-only and will not be read on
+test; (3) measured time beside multiply-adds: 164.8 s per epoch, 3.58 times E035's, for 1.52 times the multiply-adds
+per event; the three rate checks (4,988.8 s of session time, 0.92 E028 runs) are not in c.
+
 ## Analysis
 ### Stage 1: where the 10-epoch checks gain (2026-12-19; validation rows only, information for the screen, not a test of the hypothesis)
 Scripts: `analysis/q015_q016_slices.py` (saved scores of the kept EMA-1, against E028's five seeds, E031's mean and
@@ -235,7 +301,92 @@ script scored 14 mixtures: the table counts the three single-student mixtures in
 0.90354). A weight chosen on a random half of the rows loses 5e-6 on the other half (10 splits), so the weights add
 little optimism; the members and the rate were chosen on these rows as well (rigor review).
 
+### Stage 2: the 40-epoch screen (2026-12-19; validation rows only)
+Scripts: `analysis/q018_rules.py` (the rules), `analysis/q018_curves.py` (curves from the logs),
+`analysis/q018_fit_gap.py` (fixed weights on training and validation rows, CPU), `analysis/q018_slices.py` (error
+structure and rank correlations); outputs in `reports/E041-object-transformer-with-part-pair-featur/tables/` (`q018_*.txt`
+and `.json`), figures `q018-learning-curves`, `q018-slice-gains`, `q018-late-decline-slices` and
+`q018-rank-correlations` (PNG and PDF) in the figures folders of this experiment's and E041's reports. No ensemble or
+mixture containing a q018 run was scored: those are E045's candidates, scored only by its registered readout.
+
+1. Decision: **rule 1, supported.** The transformer over the six objects, computing no pair quantity, reads a kept
+   EMA-1 val AUC +0.010042 above the 5x512 MLP trained the same way, 20 times the rule's 0.0005 and 21 times twice the
+   pooled seed SD. The hypothesis holds; its prediction (0 to +0.0010) failed on the high side by an order of magnitude:
+   the published gains of object models over MLPs came from small data (48k-475k events), and at 10M rows the gain is
+   larger, not smaller. Rule 1 names a 120-epoch run at three seeds; the amendment's adoption clause holds (mean
+   0.906720 against the bar 0.899125 at c = 1.233), so the 40-epoch model may enter the final model as it is and the
+   120-epoch run is optional. Which transformer enters E045 is E045's clause: E041 qualifies as well and leads E034 by
+   +0.002264 paired by seed, more than twice its SE (E041, Results), so by that clause E045's transformer members are
+   E041's seeds (E045's readout applies it). Against E031, read only: +0.005560 (t 31.1 over seeds; each seed +0.0053
+   to +0.0059 by paired DeLong): one 40-epoch transformer reads above the five-MLP ensemble on validation, after 1.23
+   E028 runs of training and with 0.30 of E031's inference arithmetic. Seed 1, which shares its first epoch with the
+   check that chose the rate, reads 0.906718 against 0.906720 for seeds 2-3: no sign that sharing it mattered.
+2. Curves (`analysis/q018_curves.py`, sections 1-2, figure `q018-learning-curves`). The 1-epoch EMA rises to epochs
+   33-34 (lr 0.06-0.08 of its peak, 0.7-1.1% of the schedule's lr integral left) and loses 0.00042 ± 0.00001 by epoch
+   40. That drop is not a decline of the network: after the EMA-1 peak the live weights still gain +0.00090, and the
+   EMA-1 loses its averaging lead over them (+0.00129 to +0.00160 at the peak, +0.00006 to +0.00014 at 40), 3.2 times
+   the drop (section 2b; lesson `read-annealed-adamw-decline-on-a-weight-ema`). In E035 the lost lead is 0.66 of a drop
+   of 0.00932 and the live weights fall 0.00316 over the same span. E034's live weights peak at epochs 39-40 (0.00004
+   lower at 40), the 5-epoch EMA at epochs 39-40, and the live val BCE is lowest at epochs 38-40 (+0.00009 by 40):
+   within 40 epochs the validation loss does not rise.
+3. Fitting the training rows (`analysis/q018_fit_gap.py`: fixed weights in evaluation mode on 500,000 training rows
+   drawn once, and on the validation rows; table `q018_fit_gap.txt` in E041's report folder). At the kept EMA-1 the gap
+   of val BCE over training BCE is +0.0097 (seeds +0.0094, +0.0097, +0.0102), against +0.0216 for E035. From the kept
+   EMA-1 to the final weights the training BCE falls by 0.0018 (0.0016-0.0022) and the val BCE rises by 0.0012
+   (0.0011-0.0012), so the gap grows by +0.0029 (to +0.0126), against +0.0613 for E035 and +0.0064 for E041; the final
+   weights read 0.0005 val AUC below the kept EMA-1 (E035 0.0100). The rise in val BCE is the EMA's averaging lead (item
+   2): the live weights' own val BCE still falls to epoch 40. In the logs (section 3) the running gap stays within
+   ±0.002 until epochs 25-26 and grows by +0.0085 from epoch 30 to 40 (E035 +0.0546); over epochs 30-40 the val BCE
+   still falls by a third as much as the running training BCE (−0.0047 against −0.0132; over epochs 20-30 −0.0128
+   against −0.0152). Against the 10-epoch checks: the 40-epoch runs reach the 2e-3 check's final running training BCE
+   (0.38769) at epochs 29-30 with a running gap of +0.0041 to +0.0049, the check +0.0039 at its epoch 10 (the 1e-3 and
+   4e-3 checks +0.0044 and +0.0037); at fixed weights the 2e-3 check's gap is +0.0047 at its kept EMA-1 and +0.0051 at
+   its final weights (training BCE 0.3871 and 0.3865). At equal training BCE the gap is about the same: it follows how
+   far the training loss has been pushed, not the length of the schedule. From the check's kept EMA-1 to the 40-epoch
+   runs' the training BCE fell by 0.0129 and the val BCE by 0.0078. E034 is still learning at epoch 40 and fits its
+   training rows slowly; the end of the schedule, not memorization, sets its kept epoch.
+4. Where it gains (`analysis/q018_slices.py`, sections 1-4 and 7, table `q018_slices.txt` in E041's report folder,
+   figure `q018-slice-gains`; single networks at the kept EMA-1). Over E031 E034 is higher in all 152 slices of at least
+   40,000 rows and in every seed, by +0.00341 to +0.01047. The gain is largest where the high-level masses fit the event
+   worst: m_jj deciles 8-9 (+0.00839, +0.01047), m_jjj decile 9 (+0.00916), m_bb deciles 0 and 8 (+0.00757, +0.00834),
+   the lowest jet-1 pT decile (+0.00827), and events whose leading jet sits in slot 3 or 4 (+0.00795, +0.00930; 37,089
+   and 10,835 rows) or whose jets are out of pT order (+0.00623 against +0.00424). It is smallest near the W peak (m_jj
+   deciles 1-5, +0.0034 to +0.0041). Across the slices this gain correlates with E031's own gain over one E028 network
+   (r +0.71): at 40 epochs the transformer gains most in the same hard, low-information regions where averaging MLP
+   seeds gains most. Stage 1's 10-epoch check (one seed) did not show this: its gain over E031 was near zero in exactly
+   those regions (r 0.00 over 104 slices). From the check to the 40-epoch runs the gain over E031 grew by +0.0060 to
+   +0.0074 there (no top-level b-tag −0.00013 → +0.00627; lowest deciles of m_bb +0.00020 → +0.00757, of m_wwbb
+   +0.00037 → +0.00662, of m_jlv −0.00003 → +0.00598, of summed jet pT −0.00008 → +0.00663). It grew by +0.0038 to
+   +0.0052 where the check already gained (two top-level b-tags +0.00163 → +0.00538; m_bb deciles 8-9 +0.00313 and
+   +0.00346 → +0.00834 and +0.00749). The longer schedule added most in the hard events.
+5. Scores (section 5): signal efficiency at background efficiency 0.001, 0.01, 0.1, 0.3 and 0.5 is +0.0082, +0.0182,
+   +0.0160, +0.0081 and +0.0035 above E031's; val BCE 0.3834-0.3846 (E031 0.3944); calibration slope 0.966-0.969 and ECE
+   0.0046-0.0047, slightly overconfident, like the check's (stage 1, item 5).
+6. How differently it errs (section 8, figure `q018-rank-correlations`). Spearman rank correlation of the validation
+   scores: E034 seed pairs 0.9834 (0.9829-0.9837); E034 with E031 0.9734, with single E028 networks 0.9679 and with E035
+   0.9639. For reference, E028 seed pairs read 0.9858 and E035 with E028 networks 0.9827. The 40-epoch runs sit further
+   from the MLPs than the 10-epoch check did (0.9773 with E031, 0.9721 with E028 s6; stage 1, item 6). Their departures
+   from E031 on the logit scale are mostly shared across seeds: Pearson r of logit(p) − logit(p_E031) +0.69 between E034
+   seeds (E028 seeds −0.22, E035 seeds +0.29), SD 0.65-0.67 logits (one E028 network 0.28). The transformer's
+   difference from the MLPs is systematic, not seed noise. No mixture was scored: that is E045's readout.
+7. The late decline by slice (section 6, figure `q018-late-decline-slices`): from the kept EMA-1 to the live weights at
+   epoch 40, E034 loses 0.00031-0.00082 per slice. It loses most with no top-level b-tag (−0.00082) and in m_bb decile 0
+   (−0.00081), against −0.00042 with two top-level b-tags: the pattern of E035 (−0.01656, −0.01676, −0.00800) at a
+   twentieth of its size.
+8. No issue opened. Within 40 epochs E034 shows no overfitting that costs the objective: its live val BCE falls to the
+   end, its fixed-weight gap grows by +0.0029 after the kept EMA-1, and no slice puts it below E031 in any seed.
+   Caveats: validation rows only; the rate chosen on these rows (stage 1); three seeds; the comparison with E031
+   registered as read only; no test evaluation (E045 holds the registered one).
+
 ## Follow-ups
 - The 40-epoch screen at lr 2e-3 decides the hypothesis (rule as written); the checks were still rising at epoch 10.
+  Done 2026-12-19: rule 1, supported (Results, stage 2).
 - If the screen holds the gain: a registered cross-architecture ensemble (transformer and MLP members, weights fixed in
-  advance) and distillation of it are the next candidates for the highest val AUC (agenda, Next up).
+  advance) and distillation of it are the next candidates for the highest val AUC (agenda, Next up). The ensemble is
+  E045 (registered before q018 was read); by its variant clause its transformer members are E041's seeds, not E034's
+  (E041, Results).
+- Rule 1's 120-epoch run is optional (amendment 3). E034's curves say the 40-epoch schedule, not memorization, limits
+  it (live weights, 5-epoch EMA and val BCE still improving at epoch 40), so a longer run could still add; it ranks
+  below the same question for E041, which leads E034 by +0.0023 at 1.1 times the cost.
+- E046 (planned) compares its lepton-frame transformer with q018's three E034 seeds; E047 (q019) reads them as the
+  10M-row point of the transformer's learning curve.

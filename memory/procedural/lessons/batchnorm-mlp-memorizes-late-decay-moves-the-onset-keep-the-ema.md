@@ -7,12 +7,23 @@ title: 'A BatchNorm MLP under AdamW memorizes late in its cosine anneal: weight-
 kind: pitfall
 status: supported
 scope: [higgs, mlp, batchnorm, adamw, weight-decay, cosine-schedule, weight-ema]
-evidence: [E028-final-model-of-i003-i002-s-final-configu, E029-batchnorm-at-weight-decay-4e-2-instead-o,
-  E035-i006-screen-control-batchnorm-mlp-weight, E036-i006-screen-weight-decay-8e-2-on-all-six,
-  E037-i006-screen-weight-decay-8e-2-on-the-hid, E038-i006-screen-weight-decay-8e-2-on-the-out,
-  E039-i006-screen-corrected-decay-adamc-on-the, 'script:analysis/i003_final_diagnosis.py',
-  'script:analysis/i006_screen_readout.py', 'script:analysis/i006_screen_diagnosis.py',
-  E032-distil-e028-s-five-seed-ensemble-into-on, 'script:analysis/e032_fit_gap.py']
+evidence:
+- E028-final-model-of-i003-i002-s-final-configu
+- E029-batchnorm-at-weight-decay-4e-2-instead-o
+- E035-i006-screen-control-batchnorm-mlp-weight
+- E036-i006-screen-weight-decay-8e-2-on-all-six
+- E037-i006-screen-weight-decay-8e-2-on-the-hid
+- E038-i006-screen-weight-decay-8e-2-on-the-out
+- E039-i006-screen-corrected-decay-adamc-on-the
+- script:analysis/i003_final_diagnosis.py
+- script:analysis/i006_screen_readout.py
+- script:analysis/i006_screen_diagnosis.py
+- E032-distil-e028-s-five-seed-ensemble-into-on
+- script:analysis/e032_fit_gap.py
+- E034-transformer-over-the-six-objects-with-th
+- E041-object-transformer-with-part-pair-featur
+- script:analysis/q018_curves.py
+- script:analysis/q018_fit_gap.py
 sources: ['arxiv:2305.17212', 'arxiv:2506.02285', 'arxiv:1810.12281']
 created: '2026-12-18'
 updated: '2026-12-19'
@@ -39,6 +50,15 @@ best validation AUC (E028's rule 3), which comes before the decline.
   0.90022-0.90027; fixed-weight gap +0.0103 at the final weights against E028's +0.1267; `analysis/e032_fit_gap.py`).
   Without 0/1 labels to fit, the student did not memorize within the schedule (one recipe, three seeds); lesson
   `distil-a-seed-ensemble-into-one-network-for-two-thirds-of-its-gain`.
+- A tenth to a twentieth as strong in object transformers trained on the same rows with the same decay, batch and
+  40-epoch cosine (added 2026-12-19; E034, E041: pre-norm LayerNorm, no BatchNorm, lr 2e-3; three seeds each;
+  `analysis/q018_curves.py`, `analysis/q018_fit_gap.py`). Their 1-epoch EMA peaks at epochs 30-34 (E035: 26-27) and the
+  live weights still gain +0.00090 after it; E034's live val BCE falls to epoch 40, E041's rises by +0.00048 ± 0.00027
+  after epoch 36. At fixed weights the gap grows by +0.0029 (E034) and +0.0064 (E041) from the kept EMA-1 to the final
+  weights, against +0.0613 for E035 (+0.0216 to +0.0829), and the final weights read 0.0005 and 0.0011 below the kept
+  EMA-1 against 0.0100. The training-BCE tie above holds only loosely: their EMA-1 peaks 1-3 epochs after the running
+  training BCE reaches their lowest EMA-1 val BCE, at about 0.376-0.380, not in the 0.399-0.408 band. Normalization,
+  architecture and rate all differ, so which of them matters is not separated.
 
 ## Evidence
 - Symptom, E028 (five seeds, 120 epochs, decay 2e-2): the 1-epoch EMA peaks at epochs 70-75 (lr 0.365 of its peak)

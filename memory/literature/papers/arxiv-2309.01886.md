@@ -5,7 +5,7 @@ title: Reconstruction of Unstable Heavy Particles Using Deep Symmetry-Preserving
   Networks
 authors: [Michael James Fenton, Alexander Shmakov, Hideki Okawa, Yuji Li, Ko-Yang
     Hsiao, Shih-Chieh Hsu, Daniel Whiteson, Pierre Baldi]
-year: 2023
+year: 2024
 venue: Commun Phys 7, 139 (2024)
 doi: 10.1038/s42005-024-01627-4
 url: https://arxiv.org/abs/2309.01886v3
@@ -182,3 +182,6 @@ extraction and are written out here, and line-break hyphens are removed.
     year = "2024"
 }
 ```
+
+Card year set from 2023 (arXiv) to 2024 on 2026-12-19 to match the venue (Commun. Phys. 7, 139, 2024) and the BibTeX
+entry; the key keeps the year INSPIRE assigned.

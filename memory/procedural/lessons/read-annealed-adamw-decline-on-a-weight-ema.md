@@ -5,16 +5,26 @@ title: Read the post-peak decline of an annealed AdamW run on a logged weight EM
   as well as on the live weights
 kind: strategy
 status: supported
-scope: [higgs, mlp, adamw, cosine-schedule, weight-ema]
-evidence: [E019-weight-decay-2e-2-at-120-epochs-the-regi, E014-weight-decay-2e-2-against-1e-4-for-the-l,
-  E011-i002-screen-control-the-lr-4e-3-modern-m, E022-final-model-of-i002-weight-decay-2e-2-at,
-  'script:analysis/i002_final_readout.py', E025-batchnorm-before-the-activation-against,
-  'script:analysis/i003_screen_diagnosis.py', E035-i006-screen-control-batchnorm-mlp-weight,
-  E036-i006-screen-weight-decay-8e-2-on-all-six, E037-i006-screen-weight-decay-8e-2-on-the-hid,
-  'script:analysis/i006_screen_diagnosis.py']
+scope: [higgs, mlp, adamw, cosine-schedule, weight-ema, transformer]
+evidence:
+- E019-weight-decay-2e-2-at-120-epochs-the-regi
+- E014-weight-decay-2e-2-against-1e-4-for-the-l
+- E011-i002-screen-control-the-lr-4e-3-modern-m
+- E022-final-model-of-i002-weight-decay-2e-2-at
+- script:analysis/i002_final_readout.py
+- E025-batchnorm-before-the-activation-against
+- script:analysis/i003_screen_diagnosis.py
+- E035-i006-screen-control-batchnorm-mlp-weight
+- E036-i006-screen-weight-decay-8e-2-on-all-six
+- E037-i006-screen-weight-decay-8e-2-on-the-hid
+- script:analysis/i006_screen_diagnosis.py
+- E034-transformer-over-the-six-objects-with-th
+- E041-object-transformer-with-part-pair-featur
+- script:analysis/q018_curves.py
+- script:analysis/q018_fit_gap.py
 sources: ['arxiv:2411.18704']
 created: '2026-12-15'
-updated: '2026-12-18'
+updated: '2026-12-19'
 ---
 
 ## Lesson
@@ -49,6 +59,14 @@ rule read on the live weights was inconclusive (+0.00042 and +0.00266).
   val-train BCE gap grows from +0.0216 at the kept EMA-1 to +0.0829 at the final weights, two thirds of the val BCE rise
   being ranking). For a peak late in the anneal the lost lead is the whole drop (E036, E037: 1.46 and 1.63 times the
   drop, the live weights still gaining after the EMA's peak), so a small drop there says little about the cause.
+- The same split in object transformers (added 2026-12-19; E034 and E041, q018: pre-norm LayerNorm, no BatchNorm,
+  AdamW lr 2e-3, weight decay 2e-2, cosine over 40 epochs, three seeds each; `analysis/q018_curves.py`, section 2b):
+  E034's 1-epoch EMA loses 0.00042 ± 0.00001 from its peaks at epochs 33-34 and E041's 0.00101 ± 0.00006 from epochs
+  30-31; the lead lost is 3.2 and 1.9 times the drop, and the live weights gain +0.00090 after the peak in both. A drop
+  made of lost lead does not mean no fitting: at fixed weights (`analysis/q018_fit_gap.py`; 500,000 training rows,
+  evaluation mode) the training BCE falls by 0.0018 (E034) and 0.0039 (E041) from the kept EMA-1 to the final weights
+  while the val BCE rises by 0.0012 and 0.0025, so the gap grows by +0.0029 and +0.0064, against +0.0613 for E035 over
+  the same 40-epoch schedule (training BCE −0.0338, val BCE +0.0275). Read the gap beside the split.
 - One configuration and eight seeds (a 5x512 SiLU MLP, AdamW lr 4e-3, weight decay 2e-2, cosine over 120 epochs,
   batch 1024, HIGGS only; E019's seeds 1-3, read post hoc, and E022's fresh seeds 4-8, pre-registered); the size of
   the effect elsewhere is unknown. Supported, not validated: validating it needs a second pre-registered confirmation

@@ -6,9 +6,11 @@ title: Pairwise physics features as attention biases in object transformers for 
 tags: [transformer, attention-bias, pairwise-features, physics, invariance, event-classification,
   needs-user-decision]
 sources: ['arxiv:2202.03772', 'arxiv:2211.05143', 'arxiv:2607.18022', 'arxiv:2309.01886']
-status: untested
-evidence: []
-updated: '2026-12-17'
+status: helps
+evidence: [E041-object-transformer-with-part-pair-featur, E034-transformer-over-the-six-objects-with-th,
+  'script:analysis/q018_rules.py', 'script:analysis/q018_slices.py', 'script:analysis/q018_curves.py',
+  'script:analysis/q018_fit_gap.py']
+updated: '2026-12-19'
 ---
 
 ## What it is
@@ -65,4 +67,34 @@ Notes on the table:
   network on the same objects.
 
 ## Our results
-None yet.
+E041 against E034 (q018, 2026-12-19; validation only; HIGGS paper protocol, 10M training rows, the 500,000 validation
+rows; the same transformer, width 64, depth 4, 4 heads, AdamW lr 2e-3, decay 2e-2, batch 1024, 40-epoch cosine,
+seeds 1-3, read at the kept 1-epoch EMA; `analysis/q018_rules.py`). ParT's four features of the 15 object pairs (ln ΔR,
+ln kT, ln z, ln m², from massless four-vectors rebuilt with the units measured in E041's Setup; pairs with the
+missing energy use |Δφ| and the transverse mass), mapped by a 4-64-64-4 network to one bias per head, shared by the
+four blocks:
+- kept EMA-1 val AUC 0.908984 ± 0.000183 against 0.906720 ± 0.000310: +0.002264, paired by seed +0.002465, +0.001912,
+  +0.002415 (SE 0.000177; paired t 12.8, df 2, p 0.006; Welch over seeds p 0.0012; paired DeLong on the validation rows
+  z 14.4-18.7 per seed pair). Pre-specified as reported outside E041's rule, which is against the MLP control (E041:
+  +0.012307 over E035, rule 1 supported). Predicted 0 to +0.0015, because the seven high-level columns already hold
+  the chosen pair and triple masses: the bias adds more than that.
+- cost: 1.097 times E034's time per epoch on MPS (180.8 against 164.8 s; the CPU step benchmark predicted 1.28),
+  1.045 times its multiply-adds per event (1.680M against 1.607M), +4,740 parameters (206,597).
+- training: with the bias the 1-epoch EMA peaks earlier (epochs 30-31 against 33-34) and the live val BCE turns up
+  after epoch 36 (+0.00048 ± 0.00027 by epoch 40), which E034's does not within 40 epochs (`analysis/q018_curves.py`).
+  At fixed weights (500,000 training rows) the gap of val over training BCE is about the same at the kept EMA-1
+  (+0.0093 against +0.0097) and grows twice as much after it, from an earlier peak (+0.0064 against +0.0029 by epoch
+  40; the BatchNorm MLP E035 +0.0613; `analysis/q018_fit_gap.py`): the bias speeds the fit of the training rows as
+  well as of the validation rows, so a longer schedule may meet the fitting sooner than E034's would (not measured).
+- where it gains (`analysis/q018_slices.py`; E041, Analysis 4): above E034 in all 152 validation slices of at least
+  40,000 rows and in every seed pair (+0.00115 to +0.00420), most where the plain transformer already gains most over
+  the MLPs, that is, where the high-level masses fit the event worst: m_jj deciles 8-9 +0.00420 and +0.00384, m_bb
+  deciles 0-1 and 9 +0.00346 to +0.00398, no jet at the top b-tag level +0.00339 (two such jets +0.00189). It adds
+  least at the W and Higgs mass peaks (m_jj decile 2 +0.00115, m_bb decile 5 +0.00146). It does not gain more where the
+  given m_jj is not the untagged pair's mass, so the bias does not work by supplying the right pair mass alone.
+  Signal efficiency at background efficiency 0.01 and 0.1 is +0.0037 and +0.0067 above E034's.
+Scope of "helps": validation only, three seeds, with the variant chosen on the same rows (E045's rule); E041 against
+E034 will not be read on test. On test, E041's three seeds averaged (E045's final model) read 0.911091, +0.0119 to
++0.0123 above each of E028's five MLPs; E034 has no test evaluation.
+Not tested: the bias without the event token, other pair features (m_ij and ΔR_ij only, as arxiv:2211.05143 found
+sufficient), longer schedules.
