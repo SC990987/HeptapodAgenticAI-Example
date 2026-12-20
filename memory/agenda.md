@@ -818,3 +818,12 @@ Reference points below the reproduction (E001, E003, I001):
   `analysis/e047_learning_curve.py` (self-test 54 checks) by the ml-engineer; 688 tests passed here (E047 and
   configs), the full suite 1257 passed and 13 skipped in the ml-engineer's run; `tests/test_configs.py` gained only
   the 13 configs' registry lines; no change in `src/`. Not started: it runs after q018 if the user pauses q007.
+- 2026-12-19 (22:55 CST): Correction from the rigor review of q018 and E045's selection (finding 3), recorded before
+  E045's test look. The 09:28:52 checksums pin the three records only, not `analysis/final_ensemble_readout.py`, whose
+  last change is at 10:10:41 CST (file time), after E034 seed 1's first ten epochs were read at 09:29-09:30 (entry of
+  09:29). The script's docstring ("fixed here before any q018 result was read") and the message of commit 6345e0a
+  ("committed before any q018 result is read") overstate it: the records' rules were fixed before any q018 result but
+  seed 1's epoch-1 AUC; the script before any result but E034 seed 1's first ten epochs (its state at 09:28 rests on
+  the file time only); and the commit came at 21:59, after q018 ended at 20:14 and before any of its results beyond
+  those was read. The selection depends on none of the script's readings: C1 is both the highest and the cheapest
+  candidate (finding 2). E045's record and report carry this correction after the test look.
