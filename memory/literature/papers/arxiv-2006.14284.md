@@ -17,7 +17,7 @@ ingested: '2026-12-17'
 version: v1
 categories: [cs.LG, stat.ML]
 source_sha256: d65a696f7887e83726afd5bd0a879ef91710f4fe28f27f63fe29c34223559100
-bibtex_source: s2
+bibtex_source: manual
 ---
 
 ## TL;DR
@@ -65,11 +65,15 @@ size 32 or 128). Student architectures are AutoGluon defaults (not read).
 
 - Binary classification, mean over 12 datasets, Selected model, test accuracy % (`tab:selavgs`, l.847-855):
   BASE 82.85; KNOW 83.89; GIB-1 84.21; TEACHER 84.40.
+  *Selected* is "the best individual model on the validation data (among all 4 types)" (Experiments, l.701): an NN,
+  CatBoost, LightGBM or random-forest student. KNOW is distillation on the original training rows, without
+  augmentation (l.765). The teacher is the AutoGluon `auto_stack` ensemble, which "often contain[s] over 100
+  individual models" (l.698).
 - Per dataset (`tab:selaccs`, l.1115-1150), BASE / KNOW / GIB-1 / TEACHER:
   - higgs (OpenML, 98,050 rows, 28 columns; a HIGGS subset): 72.14 / 73.14 / 73.89 / 73.83 (l.1142)
   - miniboone (130,064 rows, 50 columns): 94.50 / 94.71 / 94.86 / 94.88 (l.1138)
   - covertype (581,012 rows, 54 columns; multiclass): 95.90 / 96.99 / 96.19 / 97.66 (l.1148)
-- Dataset sizes from `tab:datasets` (l.1015).
+- Dataset sizes from `tab:datasets` (l.1015); the 12 binary datasets have 690 to 130,064 rows (miniboone, the largest).
 
 ## Ambiguities and reproduction notes
 
@@ -90,12 +94,15 @@ size 32 or 128). Student architectures are AutoGluon defaults (not read).
 ## Citation
 
 ```bibtex
-@Article{Fakoor2020FastAA,
- author = {Rasool Fakoor and Jonas W. Mueller and Nick Erickson and Pratik Chaudhari and Alex Smola},
- booktitle = {Neural Information Processing Systems},
- journal = {ArXiv},
- title = {Fast, Accurate, and Simple Models for Tabular Data via Augmented Distillation},
- volume = {abs/2006.14284},
- year = {2020}
+@inproceedings{Fakoor2020FastAA,
+  title = {Fast, Accurate, and Simple Models for Tabular Data via Augmented Distillation},
+  author = {Rasool Fakoor and Jonas Mueller and Nick Erickson and Pratik Chaudhari and Alexander J. Smola},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {33},
+  year = {2020},
+  eprint = {2006.14284},
+  archivePrefix = {arXiv}
 }
 ```
+
+Entry written by hand on 2026-12-19 (reference check of E032's report): Semantic Scholar returns an @Article with the venue only in booktitle, which BibTeX ignores, and an abbreviated author name. Authors and title from the arXiv record; venue NeurIPS 2020 from the card's front matter, which Semantic Scholar's venue field agrees with (Neural Information Processing Systems); the volume, 33, is that of the NeurIPS 2020 proceedings, as the reference-checker gave the entry.

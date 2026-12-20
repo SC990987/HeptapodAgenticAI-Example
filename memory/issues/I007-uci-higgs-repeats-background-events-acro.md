@@ -3,7 +3,7 @@ type: issue
 id: I007-uci-higgs-repeats-background-events-acro
 title: 'UCI HIGGS repeats background events across its splits: 4.6% of validation
   rows are byte-identical to training rows'
-status: investigating
+status: wontfix
 severity: medium
 phase: testing
 metric: auc_nodup
@@ -27,8 +27,12 @@ experiments: [E042-i007-screen-control-e035-s-recipe-with-t, E043-i007-f3-train-
   E044-i007-f2-select-each-ema-s-epoch-on-the-a]
 tags: [data-quality, duplicates, leakage, memorization, validation]
 created: '2026-12-18'
-updated: '2026-12-18'
+updated: '2026-12-19'
 metric_mode: max
+reason: 'Dropped by the user on 2026-12-19 to spend the remaining effort on raising
+  the val AUC; the study stopped at step 3 (q017 ran; its six runs were not analyzed).
+  What was measured stands: 22,837 validation rows (4.57%) have a byte-identical training
+  row, worth 0.00067 of E028''s val AUC.'
 ---
 
 ## Symptom
@@ -208,5 +212,9 @@ Sec. Effect of Increasing Epochs); the leakage taxonomy (arxiv:2207.07048, L1.4)
    authors' generator chain, and arxiv:2304.04653 built duplicate-free splits rather than replacing duplicates, for
    fear of selection bias or domain shift.
 
-## Resolution
-Open (2026-12-18), at step 1 of the fix workflow.
+## Resolution Closed as wontfix on 2026-12-19 by the user's decision, to spend the remaining effort on raising the val
+AUC. The study stopped at step 3: q017's six runs (`i007-control/92e932d6a4-s1` to `-s3`,
+`i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`) completed on 2026-12-19 and were not analyzed, and E042-E044 are
+abandoned. What was measured stands (Symptom, Diagnosis; report sections 1-3). Validation comparisons go back to the
+AUC on all rows, which includes the twins; the twin readouts stay in the code, off by default
+(`runtime.twin_readouts`, `data.drop_val_twins`).

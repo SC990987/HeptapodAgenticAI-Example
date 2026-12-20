@@ -6,10 +6,12 @@ queue q013; I006's screen (E035-E039, queue q014): the control's training hash, 
 optimizer groups they build, the queue's order and the readout's runs; E032's distillation config (queue q015): E028's
 with the three train.distill keys, its teachers E028's runs, and no other config with the key; E040's TabM, E034's
 object transformer, its learning-rate checks and E041's pair biases (queue q016, stage 1): E035's recipe with the
-model.kind keys, the checks' ten-epoch cosine, the placeholder rates, and no other config with model.kind; I007's screen
-(E042-E044, queue q017): the control's runtime keys and E035's training hash, F3's data key, no other config with I007's
-keys, the queue's order and the readout's runs; every config's run id, frozen; every config loads, and those of
-BatchNorm networks with weight EMAs state how the EMAs are read (I005) (CPU, no data, no training)."""
+model.kind keys, the checks' ten-epoch cosine, and no other config with model.kind; E034's and E041's screens (queue
+q018): the rate the checks selected (2e-3, the same in both), no config left with a null rate, and the queue's
+seed-major order with its run ids; I007's screen (E042-E044, queue q017): the control's runtime keys and E035's training
+hash, F3's data key, no other config with I007's keys, the queue's order and the readout's runs; every config's run id,
+frozen; every config loads, and those of BatchNorm networks with weight EMAs state how the EMAs are read (I005) (CPU, no
+data, no training)."""
 import importlib.util
 import re
 import sys
@@ -687,6 +689,10 @@ BN_EMA_CONFIGS = {  # every config that resolves to BatchNorm with weight EMAs, 
     "modern/e040_tabm.yaml": BN_ROWS,  # q016 (E040): TabM, BatchNorm over the members' channels
     "modern/i007_control.yaml": BN_ROWS,  # q017 (E042, E043): E035's readouts
     "modern/i007_drop_val_twins.yaml": BN_ROWS,
+    # q019 (E047): E035's configuration on the first n training rows, its weight decay scaled with n (primary arm) and
+    # unscaled (secondary arm); tests/test_e047_configs.py
+    **{f"modern/e047_curve_mlp_{arm}{n}.yaml": BN_ROWS for arm in ("", "wdfixed_")
+       for n in (312500, 625000, 1250000, 2500000, 5000000)},
 }
 
 
@@ -895,9 +901,16 @@ E040_RECORD = "E040-tabm-with-four-weight-sharing-members-on"
 E034_RECORD = "E034-transformer-over-the-six-objects-with-th"
 E041_RECORD = "E041-object-transformer-with-part-pair-featur"
 E034_CHECKS = {"1e-3": (1.0e-3, "2c65c63894"), "2e-3": (2.0e-3, "8e71e8f048"), "4e-3": (4.0e-3, "1190a6fccd")}
-KIND_CONFIGS = {"modern/e040_tabm.yaml": "tabm", "modern/e034_objformer.yaml": "objformer",
+# The checks' kept 1-epoch EMA val AUCs (q016, seed 1, 10 epochs; summary.json ema.best.ema1.auc), and the rate their
+# rule selects for the screens of E034 and E041 (E034, Setup): the highest, a difference below 0.0003 going to the lower
+# rate
+E034_CHECK_AUCS = {1.0e-3: 0.9011376093722312, 2.0e-3: 0.9025523230201979, 4.0e-3: 0.9026490004851055}
+E034_LR = 2.0e-3
+KIND_CONFIGS ={"modern/e040_tabm.yaml": "tabm", "modern/e034_objformer.yaml": "objformer",
                 "modern/e041_objformer_pairs.yaml": "objformer",
-                **{f"modern/e034_lrcheck_{lr}.yaml": "objformer" for lr in E034_CHECKS}}
+                **{f"modern/e034_lrcheck_{lr}.yaml": "objformer" for lr in E034_CHECKS},
+                # q019 (E047): E034's configuration on the first n training rows (tests/test_e047_configs.py)
+                **{f"modern/e047_curve_objformer_{n}.yaml": "objformer" for n in (1250000, 2500000, 5000000)}}
 OBJFORMER_KEYS = {"model.kind", "model.width", "model.depth", "model.heads", "model.ffn_mult", "model.pair_bias",
                   "model.activation", "model.norm", "model.widths", "model.init_std", "model.init_std.first",
                   "model.init_std.hidden", "model.init_std.output", "model.dropout_top", "model.residual"}
@@ -930,11 +943,28 @@ def test_e040_is_e035_with_four_tabm_members():
     assert tr["ema_windows_epochs"] == [1, 5] and not rt.get("diagnostics")
 
 
-def test_e034_is_e035s_recipe_with_the_object_transformer_and_a_placeholder_rate():
+def test_the_checks_rule_selects_2e_3():
+    best = max(E034_CHECK_AUCS, key=E034_CHECK_AUCS.get)
+    assert best == 4.0e-3 and E034_CHECK_AUCS[best] - E034_CHECK_AUCS[2.0e-3] < 3e-4  # 0.000097: the lower rate
+    assert E034_CHECK_AUCS[2.0e-3] - E034_CHECK_AUCS[1.0e-3] >= 3e-4  # 0.0014: not the rate below it
+    assert E034_LR == 2.0e-3 and {E034_CHECKS[k][0] for k in E034_CHECKS} == set(E034_CHECK_AUCS)
+
+
+def refuses_a_null_rate(rel: str, tmp_path: Path, monkeypatch) -> None:
+    # higgs.train still refuses a null optim.lr before any run directory is opened; from an empty directory, so that a
+    # run could only ever start there (no labmind.yaml, no data), never under the project's runs/
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="optim.lr is null"):
+        train.main(["--config", str(REPO / "configs" / rel), "optim.lr=null"])
+    assert not any(tmp_path.iterdir())
+
+
+def test_e034_is_e035s_recipe_with_the_object_transformer_at_the_checks_rate(tmp_path, monkeypatch):
     control, e034 = cfg("modern/i006_control.yaml"), cfg("modern/e034_objformer.yaml")
     assert changed(control, e034) == {"experiment.name", "optim.lr"} | OBJFORMER_KEYS
     same_recipe(control, e034, but={"optim.lr"})
-    assert e034["experiment"]["name"] == "e034-objformer" and e034["optim"]["lr"] is None  # set from the check
+    assert e034["experiment"]["name"] == "e034-objformer" and e034["optim"]["lr"] == E034_LR  # q016's check
+    assert config_hash(e034) == "b3446b2f12"
     m = e034["model"]
     assert (m["kind"], m["width"], m["depth"], m["heads"], m["ffn_mult"], m["activation"], m["norm"]) == (
         "objformer", 64, 4, 4, 4, "gelu", "layer")
@@ -943,16 +973,18 @@ def test_e034_is_e035s_recipe_with_the_object_transformer_and_a_placeholder_rate
         model = build_model(28, m)
     assert isinstance(model, ObjectTransformer) and model.pairs is None and count_params(model) == 201_857
     assert not batchnorm_layers(model)  # nothing to re-estimate: the EMAs are read as they are
-    with pytest.raises(ValueError, match="optim.lr is null"):  # refused before any run directory
-        train.main(["--config", str(REPO / "configs" / "modern" / "e034_objformer.yaml")])
+    refuses_a_null_rate("modern/e034_objformer.yaml", tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize("lr", sorted(E034_CHECKS))
 def test_e034_checks_are_e034_at_their_rate_with_the_cosine_fitted_to_ten_epochs(lr):
     e034, check = cfg("modern/e034_objformer.yaml"), cfg(f"modern/e034_lrcheck_{lr}.yaml")
-    assert changed(e034, check) == {"experiment.name", "optim.lr", "train.max_epochs",
-                                    "train.early_stopping.min_epochs"}
     value, expected_hash = E034_CHECKS[lr]
+    rate = {"optim.lr"} if value != E034_LR else set()  # the 2e-3 check trains at the screen's own rate
+    assert changed(e034, check) == {"experiment.name", "train.max_epochs", "train.early_stopping.min_epochs"} | rate
+    if value == E034_LR:  # the screen is the selected check at 40 epochs, its cosine fitted to them
+        assert diff_configs([check, e034]) == {"train.max_epochs": [10, 40],
+                                               "train.early_stopping.min_epochs": [10, 40]}
     assert check["optim"]["lr"] == value and config_hash(check) == expected_hash
     assert check["experiment"]["name"] == f"e034-lrcheck-{lr}"
     assert check["train"]["max_epochs"] == check["train"]["early_stopping"]["min_epochs"] == 10
@@ -964,16 +996,16 @@ def test_e034_checks_are_e034_at_their_rate_with_the_cosine_fitted_to_ten_epochs
     assert lr_at(10 * spe - 1, 9, value, sched, spe, 10) == pytest.approx(1e-5, rel=1e-3)  # down at the last step
 
 
-def test_e041_is_e034_with_the_pair_bias_at_the_same_placeholder_rate():
+def test_e041_is_e034_with_the_pair_bias_at_the_same_rate(tmp_path, monkeypatch):
     e034, e041 = cfg("modern/e034_objformer.yaml"), cfg("modern/e041_objformer_pairs.yaml")
     assert changed(e034, e041) == {"experiment.name", "model.pair_bias", "model.pair_bias.widths"}
-    assert e041["model"]["pair_bias"] == {"widths": [64, 64]} and e041["optim"]["lr"] is None
-    assert e041["experiment"]["name"] == "e041-objformer-pairs"
+    assert e041["model"]["pair_bias"] == {"widths": [64, 64]} and e041["optim"]["lr"] == e034["optim"]["lr"] == E034_LR
+    assert load_yaml(REPO / "configs" / "modern" / "e041_objformer_pairs.yaml")["optim"]["lr"] == E034_LR  # stated
+    assert e041["experiment"]["name"] == "e041-objformer-pairs" and config_hash(e041) == "da6f2828b5"
     with torch.device("meta"):
         model = build_model(28, e041["model"])
     assert model.pairs is not None and count_params(model) == 206_597
-    with pytest.raises(ValueError, match="optim.lr is null"):
-        train.main(["--config", str(REPO / "configs" / "modern" / "e041_objformer_pairs.yaml")])
+    refuses_a_null_rate("modern/e041_objformer_pairs.yaml", tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize("rel", CONFIGS)
@@ -982,7 +1014,7 @@ def test_no_config_but_e034_e040_e041_sets_model_kind(rel):
     c = cfg(rel)
     assert model_kind(c["model"]) == KIND_CONFIGS.get(rel, "mlp"), rel
     assert ("kind" in c["model"]) == (rel in KIND_CONFIGS), rel
-    assert (c["optim"].get("lr") is None) == (rel in ("modern/e034_objformer.yaml", "modern/e041_objformer_pairs.yaml"))
+    assert c["optim"].get("lr") is not None, rel  # no rate is left to be set (higgs.train refuses a null one)
 
 
 def test_q016_runs_stage_1_only_tabm_seed_1_then_the_three_checks():
@@ -1052,8 +1084,8 @@ def test_no_config_but_the_i007_ones_sets_their_keys(rel):
 
 
 # Every config's run id (labmind.config.config_hash), frozen: an edit that changes one must come with new queue entries
-# and readouts. e034_objformer.yaml and e041_objformer_pairs.yaml are left out: their optim.lr is a null placeholder
-# that E034's learning-rate check sets (queue q016), so their run ids are not fixed yet.
+# and readouts. e034_objformer.yaml and e041_objformer_pairs.yaml joined with the rate of E034's check (2e-3, queue
+# q018); with their null placeholder they had no runs.
 RUN_ID_HASHES = {
     "baldi2014/dn6_all.yaml": "eabadcd035",
     "baldi2014/dn6_all_published.yaml": "0e71ceec0f",
@@ -1071,7 +1103,22 @@ RUN_ID_HASHES = {
     "modern/e034_lrcheck_1e-3.yaml": "2c65c63894",
     "modern/e034_lrcheck_2e-3.yaml": "8e71e8f048",
     "modern/e034_lrcheck_4e-3.yaml": "1190a6fccd",
+    "modern/e034_objformer.yaml": "b3446b2f12",
     "modern/e040_tabm.yaml": "f0893afa0a",
+    "modern/e041_objformer_pairs.yaml": "da6f2828b5",
+    "modern/e047_curve_mlp_1250000.yaml": "1251ea4fed",  # E047, queue q019
+    "modern/e047_curve_mlp_2500000.yaml": "c021a772ff",
+    "modern/e047_curve_mlp_312500.yaml": "d75d629028",
+    "modern/e047_curve_mlp_5000000.yaml": "cfc13529e6",
+    "modern/e047_curve_mlp_625000.yaml": "aed01378f1",
+    "modern/e047_curve_mlp_wdfixed_1250000.yaml": "e8ad015283",
+    "modern/e047_curve_mlp_wdfixed_2500000.yaml": "c1b5cbd8dc",
+    "modern/e047_curve_mlp_wdfixed_312500.yaml": "91ab3b1b2a",
+    "modern/e047_curve_mlp_wdfixed_5000000.yaml": "de7422ff5a",
+    "modern/e047_curve_mlp_wdfixed_625000.yaml": "8be0c4442a",
+    "modern/e047_curve_objformer_1250000.yaml": "6069e67e0f",
+    "modern/e047_curve_objformer_2500000.yaml": "b9c8264d39",
+    "modern/e047_curve_objformer_5000000.yaml": "490185d82f",
     "modern/i002_control.yaml": "427d380b5e",
     "modern/i002_cutout.yaml": "c388524511",
     "modern/i002_dropout0.1.yaml": "8ee4930a6d",
@@ -1116,19 +1163,15 @@ RUN_ID_HASHES = {
     "screen/dn_all.yaml": "5c36abaa06",
     "smoke.yaml": "6a019940f9",
 }
-LR_PLACEHOLDERS = {"modern/e034_objformer.yaml", "modern/e041_objformer_pairs.yaml"}
 
 
 @pytest.mark.parametrize("rel", CONFIGS)
 def test_every_config_keeps_its_run_id(rel):
-    if rel in LR_PLACEHOLDERS:
-        assert cfg(rel)["optim"]["lr"] is None and rel not in RUN_ID_HASHES
-        return
     assert config_hash(cfg(rel)) == RUN_ID_HASHES[rel], rel  # a new config gets its line here
 
 
 def test_the_frozen_run_ids_name_every_config():
-    assert set(RUN_ID_HASHES) | LR_PLACEHOLDERS == set(CONFIGS)
+    assert set(RUN_ID_HASHES) == set(CONFIGS)
 
 
 def test_q017_runs_the_screen_seed_major_with_its_run_ids():
@@ -1172,3 +1215,36 @@ def test_i007_readout_names_the_queued_runs():
     assert mod.BN_REESTIMATE["rows"] == c["runtime"]["ema_bn_reestimate_rows"] == BN_ROWS
     assert mod.EPOCHS == c["train"]["max_epochs"] and [ema_name(k) for k in c["train"]["ema_windows_epochs"]] == list(
         mod.EMAS)
+
+
+# ---------------------------------------------------------------- E034's and E041's screens (queue q018)
+SCREENS = {  # file: (record, experiment.name, run-id hash), in the queue's order within each seed
+    "e034_objformer.yaml": (E034_RECORD, "e034-objformer", "b3446b2f12"),
+    "e041_objformer_pairs.yaml": (E041_RECORD, "e041-objformer-pairs", "da6f2828b5"),
+}
+Q018_COMMAND = ("HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_models_mps.py && "
+                ".venv.nosync/bin/labmind queue run queue/q018-objformer-screens.yaml --notify; "
+                ".venv.nosync/bin/labmind queue run queue/q007-dn6-published.yaml --notify")
+
+
+def test_q018_runs_the_two_screens_seed_major_with_their_run_ids():
+    q = load_yaml(REPO / "queue" / "q018-objformer-screens.yaml")
+    assert q["name"] == "q018-objformer-screens" and q["estimated_hours"] == pytest.approx(12.6)
+    for needle in (Q018_COMMAND, "Ctrl-C once", "not measured on the GPU", "No test evaluation", "12.6 h",
+                   "--split val --checkpoint ema1_best --device cpu", "0.901138", "0.902552", "0.902649", "0.0003"):
+        assert needle in q["description"], needle
+    runs = q["runs"]
+    assert len(runs) == 6
+    for i, e in enumerate(runs):
+        name, seed = list(SCREENS)[i % 2], 1 + i // 2
+        rec, exp, h = SCREENS[name]
+        run_id = f"{exp}/{h}-s{seed}"
+        assert (e["config"], e["seeds"], e["record"]) == (f"configs/modern/{name}", [seed], rec)
+        assert _run_id(f"modern/{name}", seed) == run_id and RUN_ID_HASHES[f"modern/{name}"] == h
+        assert not e.get("overrides") and e["note"].startswith(f"{rec[:4]} seed {seed} ")
+        assert f"(run id {run_id})" in e["note"] and run_id in q["description"]
+        c = cfg(f"modern/{name}")
+        assert (c["optim"]["lr"], c["train"]["max_epochs"], c["train"]["early_stopping"]["min_epochs"]) == (
+            E034_LR, 40, 40)
+        assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+    assert "--only" not in q["description"]  # one terminal: two batch-1024 runs share the GPU no better

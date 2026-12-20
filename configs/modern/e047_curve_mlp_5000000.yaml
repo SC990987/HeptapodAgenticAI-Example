@@ -1,0 +1,25 @@
+# E047 (learning curve, queue q019), primary MLP arm at n = 5,000,000 training rows: E035's configuration
+# (i006_control.yaml: a 5x512 SiLU MLP with BatchNorm, AdamW lr 4e-3, batch 1024, cosine over 40 epochs with one warm-up
+# epoch to 1e-5, the 1- and 5-epoch weight EMAs read at every epoch on BatchNorm statistics re-estimated on 262,144
+# training rows and kept at their best val AUC) trained on rows [0, 5,000,000) of the training split (data.train_limit)
+# and read on all 500,000 validation rows, with its weight decay scaled with the row count (E047 rule 2,
+# arxiv:2405.13698):
+#     optim.weight_decay = 2e-2 x 10,000,000 / n = 2e-2 x 2 = 0.04
+# This keeps AdamW's averaging timescale at the peak rate, tau_epoch = 1 / (lr x wd x steps per epoch), at its 10M
+# value: 1 / (4e-3 x 0.04 x 4,882) = 1.28 epochs (E035: 1 / (4e-3 x 2e-2 x 9,765) = 1.28; with the decay unscaled 2.56,
+# the secondary arm, e047_curve_mlp_wdfixed_5000000.yaml). optim.weight_decay is the only decay in effect in the chain
+# (set to 2e-2 by i002_wd2e-2.yaml); optim.l2_coeff is 0.0 (mlp_adamw.yaml) and no per-group decay
+# (optim.weight_decay_hidden, _output, _schedule) is set, so nothing else is scaled. Its epochs are epochs of these
+# rows: 4,882 steps each, 195,280 in all (E035: 9,765 and 390,600); the warm-up, the cosine and the EMA windows follow
+# them. The re-estimation rows are drawn from these rows (5.2% of them). runtime.log_every_steps 100 (not in the run
+# id): a training record every 100 steps, 48 per epoch. Nothing else changes (tests/test_e047_configs.py); E035's runs
+# (i006-control/92e932d6a4) are the 10M point.
+extends: i006_control.yaml
+experiment:
+  name: e047-curve-mlp
+data:
+  train_limit: 5000000
+optim:
+  weight_decay: 0.04
+runtime:
+  log_every_steps: 100

@@ -2,7 +2,7 @@
 type: experiment
 id: E043-i007-f3-train-without-the-23-276-trainin
 title: 'I007 F3: train without the 23,276 training rows that have a validation twin'
-status: queued
+status: abandoned
 result: pending
 hypothesis: 'If memorization of the twins'' training copies makes the whole gap between
   the val AUC on all rows and auc_nodup, training without those copies closes it:
@@ -57,10 +57,11 @@ the count and the index key. The readouts use the same index, defined against al
 the CPU tests a run with the drop trains bit-identically to the same config without the key on a data file without those
 rows; the MPS check repeats that comparison.
 
-## Results
-<!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->
+## Results Abandoned on 2026-12-19, unanalyzed: the user dropped I007 to focus on raising the val AUC. The runs of
+q017 (`i007-control/92e932d6a4-s1` to `-s3`, `i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`) completed on 2026-12-19; no
+readout was run and no rule applied.
 
 ## Analysis
-<!-- Why it worked or failed; anomalies; whether the decision rule was met. -->
+Not analyzed (Results).
 
 ## Follow-ups

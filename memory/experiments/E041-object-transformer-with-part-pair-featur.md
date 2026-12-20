@@ -2,7 +2,7 @@
 type: experiment
 id: E041-object-transformer-with-part-pair-featur
 title: Object transformer with ParT pair features as attention biases
-status: planned
+status: queued
 result: pending
 hypothesis: E034's transformer over the six objects, with an attention bias per head
   learned from four features of each object pair (ln ΔR, ln kT, ln z, ln m², massless
@@ -13,7 +13,7 @@ hypothesis: E034's transformer over the six objects, with an attention bias per 
 stage: screening
 baseline: E035-i006-screen-control-batchnorm-mlp-weight
 runs: []
-queue: null
+queue: queue/q018-objformer-screens.yaml
 sources: ['arxiv:2202.03772', 'arxiv:2211.05143', E034-transformer-over-the-six-objects-with-th,
   E035-i006-screen-control-batchnorm-mlp-weight]
 tags: [architecture, object-model, transformer, pairwise-features, physics-informed,
@@ -120,6 +120,30 @@ between -0.000024 and +0.000015 in all six pair classes. No run used the former 
 units. E034's network (`model.pair_bias: null`) is bit-identical before and after, in its parameters and logits
 (`tests/test_objformer.py`) and after five AdamW steps (a direct comparison with the former module, on the CPU), so q016
 is not affected. The hypothesis, the prediction and the decision rule are unchanged.
+
+Learning rate (2026-12-19, before any E041 run): 2e-3, the rate E034's three-point check selected (E034, Results, stage
+1: 4e-3's kept EMA-1 val AUC 0.902649 led 2e-3's 0.902552 by 0.000097, below 0.0003, so the lower rate; 1e-3 read
+0.901138; the checks took 166-167 s per epoch, under 270 s, so the screens run).
+
+Amendment (2026-12-19, before the screen runs): the user closed issue I007, so `auc_nodup` is no longer reported for
+this screen; the hypothesis, the rule and the readout on all validation rows are unchanged. The screen runs at lr
+2e-3, the rate E034's check selected (queue q018).
+
+Amendment (2026-12-19, after q018 started at 08:31 CST and before any of its results was read; the one q018 number
+seen is seed 1's live val AUC after epoch 1, 0.8546, which `labmind status` displayed; from the rigor review of q015
+and q016, finding 7). The rule above, against E035, is unchanged. Registered beside it:
+
+1. Against E031 (0.90116, the mean probability of E028's five networks at `ema1_best`), read only, with no decision
+   attached: the three seeds' kept EMA-1 val AUC as a two-sided one-sample t over seeds against 0.90116, and each
+   seed's paired DeLong difference from E031's mean probability on the validation rows.
+2. The compute bar at the screen's cost: c is the mean training time per seed (summary.json `session_seconds`) over
+   E028's 5,421 s (the mean of seeds 4, 5, 6 and 8; seed 7 wrote diagnostics), and the bar is interpolated linearly
+   between the c-seed E028 ensembles of the decision log (0.89878 at c = 1; 0.90026, 0.90076, 0.90101 and 0.90116 at c
+   = 2-5). E041's pace is not measured on the GPU; at about 1.28 times E034's per epoch, c is about 1.56 and the bar
+   about 0.89961.
+3. Adoption without the 120-epoch run: if rule 1 holds and the three-seed mean kept EMA-1 val AUC is above the bar at
+   the measured c, the 40-epoch model may enter the final model as it is (E045, which also decides between E034 and
+   E041); rule 1's 120-epoch run at three seeds becomes an optional later attempt at a higher AUC, not a precondition.
 
 ## Results
 <!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->

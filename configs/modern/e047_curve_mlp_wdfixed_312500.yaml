@@ -1,0 +1,19 @@
+# E047 (learning curve, queue q019), secondary MLP arm at n = 312,500 training rows: E035's configuration unchanged
+# (i006_control.yaml: a 5x512 SiLU MLP with BatchNorm, AdamW lr 4e-3, weight decay 2e-2, batch 1024, cosine over 40
+# epochs with one warm-up epoch to 1e-5, the 1- and 5-epoch weight EMAs read at every epoch on BatchNorm statistics
+# re-estimated on 262,144 training rows and kept at their best val AUC) trained on rows [0, 312,500) of the training
+# split (data.train_limit) and read on all 500,000 validation rows. E047 rule 2 runs it to show how much the scaling of
+# the decay moves the curve: with the decay unscaled, AdamW's averaging timescale at the peak rate,
+# tau_epoch = 1 / (lr x wd x steps per epoch) = 1 / (4e-3 x 2e-2 x 305), is 41.0 epochs here, against 1.28 at 10M and in
+# the primary arm (e047_curve_mlp_312500.yaml, weight decay 0.64). Its epochs are epochs of these rows: 305 steps each,
+# 12,200 in all (E035: 9,765 and 390,600); the warm-up, the cosine and the EMA windows follow them. The re-estimation
+# rows are drawn from these rows (84% of them). runtime.log_every_steps 100 (not in the run id): a training record every
+# 100 steps, 3 per epoch. Nothing else changes (tests/test_e047_configs.py); at 10M this arm is E035 itself
+# (i006-control/92e932d6a4).
+extends: i006_control.yaml
+experiment:
+  name: e047-curve-mlp-wdfixed
+data:
+  train_limit: 312500
+runtime:
+  log_every_steps: 100

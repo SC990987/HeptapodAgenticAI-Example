@@ -1,0 +1,25 @@
+# E047 (learning curve, queue q019), primary transformer arm at n = 1,250,000 training rows: E034's configuration
+# (e034_objformer.yaml: the transformer over the six objects, width 64, 4 pre-norm LayerNorm blocks, 4 heads, 201,857
+# parameters, with E035's recipe at lr 2e-3: AdamW, batch 1024, cosine over 40 epochs with one warm-up epoch to 1e-5,
+# the 1- and 5-epoch weight EMAs read at every epoch and kept at their best val AUC) trained on rows [0, 1,250,000) of
+# the training split (data.train_limit) and read on all 500,000 validation rows, with its weight decay scaled with the
+# row count (E047 rule 2, arxiv:2405.13698):
+#     optim.weight_decay = 2e-2 x 10,000,000 / n = 2e-2 x 8 = 0.16
+# This keeps AdamW's averaging timescale at the peak rate, tau_epoch = 1 / (lr x wd x steps per epoch), at its 10M
+# value: 1 / (2e-3 x 0.16 x 1,220) = 2.56 epochs (E034: 1 / (2e-3 x 2e-2 x 9,765) = 2.56; with the decay unscaled 20.5).
+# As in E034 the decay acts on the weights of the linear layers (ObjectTransformer.weight_matrices); optim.weight_decay
+# is the only decay in effect in the chain (set to 2e-2 by i002_wd2e-2.yaml), optim.l2_coeff is 0.0 (mlp_adamw.yaml) and
+# no per-group decay is set, so nothing else is scaled. Its epochs are epochs of these rows: 1,220 steps each, 48,800 in
+# all (E034: 9,765 and 390,600); the warm-up, the cosine and the EMA windows follow them. Without BatchNorm the
+# inherited runtime.ema_bn_reestimate_rows re-estimates nothing, but higgs.train still refuses it above n (262,144 <=
+# 1,250,000). runtime.log_every_steps 100 (not in the run id): a training record every 100 steps, 12 per epoch. Nothing
+# else changes (tests/test_e047_configs.py); E034's runs of queue q018 (e034-objformer/b3446b2f12) are the 10M point.
+extends: e034_objformer.yaml
+experiment:
+  name: e047-curve-objformer
+data:
+  train_limit: 1250000
+optim:
+  weight_decay: 0.16
+runtime:
+  log_every_steps: 100

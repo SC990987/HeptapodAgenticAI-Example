@@ -3,7 +3,7 @@ type: experiment
 id: E042-i007-screen-control-e035-s-recipe-with-t
 title: 'I007 screen control: E035''s recipe with the AUC without twins logged at every
   readout'
-status: queued
+status: abandoned
 result: pending
 hypothesis: 'Logging the AUC without twins changes nothing in training: the control
   reruns E035, and its logged auc_ema1_nodup at each seed''s kept 1-epoch EMA equals
@@ -63,10 +63,11 @@ evaluation already has). CPU smoke runs (300k training rows, 2 epochs, outside `
 find training bit-identical with the readouts on and off, and `tests/test_i007_readouts_mps.py` checks it on MPS before
 the queue.
 
-## Results
-<!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->
+## Results Abandoned on 2026-12-19, unanalyzed: the user dropped I007 to focus on raising the val AUC. The runs of
+q017 (`i007-control/92e932d6a4-s1` to `-s3`, `i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`) completed on 2026-12-19; no
+readout was run and no rule applied.
 
 ## Analysis
-<!-- Why it worked or failed; anomalies; whether the decision rule was met. -->
+Not analyzed (Results).
 
 ## Follow-ups

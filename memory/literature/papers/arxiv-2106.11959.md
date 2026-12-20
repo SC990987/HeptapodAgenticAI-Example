@@ -4,7 +4,7 @@ id: arxiv:2106.11959
 title: Revisiting Deep Learning Models for Tabular Data
 authors: [Yury Gorishniy, Ivan Rubachev, Valentin Khrulkov, Artem Babenko]
 year: 2021
-venue: NeurIPS 2021 (arXiv comment)
+venue: NeurIPS 2021
 doi: null
 url: https://arxiv.org/abs/2106.11959v5
 code: null
@@ -74,7 +74,7 @@ iterations each. Tuned values for HI are not given in the text read (they are in
 
 | Item | Value | Status |
 |---|---|---|
-| Higgs data | OpenML "Higgs Small", 98,050 rows, 28 numerical features (tab:datasets l.306-307) | stated |
+| Higgs data | OpenML "Higgs Small", 98,050 rows, 28 numerical features (tab:datasets l.306-307); a subset of the HIGGS data: "Higgs (HI, simulated physical particles, \citet{higgs}; we use the version with 98K samples available at the OpenML repository" (Datasets, l.291-315) | stated |
 | Split | one fixed split: 62,752 train / 15,688 validation / 19,610 test (tab:S-datasets l.1501) | stated |
 | Metric | accuracy (tab:datasets) | stated |
 | Data-set sizes | 20,640 to 1,200,192 objects; the largest are Covertype 581,012, Yahoo 709,877 and Microsoft 1,200,192 (tab:datasets l.306) | stated |

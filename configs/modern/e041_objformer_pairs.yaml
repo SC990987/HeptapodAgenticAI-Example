@@ -8,8 +8,14 @@
 # [0, 1M) (analysis/e041_pair_units.py reproduces them), mapped by a pointwise network (4 -> 64 -> 64 -> 4, GELU) to one
 # bias per head and pair, added to the attention logits of every block in both directions; pairs with the event or
 # class token, and a token with itself, get no bias. 206,597 parameters, 1.68M multiply-adds per event. The model builds
-# physics formulas in (TASK.md): its reports say so. optim.lr is a placeholder: E041 uses the rate E034's check selects
-# (queue q016), fixed before either screen runs, and higgs.train refuses a null rate.
+# physics formulas in (TASK.md): its reports say so.
+# optim.lr 2e-3, E034's rate: E041 trains at the rate E034's three-point learning-rate check selected, fixed before
+# either screen runs (E034 and E041, Setup). The check (e034_lrcheck_1e-3.yaml, _2e-3.yaml, _4e-3.yaml; queue q016;
+# seed 1, 10 epochs each) gave kept 1-epoch EMA val AUCs (summary.json ema.best.ema1.auc) of 1e-3 0.901138,
+# 2e-3 0.902552 and 4e-3 0.902649. The rule: the highest selects the rate, a difference below 0.0003 going to the lower
+# rate; 4e-3 leads 2e-3 by 0.000097, so 2e-3. Written here as well, so that this file states the rate it trains at; it
+# equals e034_objformer.yaml's, so the two configs still differ only in experiment.name and model.pair_bias
+# (tests/test_configs.py). Queue q018.
 extends: e034_objformer.yaml
 experiment:
   name: e041-objformer-pairs
@@ -17,4 +23,4 @@ model:
   pair_bias:
     widths: [64, 64]   # the pointwise network's hidden widths
 optim:
-  lr: null             # PLACEHOLDER: E034's check selects it (queue q016); the same rate as E034's screen
+  lr: 2.0e-3           # E034's check selected it (queue q016): the same rate as E034's screen (see the header)

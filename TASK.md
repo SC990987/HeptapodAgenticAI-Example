@@ -7,6 +7,8 @@ background (top-quark pair production with the same visible final state) on the 
    features, test AUC 0.885 ± 0.002.
 2. Beat their best network, the 5-hidden-layer DN at test AUC 0.893 (Suppl. Table 3), selecting on validation
    only.
+3. The user's target (2026-12-19): test AUC 0.95, through the highest AUC the evidence supports, still
+   selecting on validation only, with one pre-registered test evaluation per final model.
 
 ## Data
 - Source: UCI HIGGS, `HIGGS.csv.gz` (2,816,407,858 bytes, sha256 `ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698`),

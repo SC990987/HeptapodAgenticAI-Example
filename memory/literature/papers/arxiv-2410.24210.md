@@ -3,8 +3,8 @@ type: paper
 id: arxiv:2410.24210
 title: 'TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling'
 authors: [Yury Gorishniy, Akim Kotelnikov, Artem Babenko]
-year: 2024
-venue: ICLR 2025 (arXiv comment)
+year: 2025
+venue: ICLR 2025
 doi: null
 url: https://arxiv.org/abs/2410.24210v3
 code: null

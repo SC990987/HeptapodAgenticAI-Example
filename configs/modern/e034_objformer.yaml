@@ -8,9 +8,14 @@
 # epochs with one warm-up epoch to 1e-5, the 1- and 5-epoch weight EMAs read at every epoch and kept at their best val
 # AUC). Without BatchNorm the inherited runtime.ema_bn_reestimate_rows finds nothing to re-estimate: the EMAs are read
 # as they are (LayerNorm keeps no running statistics). The MLP keys inherited from base.yaml that this network has no
-# use for are null (higgs.objformer refuses them otherwise). optim.lr is a placeholder: E034's three-point check
-# (e034_lrcheck_*.yaml, queue q016) selects the rate for this screen and E041's before either runs, and higgs.train
-# refuses a null rate.
+# use for are null (higgs.objformer refuses them otherwise).
+# optim.lr 2e-3, selected by E034's three-point learning-rate check (e034_lrcheck_1e-3.yaml, _2e-3.yaml, _4e-3.yaml;
+# queue q016; seed 1, 10 epochs each, the cosine fitted to them). Kept 1-epoch EMA val AUC (summary.json
+# ema.best.ema1.auc): 1e-3 0.901138, 2e-3 0.902552, 4e-3 0.902649. The rule, fixed before the check (E034, Setup): the
+# highest selects the rate, a difference below 0.0003 going to the lower rate. 4e-3 leads 2e-3 by 0.000097, so the rate
+# is 2e-3 (which leads 1e-3 by 0.0014); E041's screen (e041_objformer_pairs.yaml) trains at the same rate. The checks
+# took 1,657-1,668 s per 10 epochs on the GPU, readouts included (summary.json session_seconds), about 166 s per epoch:
+# under the 270 s per epoch that puts a 40-epoch seed under 3 h, the condition for this screen. Queue q018.
 extends: i006_control.yaml
 experiment:
   name: e034-objformer
@@ -30,4 +35,4 @@ model:
   dropout_top: null
   residual: null
 optim:
-  lr: null             # PLACEHOLDER: set to the rate E034's check selects (queue q016) before the screen
+  lr: 2.0e-3           # E034's check selected it (queue q016; see the header)

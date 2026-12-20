@@ -2,7 +2,7 @@
 type: experiment
 id: E044-i007-f2-select-each-ema-s-epoch-on-the-a
 title: 'I007 F2: select each EMA''s epoch on the AUC without twins'
-status: queued
+status: abandoned
 result: pending
 hypothesis: Within a run the twins' bonus grows with training, so selecting the 1-epoch
   EMA's epoch on all rows picks the same epoch as selecting on the AUC without twins
@@ -50,10 +50,11 @@ Implemented 2026-12-18 (ml-engineer). Halves seed 20261218 (`higgs.twins.HALVES_
 one row. The runs log `auc_half_a`, `auc_half_b`, `auc_nodup_half_a`, `auc_nodup_half_b` and the same for `ema1` and
 `ema5` at every epoch; `analysis/i007_screen_readout.py` applies the rule to them.
 
-## Results
-<!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->
+## Results Abandoned on 2026-12-19, unanalyzed: the user dropped I007 to focus on raising the val AUC. The runs of
+q017 (`i007-control/92e932d6a4-s1` to `-s3`, `i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`) completed on 2026-12-19; no
+readout was run and no rule applied.
 
 ## Analysis
-<!-- Why it worked or failed; anomalies; whether the decision rule was met. -->
+Not analyzed (Results).
 
 ## Follow-ups

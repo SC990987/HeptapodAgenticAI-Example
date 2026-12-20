@@ -1,17 +1,22 @@
 # UCI HIGGS repeats background events across its splits: 4.6% of validation rows are byte-identical to training rows
 
 <!-- labmind:begin facts -->
-This report documents issue [I007-uci-higgs-repeats-background-events-acro](../../memory/issues/I007-uci-higgs-repeats-background-events-acro.md), which has status investigating and severity medium. The study is at step 3 of 6 of the fix workflow (fix experiments). Steps 1 and 2 are done (problem and evidence; fixes from the literature), and steps 4 to 6 remain (best fix and memory update; final model; final report).
+This report documents issue [I007-uci-higgs-repeats-background-events-acro](../../memory/issues/I007-uci-higgs-repeats-background-events-acro.md), which has status wontfix and severity medium. The study is at step 3 of 6 of the fix workflow (fix experiments). Steps 1 and 2 are done (problem and evidence; fixes from the literature), and steps 4 to 6 remain (best fix and memory update; final model; final report).
 
-The problem is measured by `val_auc_nodup` (higher is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E042](../../memory/experiments/E042-i007-screen-control-e035-s-recipe-with-t.md) (screening, queued), [E043](../../memory/experiments/E043-i007-f3-train-without-the-23-276-trainin.md) (screening, queued), and [E044](../../memory/experiments/E044-i007-f2-select-each-ema-s-epoch-on-the-a.md) (screening, queued).
+The problem is measured by `val_auc_nodup` (higher is better), read at the checkpoint that `val_auc` selects. The primary metric is `val_auc` (higher is better), and models are selected on validation data only. The study's experiments are [E042](../../memory/experiments/E042-i007-screen-control-e035-s-recipe-with-t.md) (screening, abandoned), [E043](../../memory/experiments/E043-i007-f3-train-without-the-23-276-trainin.md) (screening, abandoned), and [E044](../../memory/experiments/E044-i007-f2-select-each-ema-s-epoch-on-the-a.md) (screening, abandoned). None of the runs in this report has been evaluated on the test set.
 
-The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I007-uci-higgs-repeats-background-events-acro` (labmind 0.2.0, 2026-12-18); the rest of the text is kept when they are refreshed.
+The tables, figures, reproducibility record and references are generated from the run records and memory by `labmind writeup I007-uci-higgs-repeats-background-events-acro` (labmind 0.2.0, 2026-12-19); the rest of the text is kept when they are refreshed.
 <!-- labmind:end facts -->
 
-## Summary
-<!-- Written last, three to six sentences, for a reader who opens nothing else: the problem and its size, its
-cause, the fix and the paper it came from, its effect with uncertainty on the issue metric and on the primary
-metric, and the final model's result. This paragraph becomes the abstract. Delete this comment when done. -->
+## Summary UCI HIGGS repeats some background events verbatim, and the copies fall in every split: 22,837 validation
+rows (4.57%, all background) are byte-identical to a training row. A network that memorizes its training rows scores
+these twins better than other rows, which raises its validation AUC: by 0.00067 for E028, of which 0.00058 is
+memorization (section 1). No project decision changed when the AUC was read without the twins. No paper found in the
+search reports these repeats; reading the AUC without the twins and disclosing them were adopted, and selecting on the
+rows without twins (F2) and training without the training copies of validation rows (F3) went to a screen (sections 2
+and 3). The study stopped at step 3 on 2026-12-19, by the user's decision to spend the remaining effort on raising the
+validation AUC: the screen's six runs completed but were not analyzed (section 4 shows only labmind's generated table
+of their logged AUCs), and the issue is closed as wontfix.
 
 ## 1. Problem and evidence
 <!-- labmind:begin evidence -->
@@ -161,9 +166,9 @@ the standard deviation of 0.002 over five random initializations that the paper 
 <!-- labmind:begin experiments -->
 | Experiment | Title | Stage | Status | Result | Runs | Queue | Hypothesis |
 | :-- | :-- | :-- | :-- | :-- | --: | :-- | :-- |
-| [E042](../../memory/experiments/E042-i007-screen-control-e035-s-recipe-with-t.md) | I007 screen control: E035's recipe with the AUC without twi… | screening | queued | pending | 0 runs | `queue/q017-i007-screen.yaml` | Logging the AUC without twins changes nothing in training: the control reruns E035, and its logged auc_ema1_nodup at each seed's kept 1-epoch EMA equals an independent CPU readout of the same checkpoint within 1e-5 (exp… |
-| [E043](../../memory/experiments/E043-i007-f3-train-without-the-23-276-trainin.md) | I007 F3: train without the 23,276 training rows that have a… | screening | queued | pending | 0 runs | `queue/q017-i007-screen.yaml` | If memorization of the twins' training copies makes the whole gap between the val AUC on all rows and auc_nodup, training without those copies closes it: at the kept 1-epoch EMA the gap falls from the control's (about 0… |
-| [E044](../../memory/experiments/E044-i007-f2-select-each-ema-s-epoch-on-the-a.md) | I007 F2: select each EMA's epoch on the AUC without twins | screening | queued | pending | 0 runs | `queue/q017-i007-screen.yaml` | Within a run the twins' bonus grows with training, so selecting the 1-epoch EMA's epoch on all rows picks the same epoch as selecting on the AUC without twins or a later one, and a later pick costs auc_nodup on held-out… |
+| [E042](../../memory/experiments/E042-i007-screen-control-e035-s-recipe-with-t.md) | I007 screen control: E035's recipe with the AUC without twi… | screening | abandoned | pending | 3 runs (found through its queue) | `queue/q017-i007-screen.yaml` | Logging the AUC without twins changes nothing in training: the control reruns E035, and its logged auc_ema1_nodup at each seed's kept 1-epoch EMA equals an independent CPU readout of the same checkpoint within 1e-5 (exp… |
+| [E043](../../memory/experiments/E043-i007-f3-train-without-the-23-276-trainin.md) | I007 F3: train without the 23,276 training rows that have a… | screening | abandoned | pending | 3 runs (found through its queue) | `queue/q017-i007-screen.yaml` | If memorization of the twins' training copies makes the whole gap between the val AUC on all rows and auc_nodup, training without those copies closes it: at the kept 1-epoch EMA the gap falls from the control's (about 0… |
+| [E044](../../memory/experiments/E044-i007-f2-select-each-ema-s-epoch-on-the-a.md) | I007 F2: select each EMA's epoch on the AUC without twins | screening | abandoned | pending | 0 runs | `queue/q017-i007-screen.yaml` | Within a run the twins' bonus grows with training, so selecting the 1-epoch EMA's epoch on all rows picks the same epoch as selecting on the AUC without twins or a later one, and a later pick costs auc_nodup on held-out… |
 
 Each decision rule is written in the experiment record (linked above), before the runs.
 <!-- labmind:end experiments -->
@@ -201,28 +206,87 @@ more than selection on `auc_nodup` does.
 <!-- labmind:begin results -->
 ### Screening
 
-No runs yet: E042 (queued), E043 (queued), and E044 (queued).
+The baseline is E042 (I007 screen control: E035's recipe with the AUC without twins logged at every r…). Each value is the mean ± sample standard deviation over seeds of a run's best `val_auc`, the checkpoint that model selection keeps; `val_auc_nodup` is read at that same checkpoint. Δ is the difference from the baseline mean, with Welch's two-sided p-value where both sides have at least two seeds.
+
+| Configuration | Experiment | Runs | val_auc | Δ vs. baseline | val_auc_nodup | Δ vs. baseline | Epochs | Time per run |
+| :-- | :-- | :-- | --: | --: | --: | --: | --: | --: |
+| E042 (baseline) | I007 screen control: E035's recipe with the AUC… | 3 completed | 0.8913 ± 0.0002 | – | 0.8903 ± 0.0002 | – | 40 | 30m26s |
+| E043 | I007 F3: train without the 23,276 training rows… | 3 completed | 0.8905 ± 0.0002 | -0.0008 (p = 0.0063) | 0.8904 ± 0.0002 | +0.0001 (p = 0.42) | 40 | 30m14s |
+
+E043 differs from the baseline E042 in `data.drop_val_twins` (`True` instead of `None`).
+
+![Screening: val_auc by epoch](figures/screening-auc-curves.png)
+
+Screening: `val_auc` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/screening-auc-curves.pdf)
+
+![Screening: val_auc_nodup by epoch](figures/screening-auc_nodup-curves.png)
+
+Screening: `val_auc_nodup` by epoch. Mean over seeds (line) and ±1 standard deviation (band, where two or more seeds exist). [PDF](figures/screening-auc_nodup-curves.pdf)
+
+![Screening: comparison of configurations](figures/screening-comparison.png)
+
+Screening: `val_auc` and `val_auc_nodup` by configuration. Each small dot is one seed; the large dot and whisker show the mean ± 1 standard deviation over seeds; the dashed line marks the baseline mean (grey). [PDF](figures/screening-comparison.pdf)
+
+The table is also available as [CSV](tables/screening.csv), [Markdown](tables/screening.md) and [LaTeX](tables/screening.tex).
 <!-- labmind:end results -->
 
-<!-- What the numbers show, rule by rule, and the rigor review's verdict with its caveats. Delete this comment
-when done. -->
+The study stopped before its readout (`analysis/i007_screen_readout.py`). The table above is labmind's generated
+summary of the six runs as logged (q017: `i007-control/92e932d6a4-s1` to `-s3`, `i007-drop-val-twins/e21f9a8fbb-s1` to
+`-s3`): each run's best val AUC of the live weights, not the kept 1-epoch EMA that the rules read (issue I004). It is
+shown as generated. No rule was applied, the control's agreement with an independent CPU readout was not checked, and
+the screen was not analyzed further.
 
 ## 5. Best fix and final model
-<!-- The fix chosen and why; how it was combined with the best configuration so far; the final runs (seeds,
-fidelity); the pre-registered test evaluation and its result; where the final model's checkpoints are. Delete
-this comment when done. -->
+Not reached: no fix was chosen and no final model was trained for this issue.
 
 ## 6. Discussion and limitations
-<!-- Why the fix works (the mechanism), when it should not be expected to, the largest threat to validity and what
-would remove it, open questions. Delete this comment when done. -->
+What remains is a bias in every validation AUC of the project: the 22,837 twin rows raise it in proportion to how much
+a network memorizes its training rows (134 checkpoints, correlation 0.999; section 1), by 0.00067 for E028 and 0.00021
+for E003's networks. A comparison between two networks that memorize to different degrees carries part of that
+difference, and the test split is expected to hold about 22,919 twins (4.58%) of its own, which were never counted.
 
-## 7. What changed in memory
-<!-- The issue's status, the experiments' verdicts, the lessons and techniques created or updated, and the agenda
-decisions, by id. Delete this comment when done. -->
+## 7. What changed in memory I007 is closed as wontfix with the user's reason (2026-12-19). E042, E043 and E044 are
+abandoned, their runs left unanalyzed. The technique notes of the fixes stay untested. The agenda no longer lists I007
+among the open issues or q017 in flight, and its decision log records the stop. The twin readouts stay in the code,
+off by default (`higgs.twins`, `runtime.twin_readouts`, `data.drop_val_twins`).
 
 ## Reproducibility
 <!-- labmind:begin provenance -->
-No runs yet.
+Each run directory (`runs/<run id>/`, kept out of git) holds the run's exact config (`config.yaml`), its environment record (`meta.json`), its metrics and its checkpoints; `memory/experiments/runs.jsonl` keeps one compact record per run in git.
+
+### Runs
+
+| Run | Seed | State | Epochs | Training time | Code (git) | Device |
+| :-- | --: | :-- | --: | --: | :-- | :-- |
+| `i007-control/92e932d6a4-s1` | 1 | completed | 40 | 30m34s | `3f3e5ffb3e` with uncommitted changes | mps |
+| `i007-control/92e932d6a4-s2` | 2 | completed | 40 | 30m31s | `3f3e5ffb3e` with uncommitted changes | mps |
+| `i007-control/92e932d6a4-s3` | 3 | completed | 40 | 30m13s | `3f3e5ffb3e` with uncommitted changes | mps |
+| `i007-drop-val-twins/e21f9a8fbb-s1` | 1 | completed | 40 | 30m25s | `3f3e5ffb3e` with uncommitted changes | mps |
+| `i007-drop-val-twins/e21f9a8fbb-s2` | 2 | completed | 40 | 30m15s | `3f3e5ffb3e` with uncommitted changes | mps |
+| `i007-drop-val-twins/e21f9a8fbb-s3` | 3 | completed | 40 | 30m03s | `3f3e5ffb3e` with uncommitted changes | mps |
+
+### Configurations
+
+| Config hash | Config file | Overrides |
+| :-- | :-- | :-- |
+| `92e932d6a4` | `configs/modern/i007_control.yaml` | none |
+| `e21f9a8fbb` | `configs/modern/i007_drop_val_twins.yaml` | none |
+
+### Re-running the experiments
+
+Run ids are functions of config and seed, so in a clone at the recorded commit these commands re-create the runs; finished runs are skipped.
+
+```
+labmind queue run queue/q017-i007-screen.yaml
+```
+
+### Software and hardware
+
+Software: Python 3.14.3, numpy 2.4.4, pandas 3.0.2, pyyaml 6.0.3, scikit-learn 1.8.0, scipy 1.17.1, torch 2.11.0 (6 runs). Hardware: Apple M5, Apple GPU (MPS) (6 runs). 6 runs started from a working tree with uncommitted changes; each of those run directories holds the exact diff as `code.diff`.
+
+### Test-set evaluations
+
+None of these runs has been evaluated on the test set (19 test-set evaluations in the whole project, from `memory/experiments/test_ledger.jsonl`).
 <!-- labmind:end provenance -->
 
 ## References

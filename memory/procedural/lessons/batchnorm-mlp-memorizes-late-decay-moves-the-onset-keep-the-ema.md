@@ -11,10 +11,11 @@ evidence: [E028-final-model-of-i003-i002-s-final-configu, E029-batchnorm-at-weig
   E035-i006-screen-control-batchnorm-mlp-weight, E036-i006-screen-weight-decay-8e-2-on-all-six,
   E037-i006-screen-weight-decay-8e-2-on-the-hid, E038-i006-screen-weight-decay-8e-2-on-the-out,
   E039-i006-screen-corrected-decay-adamc-on-the, 'script:analysis/i003_final_diagnosis.py',
-  'script:analysis/i006_screen_readout.py', 'script:analysis/i006_screen_diagnosis.py']
+  'script:analysis/i006_screen_readout.py', 'script:analysis/i006_screen_diagnosis.py',
+  E032-distil-e028-s-five-seed-ensemble-into-on, 'script:analysis/e032_fit_gap.py']
 sources: ['arxiv:2305.17212', 'arxiv:2506.02285', 'arxiv:1810.12281']
 created: '2026-12-18'
-updated: '2026-12-18'
+updated: '2026-12-19'
 ---
 
 ## Lesson
@@ -33,6 +34,11 @@ best validation AUC (E028's rule 3), which comes before the decline.
   LayerNorm at 2e-2 showed no live decline over 40 epochs but a lower peak (I006, Candidate fixes).
 - The mechanism is open (I006, Diagnosis, open questions): the screen shows that the hidden layers' decay moves the
   onset, not whether a change that keeps their angle per update large would prevent the memorization or only delay it.
+- Not seen with soft targets (added 2026-12-19): trained on the mean probability of E028's five seeds instead of the
+  0/1 labels, the same recipe shows no decline in 120 epochs (E032: EMA-1 peaks at epochs 119-120, final live weights
+  0.90022-0.90027; fixed-weight gap +0.0103 at the final weights against E028's +0.1267; `analysis/e032_fit_gap.py`).
+  Without 0/1 labels to fit, the student did not memorize within the schedule (one recipe, three seeds); lesson
+  `distil-a-seed-ensemble-into-one-network-for-two-thirds-of-its-gain`.
 
 ## Evidence
 - Symptom, E028 (five seeds, 120 epochs, decay 2e-2): the 1-epoch EMA peaks at epochs 70-75 (lr 0.365 of its peak)

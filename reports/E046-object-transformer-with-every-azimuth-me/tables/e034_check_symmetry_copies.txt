@@ -1,0 +1,23 @@
+E034 check e034-lrcheck-2e-3/8e71e8f048-s1 at ema1_best on E033's eight copies of validation rows [10,000,000, 10,500,000); torch 2.11.0 on the CPU, 3 threads
+group: half-periods equal to I002's to 7 decimals (4 s)
+  copy 0 (as given): AUC 0.902552 (48 s)
+  copy 1 (R): AUC 0.902625 (89 s)
+  copy 2 (Fphi): AUC 0.902521 (133 s)
+  copy 3 (R Fphi): AUC 0.902587 (175 s)
+  copy 4 (Feta): AUC 0.902590 (214 s)
+  copy 5 (R Feta): AUC 0.902641 (255 s)
+  copy 6 (Fphi Feta): AUC 0.902570 (296 s)
+  copy 7 (R Fphi Feta): AUC 0.902652 (338 s)
+
+events as given: AUC 0.902552 (stored readout 0.902552); largest score difference from the stored readout 0.00e+00 (tolerance 1e-05)
+
+| average | AUC | gain over as given | paired DeLong SE | z |
+|---|--:|--:|--:|--:|
+| all eight | 0.903160 | +0.000608 | 0.000036 | 17.1 |
+| four reflections (no rotation) | 0.902944 | +0.000391 | 0.000029 | 13.4 |
+| rotation pair (as given, R) | 0.902896 | +0.000344 | 0.000026 | 13.1 |
+
+E028 for comparison (E033, five seeds): mean gain of the eight-copy average +0.00094
+SD over events of the logit change from the events as given: R 0.2064, Fphi 0.1372, R Fphi 0.1806, Feta 0.1918, R Feta 0.2652, Fphi Feta 0.2250, R Fphi Feta 0.2500
+done in 340 s
+exit 0

@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-18'
+updated: '2026-12-19'
 ---
 
 ## Objective
@@ -11,8 +11,21 @@ updated: '2026-12-18'
    0.8836 ± 0.0019 (E003, I001).
 2. Then beat their best network, the 6-layer DN at 0.893 (Suppl. Table 3, `higgs_baldi2014:dn6_all`), with
    selection on validation only and pre-registered test evaluations.
+3. The user's target, set on 2026-12-19: test AUC 0.95, through the highest AUC the evidence supports, still selecting
+   on validation only, with one registered test evaluation per final model. No measurement or published result so far
+   puts 0.95 within reach on this data (Decision log, 2026-12-19); the remaining headroom is to be measured.
 
 ## Current best
+- Highest on validation (2026-12-19; the user's priority is the highest val AUC; no test evaluation of any of these;
+  each number is the kept 1-epoch EMA's val AUC from the CPU readout of `ema1_best`): E034's 10-epoch transformer
+  check at the selected rate 2e-3, one seed (`e034-lrcheck-2e-3/8e71e8f048-s1`), 0.90255, +0.00139 ± 0.00014 over E031
+  by a paired DeLong test without seed variance. A lead, not a result (rigor review 2026-12-19, accept with caveats):
+  one seed; the rate picked from three on the same rows (4e-3 read 0.90265); the comparison with E031 not registered
+  for the checks; it trained in 0.31 of an E028 run, but each epoch is 3.6 times E035's, a 40-epoch seed costs about
+  1.22 E028 runs, and inference costs 1.61M multiply-adds per event against 1.06M for one MLP and 5.3M for E031 (E034,
+  Results, stage 1). E031, the mean probability of E028's five networks: 0.90116. E032's distilled 5x512 network:
+  0.900304 ± 0.000027 over three seeds (`e032-distill/00eeef66c9-s1` to `-s3`), level with a two-seed E028 ensemble.
+  E028 below remains the best model with a test evaluation.
 - E028, I003's final model (2026-12-17): test AUC 0.89905 ± 0.00016 over five seeds (0.89881, 0.89916, 0.89900,
   0.89908, 0.89920), checkpoint ema1_best (the 1-epoch weight EMA kept at its best validation AUC, epochs 70-75, with
   BatchNorm statistics re-estimated on 262,144 training rows), 1,071,105 parameters. Configuration
@@ -79,32 +92,37 @@ Reference points below the reproduction (E001, E003, I001):
   (2026-12-16).
 
 ## In flight
-- q015-e032-distill (E032: one 5x512 network trained on the mean probability of E028's five seeds; seeds 1-3, 120
-  epochs; ready 2026-12-18, not started): about 4.6 h alone on the GPU, q007 stopped first (it resumes exactly). Seed
-  1 computes the teachers' targets first. When it finishes: evaluate the students' kept 1-epoch EMA on validation (the
-  command is in the queue's description), apply E032's rule, and read `auc_nodup` beside it (I007).
-- q016-tabm-objformer-check (E040's seed 1, then E034's three 10-epoch learning-rate checks; ready 2026-12-18, not
-  started): about 3.6 h alone on the GPU (1.8-5.2 h, not measured there), after the MPS check
-  `tests/test_models_mps.py`; the command in the queue's description runs q015 first if it has not run. When it
-  finishes: TabM's kept EMA-1 val AUC (summary.json ema.best.ema1.auc) against 0.89808 (E040's sequential rule: seeds
-  2-3 only at or above it), with each member's AUC and the logit spread (summary.json `tabm`); E034's rate (the
-  highest kept EMA-1 of the three, a difference below 0.0003 going to the lower rate), written into
-  `e034_objformer.yaml` and `e041_objformer_pairs.yaml` with the three tests that assert the null rate; the checks'
-  time per epoch against 270 s (the screens run only below it); then the four runs' kept EMA-1 on validation
-  (`higgs.evaluate ... --split val --checkpoint ema1_best`, command in the description) for `auc_nodup` (I007). E041's
-  units were checked on 2026-12-18 and `higgs.objformer` was corrected before any run (E041 Setup); E034's network is
-  bit-identical before and after (`tests/test_objformer.py`), so this queue is unaffected.
-- q017-i007-screen (E042-E044, I007 step 3; ready 2026-12-18, not started): six 40-epoch runs, seed-major, of E035's
-  recipe with I007's readouts (E042, the control: `i007-control/92e932d6a4-s1` to `-s3`, E035's training hash under a
-  new name) and of F3, the same recipe without the 23,276 training rows that have a validation twin (E043:
-  `i007-drop-val-twins/e21f9a8fbb-s1` to `-s3`); E044 has no runs of its own and reads E042's logs. About 3.1 h alone on
-  the GPU (31 min a run from E035's 1,835-1,899 s, plus 0.45 s an epoch for the readouts), q007 stopped first, after
-  q015 and q016, with the MPS check `tests/test_i007_readouts_mps.py` chained before it with && (both commands are in
-  the queue's description). The first run builds the twin index from the training and validation rows (about 7 s) and
-  caches it in `data/processed/twins/`. When it finishes: the registered readout `.venv.nosync/bin/python
-  analysis/i007_screen_readout.py` (self-test passed on fake runs, 55 checks), which applies E042's control rule (each
-  seed's logged `auc_ema1_nodup` at the kept 1-epoch EMA against an independent CPU readout of the same checkpoint,
-  within 1e-5), then E043's and E044's rules; no test evaluation.
+- q018-objformer-screens (E034 and E041, the 40-epoch screens at lr 2e-3; started 2026-12-19 at about 08:31 CST, after
+  the MPS check passed and q007 was stopped with Ctrl-C at seed 4's epoch 709): six runs, seed-major (E034 s1, E041
+  s1, E034 s2, E041 s2, E034 s3, E041 s3; `e034-objformer/b3446b2f12-s1` to `-s3`,
+  `e041-objformer-pairs/da6f2828b5-s1` to `-s3`), about 12.6 h alone on the GPU (E034 1.85 h a seed, measured by the
+  checks; E041 about 2.36 h, scaled by the CPU step-time ratio 1.28, not measured on the GPU), q007 stopped first and
+  the MPS check `tests/test_models_mps.py` chained before it with && (command in the queue's description). When it
+  finishes: the CPU readout of each run's kept EMA-1 (`higgs.evaluate ... --split val --checkpoint ema1_best --device
+  cpu`), E034's and E041's rules against E035 (0.89668 ± 0.00012), E041 against E034 paired by seed, each model's
+  training time against E028's (c), and then the cross-architecture ensemble under a rule written before it is scored
+  (Next up 1b).
+- q019-e047-learning-curve (E047, the learning curve; written 2026-12-19 by the ml-engineer, not started): 15 runs,
+  about 3.6 h alone on the GPU (3.5-4.1 h): the MLP with weight decay x 10M/n at 312,500 to 5M training rows (seed 1;
+  seed 2 at 2.5M and 5M), the transformer with decay x 10M/n at 1.25M to 5M (seed 1), and the MLP with E035's decay at
+  the five sizes (secondary). No code change, so no MPS check. It runs after q018 if the user pauses q007 (Ctrl-C once
+  when q007 starts; the command in the queue file runs q019 and then resumes q007). When it finishes: the per-example
+  readouts on the CPU (command in the queue file), then `analysis/e047_learning_curve.py`, which also reads q018's
+  E034 seeds and so waits for the registration commit.
+- q016-tabm-objformer-check (E040's seed 1, then E034's three 10-epoch learning-rate checks) finished on 2026-12-18:
+  after the MPS check, the four runs trained alone from 19:27 to 23:17 CST (E040 2.44 active h; the checks 27.7-27.8
+  min each; no resume); q017 followed (23:17-02:19 CST), then q007 resumed. Analyzed on 2026-12-19 (CPU readouts of
+  each `ema1_best`, equal to summary.json within 1.9e-9; validation only). E040 is refuted under its sequential rule
+  (kept EMA-1 val AUC 0.87993 against 0.89808): seeds 2-3 were not run and TabM leaves Next up; no implementation
+  defect was found; the first-layer adapters switched off the six azimuthal angles in every member, and the members
+  underfit (issue I008, closed without a study on 2026-12-19 by the user's decision). E034's check selected lr 2e-3
+  (4e-3 led by 0.000097, below 0.0003) and met the time condition (166 s per epoch, under 270 s); the readout, batch
+  independence, inputs and splits of the 10-epoch result were checked (E034, Results, stage 1). E041 takes the same
+  rate (Setup); the ml-engineer wrote it into both configs and the screens' queue, q018 (Next up 1a).
+- q015-e032-distill (E032) finished on 2026-12-18: the teacher pass (81.8 s) and the three students trained alone from
+  14:44 to 19:27 CST (1.55-1.60 active h each; no resume). Analyzed on 2026-12-19: rule 1 supported, kept EMA-1 val AUC
+  0.900304 ± 0.000027 against E028's 0.89878, +0.00152, 0.00086 below E031's ensemble (64% of its gain kept), with no
+  late decline (E032, Results and Analysis).
 - q014-i006-screen (E035-E039, I006 step 3) finished on 2026-12-18: q007 was stopped with Ctrl-C at seed 3's epoch 578
   (21:03 CST on 2026-12-17), the MPS check `tests/test_weight_decay_groups_mps.py` ran first (the command chains it
   with &&), and the 15 runs trained alone from 21:03 CST to 04:44 CST on 2026-12-18 (7.7 h, 30-32 min each, no resume);
@@ -173,19 +191,14 @@ Reference points below the reproduction (E001, E003, I001):
   2026-12-10.
 
 ## Open issues
-- I007-uci-higgs-repeats-background-events-acro (medium; opened 2026-12-18, step 3: testing): the source file repeats
-  background events verbatim, copies placed uniformly at random (250,626 groups in rows [0, 10.5M), pairs and triples
-  only); 22,837 validation rows (4.57%, all background) have a training twin. Step 1 (2026-12-18,
-  `analysis/i007_duplicates.py`, report section 1): the twins raise each network's val AUC in proportion to its
-  memorization of training rows (134 checkpoints, correlation 0.999; E028 0.00067, of which 0.00058 memorization); no
-  project decision flips on the rows without twins (`auc_nodup`), but the twins favour memorizing checkpoints and make
-  I006's decline look smaller (E028 kept EMA minus final 0.0177 with them, 0.0200 without). Step 2 (report section 2,
-  reference-checker PASS): no paper reports the HIGGS twins; F1 (read `auc_nodup` beside the AUC on all rows) and F5
-  (disclose) adopted; F2 (select on `auc_nodup`) and F3 (train without the 23,276 training copies of validation rows,
-  diagnostic only) to test; F4 (deduplicate within training) set aside. Step 3: E042 (control), E043 (F3) and E044
-  (F2, on E042's logs) queued as q017 (In flight). Counting the test split's twins needs a registered access (the
-  user's decision), proposed together with the final model's test evaluation; about 22,919 test rows (4.58%) are
-  predicted.
+- I008-tabm-s-first-layer-adapters-switch-off-t was closed as wontfix on 2026-12-19 by the user's decision, without a
+  study (medium; opened 2026-12-19; the user's priority is the highest AUC, and TabM had left Next up under E040's
+  rule 2): in E040 (TabM, k = 4, one seed) the first-layer adapters switched off the six azimuthal angles in every
+  member (|r| 0.008-0.039 against 0.27-4.85 for the other columns; permuting the angles costs the members 0.0000 val
+  AUC against 0.095-0.097 for E035), and the members underfit: kept EMA-1 val AUC 0.87993 against E035's 0.89668. Not
+  a code defect. Metric `auc_drop_phi_permuted` (maximize). Lesson
+  `tabm-below-its-mlp-control-check-the-first-adapters-per-column`. The mechanism and the issue's four candidate fixes
+  are untested.
 - I002-modern-mlp-peaks-early-then-memorizes (high; mitigated 2026-12-15, study done, report
   `reports/I002-modern-mlp-peaks-early-then-memorizes/`; opened 2026-12-13): the modern AdamW
   MLPs peak at epochs 11-29 and lose 0.001-0.031 val AUC by their final weights. Issue metric: val BCE (`loss`) at
@@ -232,28 +245,39 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. The batch the user asked for on 2026-12-18 (Decision log): E033 done on the CPU (validation only; supported, eight
-   copies +0.00094 ± 0.00009 over five seeds, rigor review accept with caveats; E033 record), with the two- and
-   three-seed ensembles of E035 that E040's rule needs; E032 as q015 (teacher pass and three 120-epoch students, about
-   4.6 h); then TabM (E040: seed 1 first, about 2 h, stopping if it reads below 0.89808), E034's three-point
-   learning-rate check with its timing (q016 stage 1), and the 40-epoch screens of E034 and E041 (E034 with ParT's
-   pair features), all against the MLP control E035. `higgs.objformer` took the checked units on 2026-12-18, before
-   any run: the jets' η edge 3.0 (not 2.5), the lepton's 2.5, the jets' pT in one unit, and recomputed standardization
-   constants (E041 Setup; `analysis/e041_pair_units.py` checks them). The final model (E028, E031's ensemble, the
-   eight copies, E032's student, or a combination) is chosen on validation once E032 is in, on all rows and on the
-   rows without a training twin (I007), so that one registered test evaluation covers it. That registration says that
-   it re-reads E028 networks whose test AUCs were seen on 2026-12-17 (five ledger entries) if the candidate contains
-   them, that the choice was made on validation only, and fixes in advance whether the readout uses all test rows, the
-   rows without a training twin, or both; finding the test split's twins is part of that same access (E033 rigor
-   review, fix 12). I006 is done (wontfix, report finished); I004 stays at step 1; E004 (q007, seeds 3-5) still trains
-   for objective 2's comparison.
+1. Re-ranked on 2026-12-19 for the user's priority, the highest val AUC (Decision log). Done from the batch of
+   2026-12-18: E033 (supported), E032 (supported), E040 (refuted, I008) and E034's learning-rate check (lr 2e-3). a.
+   q018, the 40-epoch screens of E034 and E041 at lr 2e-3 (six runs, seed-major, about 12.6 h alone on the GPU with
+   q007 stopped first; written by the ml-engineer on 2026-12-19). E034's rule decides whether the transformer's
+   10-epoch lead (0.90255 against E035's 0.89668 and E031's 0.90116) holds over three seeds and 40 epochs; E041 tests
+   ParT's pair features on top. The checks were still rising at epoch 10 (+0.00039 at 2e-3 in the last epoch). b. A
+   cross-architecture ensemble with its rule written before it is scored, then the final model. Exploratory, on the
+   10-epoch checks (E034, Analysis): the 2e-3 check and E031's mean, half and half, read 0.90424 (+0.00169 over the
+   check); two checks and E031's mean in thirds 0.90488; as one of six equal members the transformer adds nothing
+   detectable (0.90274); its scores correlate 0.972-0.977 with the MLPs' against 0.986 between MLP seeds, and its gain
+   over E031 does not follow E031's own gain over one network (r 0.00 across 104 slices). E045 fixes the weights (half
+   per architecture, equal within) and takes the transformer members from q018's seeds only. The final model is chosen
+   under E045's rule, registered on 2026-12-19 after q018 started and before its results were read: among T (q018's
+   three seeds of the variant that E034's and E041's outcomes pick), E031, ½T + ½E031 and that mixture over E033's
+   eight copies, on validation, the cheapest within 0.0002 or two paired DeLong SE of the best; then one registered
+   test evaluation of that model only, with its readout script committed first. E032's student, the candidate under
+   its own rule 1, is not among them (E031 reads 0.00086 higher). A model that contains E028's networks, or one
+   distilled from them, discloses that their test AUCs were seen on 2026-12-17 (five ledger entries). c. Distillation
+   of the best ensemble into one network, if one network's inference cost matters to the user: E032 kept 64% of a
+   five-MLP ensemble's gain (lesson `distil-a-seed-ensemble-into-one-network-for-two-thirds-of-its-gain`). d. I008
+   (TabM's adapters switched off the angles) was closed without a study on 2026-12-19, the user's decision; TabM
+   itself left Next up by E040's rule 2. E004 (q007: seed 4 interrupted at epoch 709 of about 780-900, seed 5 not
+   started, about 16-18 h left) serves only objective 2's comparison with the paper; whether it yields the GPU to q019
+   is the user's decision. I004 stays at step 1. e. After q018 and E045: item 5, the research of 2026-12-19, with
+   E046's check and E047 first.
 2. Candidates from the literature searches of 2026-12-13 (16 new cards) and 2026-12-17 (14 new cards: transfer
    hypotheses from collider event classification and from large tabular data). No published result reaches 0.893 on
    the full HIGGS data, and none of these techniques has been measured at 10M rows: the gains below come from HIGGS
    subsets or other data. After E031 (2026-12-17: E028's five seeds averaged read 0.90116 val AUC against 0.89878 for
    one; its rule puts distillation first among the ensemble-type methods, TabM after it) the order by expected gain per
    hour, decided then, is: b (E033, minutes), a (E032, about 5 h; the ensemble itself as a model is the user's
-   decision), f, i (E034), then c, d, e, g, h; new architectures also face the compute bar of the decision log
+   decision), f, i (E034), then c, d, e, g, h (b, a, f and E034's check done by 2026-12-19; item 1 holds the current
+   order); new architectures also face the compute bar of the decision log
    (2026-12-17). The ones that regularize (c,
    e) also bear on I006. E032-E034 hold their decision rules; the others get theirs when a batch is planned.
    a. Prediction ensembles of seeds and architectures on stored validation scores (`labmind ensemble`): minutes,
@@ -272,6 +296,8 @@ Reference points below the reproduction (E001, E003, I001):
       one 5x512 network (on tabular data, distillation kept about two thirds of an ensemble teacher's gain,
       arxiv:2006.14284, `tab:selavgs`). The ensemble itself as the model needs a registered test evaluation of its
       own; E028's runs hold test@ema1_best scores, so no test ensemble is computed before that (Open questions 6).
+      E032 (2026-12-19, supported): the distilled network reads 0.90030 ± 0.00003, 64% of E031's gain at one network's
+      inference cost.
    b. Symmetry check, then averaging at evaluation over eight copies (all azimuthal angles rotated together by
       pi, all of them negated, all pseudorapidities negated): minutes on existing checkpoints, about 20 lines of
       evaluation code. First score rotated and flipped validation copies: an AUC drop means the model is not
@@ -300,7 +326,8 @@ Reference points below the reproduction (E001, E003, I001):
       beat a k-seed ensemble at equal compute. At millions of rows only regression results exist (three seeds,
       arxiv:2410.24210, `tab:large`): Weather, 13M rows, RMSE 1.4090 against 1.4842 for the MLP and 1.4234 for
       XGBoost; Maps Routing, 6.5M rows, 0.1583 against 0.1592 and 0.1601. After E032 it must also beat the distilled
-      network.
+      network. Refuted on 2026-12-19 (E040, rule 2): k = 4 on E035's recipe read 0.87993, 0.0167 below the MLP; its
+      first adapters switched off the azimuthal angles (I008).
    g. Per-feature numerical embeddings (PLR, arxiv:2203.05556): MLP 0.720 to 0.728 accuracy on HIGGS-small, but
       no gain on the 500,000-row subsample (MLP-PLR and MLP both 0.252 error, arxiv:2407.04491); new code. The
       search of 2026-12-17 found no result at millions of rows that changes this.
@@ -321,7 +348,8 @@ Reference points below the reproduction (E001, E003, I001):
       published gains (ParT 0.8236 to 0.8469 on four-top, arxiv:2211.05143, `table:3_50k`); Lorentz-equivariant
       networks (LorentzNet, PELICAN, L-GATr: Minkowski products); the Lorentz Boost Network (boosts and masses,
       arxiv:1812.09722). Not applicable: SPA-NET's assignment heads, which need truth jet-parton labels the UCI data
-      lacks (arxiv:2309.01886).
+      lacks (arxiv:2309.01886). E034's 10-epoch check (2026-12-19) read 0.90255 at lr 2e-3, one seed; its 40-epoch
+      screen is q018 (item 1a).
    Not recommended: retrieval models such as TabR (more than 18 h on one A100 for a 3M-row dataset, arxiv:2307.14338,
    l.1084) and pretraining on HIGGS itself (its gain vanished on the largest datasets, Covertype 0.963 to 0.965,
    arxiv:2207.03208); on time-split industrial data both mostly lost their benchmark gains (arxiv:2406.19380,
@@ -334,6 +362,45 @@ Reference points below the reproduction (E001, E003, I001):
 4. For any work that keeps the paper's SGD schedule without being a reproduction: 99% of the gain came by epochs
    537-580 (E003), so a fixed ~600-epoch budget saves 4-5 h per seed at full fidelity. Ranking ideas at 200 epochs
    of the 2.6M-row screen (`configs/screen/dn_all.yaml`) is superseded (Decision log, 2026-12-13).
+
+5. Research of 2026-12-19 (two searches, 39 new cards, all VERIFIED): strategies from fields outside physics whose
+   problems resemble ours, and the attainable AUC, for the user's target of test AUC 0.95. The searches found no
+   published estimate of HIGGS's attainable AUC or Bayes error and no credible full-data result above 0.893; every
+   carded lever from these fields adds thousandths, none within an order of magnitude of the +0.045 that 0.95 needs
+   (Decision log, 2026-12-19). Ranked by expected gain per hour:
+   a. E046, a canonical lepton frame for the transformer: each azimuth measured from the lepton's and fed as cos and
+      sin (frames and equivariance from point clouds, molecules and force fields: arxiv:2110.03336, arxiv:2410.23179,
+      arxiv:2510.09768; rotary encodings in motion forecasting break the periodicity, arxiv:2503.15029; collider
+      evidence arxiv:2607.18022). About 40 lines and the same time per epoch; a 10-epoch check (0.5 h) gates three
+      40-epoch seeds (5.5 h). The E034 check is not invariant: averaged over E033's eight copies it reads 0.903160
+      against 0.902552 as given (+0.000608, paired DeLong SE 0.000036; `analysis/e034_check_symmetry_copies.py`). Code
+      after q018 has finished.
+   b. E047, the learning curve (scaling-law practice: arxiv:2208.08489, arxiv:1712.00409): E035's MLP at 0.31M-5M
+      training rows and E034's transformer at 1.25M-5M, weight decay scaled with the rows, about 3.6 h, no code (queue
+      q019, ready). It measures how much more rows of this kind could add, the cheapest credible answer to the 0.95
+      question; Bayes-error estimators do not apply here (E047, Hypothesis).
+   c. E048, mixture weights, logit averaging and member temperatures cross-fitted on two halves of the validation rows
+      (post hoc ensembling: arxiv:2307.00286, arxiv:2110.12899): minutes on the CPU after E045's readout.
+   d. Members from the most decorrelated family: after E045, more transformer seeds rather than more MLP seeds
+      (arxiv:2110.12899; transformer-MLP score correlation 0.972-0.977 against 0.986 between MLP seeds, E034), 1.22
+      E028 runs per seed; decided with E045's readout.
+   e. Conditional on q018: a 60-epoch seed if q018's transformers still rise at epoch 40, and only then a matrix
+      optimizer such as Muon or Shampoo, whose published gains are in time to a target (arxiv:2509.02046,
+      arxiv:2502.15015); generic pair biases (differences of eta, cos and sin of the azimuth difference, pT ratio;
+      Graphormer, arxiv:2106.05234) if E041 beats E034; a wider or deeper transformer with QK layer norm
+      (arxiv:2309.14322).
+   f. Engineering for E045's test look: `higgs.evaluate --symmetry-copies 8`, which E045's readout prints for the
+      eight-copy candidates and refuses on test until it exists; code after q018 has finished.
+   Not recommended (reasons on the cards): DCN-V2 or FinalMLP interaction layers (on tuned benchmarks within about
+   +0.0008 of a DNN, arxiv:2009.05794, arxiv:2304.00902; HIGGS's masses already supply products of the inputs); a
+   LightGBM member (0.8573 on full HIGGS, arxiv:1809.04559; on the ATLAS Kaggle data an ensemble with XGBoost lost to
+   TabNet alone, arxiv:2106.03253); AUC-maximization losses (their published gains come with class imbalance; HIGGS is
+   53% signal: arxiv:2012.03173, arxiv:2203.15046); tabular foundation models (TabICL up to 500K rows,
+   arxiv:2502.05564; prototype TabPFN 0.735-0.776 on HIGGS, arxiv:2608.12989); bagging and recommender-scale scaling
+   (arxiv:2110.12899, l.809; arxiv:2403.02545); distillation, born-again networks and self-distillation, which lift
+   one network rather than the final mixture (arxiv:2106.05237, arxiv:1805.04770, arxiv:2106.05945; E032); stochastic
+   depth, dropout and LayerScale at this data size (arxiv:2106.10270, l.439-455); label smoothing; LAWA, schedule-free
+   AdamW and soups of independent seeds (arxiv:2502.15015, arxiv:2203.05482).
 
 ## Open questions
 1. **Stopping rule.** Resolved 2026-12-12: the authors' 2014 rule (stop on the 200th MonitorBased stop signal, epochs
@@ -655,3 +722,99 @@ Reference points below the reproduction (E001, E003, I001):
   and logits, on the CPU), and `tests/test_objformer.py` pins it, so q016 is unaffected. Tests: 1034 passed, 13
   skipped. q017 was checked (tests, dry run of six runs, about 3.1 h) and handed to the user with q015 and q016 as one
   command, about 11.3 h before q007 resumes; I007's report section 3 holds the screen's design.
+- 2026-12-19: The user dropped I007 to focus on raising the val AUC: the issue is closed as wontfix and E042-E044 are
+  abandoned. q017 had run (2026-12-19, six runs); its runs are left unanalyzed. Validation comparisons go back to the AUC
+  on all rows, and the final model's registration no longer covers the test split's twins. What I007 measured stays on
+  record (issue; report sections 1-3): 22,837 validation rows (4.57%) have a training twin, worth 0.00067 of E028's
+  val AUC.
+- 2026-12-19: q015 and q016 analyzed (CPU readouts of the kept 1-epoch EMAs; validation and training rows only, no test
+  access). E032 supported (rule 1): one distilled 5x512 network reads 0.900304 ± 0.000027, +0.00152 over E028 and 64%
+  of E031's gain, with no late decline; by its rule the student becomes the final-model candidate, and the choice
+  waits for E034's screen. E040 refuted under its sequential rule (0.87993 against 0.89808): seeds 2-3 not run, TabM
+  leaves Next up; no code defect, the first-layer adapters switched off the azimuthal angles in every member (I008
+  opened; its study is the user's to order). E034's check selected lr 2e-3 (4e-3 led by 0.000097, below 0.0003) and met
+  the time condition (166 s per epoch); E041 takes the same rate; the screens are q018. The 2e-3 check reads 0.90255,
+  +0.00139 ± 0.00014 over E031 (paired DeLong, one seed, no seed variance), and its readout, batch independence,
+  inputs and splits were checked; its gain over E031 lies at high masses and with two b-tags and is near zero in the
+  low-energy events where E031's own gain is largest (the two patterns are uncorrelated over 104 slices, r 0.00), and
+  exploratory mixtures with E031's mean read 0.9042-0.9049.
+  Order for the highest val AUC: q018, then a cross-architecture ensemble with its rule written first, then the final
+  model and its registered test evaluation. Lessons: `distil-a-seed-ensemble-into-one-network-for-two-thirds-of-its-gain`
+  (new, supported), `tabm-below-its-mlp-control-check-the-first-adapters-per-column` (new, troubleshooting),
+  `batchnorm-mlp-memorizes-late-decay-moves-the-onset-keep-the-ema` (E032: no decline with soft targets).
+- 2026-12-19: Rigor review of the q015/q016 analysis: accept with caveats on all four claims (E032, the transformer
+  lead, E040, the exploratory mixtures); its fixes are in the E032, E034 and E040 records, I008, the TabM lesson and
+  this agenda. Corrections to the entry above: E032's student is level with a two-seed E028 ensemble (each student
+  minus each of the ten two-seed means, -0.00010 to +0.00019, SE 0.00006), not above it; E040 found no implementation
+  defect (the entry above says "no code defect") and refutes TabM as specified only; two TabM members whose angle
+  signs started consistent (all +1, all -1) closed the angles as well, so I008's causes are re-ranked (BatchNorm and
+  the gate's step first) and its title states co-occurrence, not cause; the transformer check is a lead, not a result;
+  the exploratory mixtures were 14, and they motivate a registered ensemble without being any model's performance.
+  Registered after q018 started (08:31 CST) and before any of its results was read (the one q018 number seen: seed 1's
+  live val AUC after epoch 1, 0.8546, which `labmind status` displayed): amendments to E034 and E041 (E031 read beside
+  rule 1 with no decision attached, the compute bar at the measured c, adoption without the 120-epoch run, E034's
+  seeds 2-3 reported apart) and E045, the final model's selection among T, E031, ½T + ½E031 and that mixture over
+  E033's eight copies, with one registered test evaluation of the chosen model only. E032's and E040's reports passed
+  the reference check after two rounds (the Fakoor card's BibTeX rewritten as NeurIPS 2020; the TabM card's year and
+  venue 2025, ICLR 2025; the Revisiting card's venue NeurIPS 2021; E040 cites arxiv:2106.11959 for Higgs Small being a
+  HIGGS subset).
+- 2026-12-19 (09:29 CST): At the user's request, q018's E034 seed 1 was read through epoch 10, to explain why it reads
+  below E034's 10-epoch check at the same epoch (`analysis/q018_e034_s1_vs_check.py`, which reads no later epoch and
+  no other q018 run). Before the read, at 09:28:52 CST, the registration files' sha256 were recorded, and the files
+  were not changed after it: E045 584dd0a89e924b87153fafaefad9059f104fa6409a7b5a990dc33951c70a447c, E034
+  938e3ea615db0a627454da0c813533d7a8f65555d882d33b95fb04afff955c70, E041
+  2443dd5b36ca01e5c8e1d3d5b77f50cd34a492dc97af3a18de84071c73facfe7. Nothing changed between the runs but the
+  schedule's length: both launched from commit 3f3e5ff with no change under src/, with the same packages and data, and
+  the resolved configs differ only in `train.max_epochs` and `min_epochs` (10, 40) and the experiment name; the one
+  edit to `configs/modern/e034_objformer.yaml` filled the rate placeholder with the check's 2.0e-3. Epoch 1 is
+  bit-identical (training losses at every logged step, val loss, val AUC 0.854553, the EMA AUCs, all 21 weight norms).
+  From epoch 2 the 40-epoch cosine keeps the learning rate high (0.00175, 87.5% of the peak, at the end of epoch 10,
+  against the check's 0.00001), and the gap grows with it: at epoch 10 the live weights read 0.89088 against 0.90265
+  and the 1-epoch EMA 0.90014 against 0.90255. Equal epochs of schedules of different length are not comparable; the
+  screen is read at epoch 40, as registered. Disclosure for E034's screen and E045: these values of seed 1 were seen
+  before the registration was committed, after it was written.
+- 2026-12-19: E045's readout, `analysis/final_ensemble_readout.py` with `tests/test_final_ensemble_readout.py`,
+  written by the ml-engineer without reading q018: self-test PASS (138 checks on fake numbers); on the real E028 and
+  E035 runs its validation path reproduces E031 (0.901158), E028's mean network (0.898784) and E035's mean (0.896677)
+  and opens no q018 or test file; the compute bars at c 1.22 and 1.56 read 0.899106 and 0.899609; full suite 1072
+  passed, 13 skipped. Its docstring lists 16 readings of E045's wording, none depending on q018's values: among them,
+  the clause on seeds that do not finish applies whichever variants qualify; the jackknife SE on test uses delete-one
+  mixtures whose AUCs are not kept; E028's stored validation files, which differ from CPU readouts by at most 2.4e-9
+  in AUC, are used as they are. The eight-copy scores are cached in `runs/_e045_sym8/`, which labmind skips
+  (`iter_run_dirs` ignores folders starting with "_").
+- 2026-12-19 (14:30 CST): The user closed I008 without a study (wontfix; the reason is in the issue), set a target of
+  test AUC 0.95 with the highest AUC possible as the only priority, and asked for strategies from fields outside
+  physics whose problems resemble ours. Our assessment, given to the user: E028's test AUC is 0.89905; the best
+  validation readings are E034's one-seed check at 0.90255 and exploratory transformer-and-MLP mixtures at
+  0.9042-0.9049 (E034, Analysis); 0.95 lies 0.045 above the best of these, about seven times the 0.0061 that ensembles
+  and the transformer added over E028 on validation; the searches of 2026-12-13 and 2026-12-17 found no published
+  result on the full data above 0.893. The target is recorded in TASK.md and the Objective; selection stays on
+  validation, with one registered test evaluation per final model. Two literature searches started: AUC-scored
+  large-sample classification outside physics (click-through-rate prediction, credit and fraud scoring, Kaggle and
+  AutoML practice, AUC losses, tabular foundation models) with the attainable AUC on HIGGS and how other fields
+  measure a dataset's ceiling; and set models and transformer training recipes from outside physics (point clouds,
+  molecules, multi-agent motion, vision and language), with distillation into a transformer. Their candidates go to
+  Next up when they return.
+- 2026-12-19 (15:50 CST): The research of 2026-12-19 returned: two literature-scout searches, 39 new cards, all
+  VERIFIED by `labmind lit verify`, the numbers used spot-checked at their locations. No published estimate of HIGGS's
+  attainable AUC or Bayes error; no credible full-data result above 0.893 (the 0.94 in arxiv:1610.00790 is stated
+  without a split, run count or table); Bayes-error estimators need soft labels or bound the 0-1 error; the learning
+  curve is the cheapest credible measurement of the headroom. Opened before any run: E046 (lepton frame for the
+  transformer), E047 (learning curve) and E048 (cross-fitted mixture); the rest is in Next up 5 with reasons.
+  Diagnostic, information only (`analysis/e034_check_symmetry_copies.py`, CPU, the 10-epoch check, no q018 file): the
+  E034 check's eight-copy average reads 0.903160 against 0.902552 as given (+0.000608, paired DeLong SE 0.000036), so
+  the transformer is not invariant; the run also showed that E045's eight-copy code reproduces a transformer's stored
+  readout exactly (difference 0). q007 (E004: seed 4 interrupted at epoch 709, seed 5 not started, about 16-18 h left)
+  serves only objective 2's comparison with the paper; whether it yields the GPU to q019 (E047, prepared by the
+  ml-engineer) is the user's decision. Code changes (E046, `--symmetry-copies`) wait until q018 has finished, because
+  each q018 run imports `src/` when it starts.
+- 2026-12-19 (16:50 CST): E047 amended before any run (rule and setup at 16:15, after the ml-engineer's review of the
+  data path): AdamW's decay acts per step, so with 40 fixed epochs it would be far weaker at small n (timescale 41
+  epochs at 312,500 rows against 1.3 at 10M for the MLP); the primary arms scale the weight decay by 10M/n, which
+  keeps the timescale in epochs constant (arxiv:2405.13698, l.294), and E035's unscaled decay is a secondary MLP arm.
+  The metric is the AUC on the 477,163 validation rows without a training twin (the first n rows hold fewer of the
+  twins), and every size logs its training loss (`runtime.log_every_steps: 100`, not part of the run id). Analysis
+  choices fixed in the record. Queue q019 (15 runs, about 3.6 h alone) and the readout
+  `analysis/e047_learning_curve.py` (self-test 54 checks) by the ml-engineer; 688 tests passed here (E047 and
+  configs), the full suite 1257 passed and 13 skipped in the ml-engineer's run; `tests/test_configs.py` gained only
+  the 13 configs' registry lines; no change in `src/`. Not started: it runs after q018 if the user pauses q007.
