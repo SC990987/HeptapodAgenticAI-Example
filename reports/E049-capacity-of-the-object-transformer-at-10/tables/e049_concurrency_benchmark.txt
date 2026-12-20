@@ -1,0 +1,17 @@
+# analysis/e049_concurrency_benchmark.py, 2026-12-20 about 07:50-07:53 CST, MPS (Apple M5), while q007's seed 5 trained.
+# Each line: one process, 25 s of training steps (batch 1024, forward + backward + AdamW); "at once" = two processes started together.
+== one E041-size run
+w64 d4 h4: 1280 steps in 25.1 s, 19.58 ms/step
+== two E041-size runs at once
+w64 d4 h4: 720 steps in 25.0 s, 34.75 ms/step
+w64 d4 h4: 780 steps in 25.3 s, 32.45 ms/step
+== one wide run
+w128 d4 h8: 560 steps in 25.4 s, 45.44 ms/step
+== two wide runs at once
+w128 d4 h8: 280 steps in 25.1 s, 89.51 ms/step
+w128 d4 h8: 300 steps in 25.1 s, 83.73 ms/step
+== wide and deep at once
+w128 d4 h8: 300 steps in 26.1 s, 87.07 ms/step
+w64 d8 h4: 360 steps in 26.3 s, 73.14 ms/step
+# Combined throughput against one run alone: E041 size (1/34.75 + 1/32.45) / (1/19.58) = 1.17; two w128 1.05;
+# w128 + d8 against each alone (45.44 and 36.25 ms): 45.44/87.07 + 36.25/73.14 = 1.02.

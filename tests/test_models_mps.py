@@ -1,17 +1,18 @@
 """On MPS: the networks of queue q016 (TabM, E040; the object transformer, E034, without and with E041's pair biases)
-compute what they compute on the CPU, train, read their EMAs, and repeat and resume bit-identically.
+and of queue q020 (E041's transformer at E049's two sizes: width 128 with 8 heads, and 8 blocks) compute what they
+compute on the CPU, train, read their EMAs, and repeat and resume bit-identically.
 
-Run by hand right before queue q016, and again before q018 (E034's and E041's 40-epoch screens), on the machine that
-trains them; neither queue starts otherwise:
+Run by hand right before queue q016, again before q018 (E034's and E041's 40-epoch screens), and before q020 (E049's two
+arms, then E050's E041 seeds 4 and 5), on the machine that trains them; no such queue starts otherwise:
 
     HIGGS_MPS_CHECK=1 .venv.nosync/bin/python -m pytest -q -rs tests/test_models_mps.py
 
 1. The queued networks at full size (the model sections of configs/modern/e040_tabm.yaml, e034_lrcheck_2e-3.yaml, the
-   same as e034_objformer.yaml's (tests/test_configs.py), and e041_objformer_pairs.yaml), built on the CPU from one
-   seed and copied to MPS, on 2,048 HIGGS-like rows: the pair features, the logits in evaluation mode (TabM on running
-   BatchNorm statistics), the training loss in training mode and every parameter's gradient agree with the CPU's
-   within float32 rounding (features and logits within 1e-4, the loss within 1e-5 of itself, each gradient within 1e-3
-   of its norm).
+   same as e034_objformer.yaml's (tests/test_configs.py), e041_objformer_pairs.yaml, e049_objformer_w128.yaml and
+   e049_objformer_d8.yaml), built on the CPU from one seed and copied to MPS, on 2,048 HIGGS-like rows: the pair
+   features, the logits in evaluation mode (TabM on running BatchNorm statistics), the training loss in training mode
+   and every parameter's gradient agree with the CPU's within float32 rounding (features and logits within 1e-4, the
+   loss within 1e-5 of itself, each gradient within 1e-3 of its norm).
 2. For each kind, short runs of those networks through higgs.train on MPS, on tiny synthetic data with HIGGS-like
    columns (E035's recipe scaled down: AdamW, cosine with one warm-up epoch, the 1- and 2-epoch weight EMAs read at
    every epoch and kept at their bests, TabM's on re-estimated BatchNorm statistics): A, B the same run, and C, the
@@ -24,8 +25,8 @@ trains them; neither queue starts otherwise:
 Python's own random state is not compared: training never draws from it. About 1-2 min.
 
 Skipped unless MPS is available and HIGGS_MPS_CHECK=1. With HIGGS_MPS_CHECK=1 on a machine without MPS,
-test_the_requested_check_can_run fails instead, so that a skipped check cannot let the queue command start q016 or
-q018.
+test_the_requested_check_can_run fails instead, so that a skipped check cannot let the queue command start q016, q018
+or q020.
 test_the_check_itself_on_the_cpu runs both comparisons on the CPU, with controls that must differ; tests/test_tabm.py
 and tests/test_objformer.py check the networks themselves.
 """
@@ -54,9 +55,12 @@ REPO = Path(__file__).resolve().parents[1]
 MPS_CHECK = os.environ.get("HIGGS_MPS_CHECK") == "1"
 ON_MPS = pytest.mark.skipif(not (MPS_CHECK and torch.backends.mps.is_available()),
                             reason="the MPS check runs only with HIGGS_MPS_CHECK=1 on a machine with MPS "
-                                   "(right before q016 or q018)")
+                                   "(right before q016, q018 or q020)")
 NETWORKS = {"tabm": "modern/e040_tabm.yaml", "objformer": "modern/e034_lrcheck_2e-3.yaml",
-            "objformer-pairs": "modern/e041_objformer_pairs.yaml"}
+            "objformer-pairs": "modern/e041_objformer_pairs.yaml",
+            # q020 (E049): E041's network at ParT's width (128, 8 heads) and at ParT's depth (8 blocks)
+            "objformer-pairs-w128": "modern/e049_objformer_w128.yaml",
+            "objformer-pairs-d8": "modern/e049_objformer_d8.yaml"}
 TIMING = ("t", "samples_per_s", "evaluated_at", "session_seconds", "samples_per_second", "active_seconds")
 EPOCHS = 3
 
@@ -243,9 +247,22 @@ def test_each_kind_trains_repeats_and_resumes_bit_identically_on_mps(tiny_projec
         assert not r["a-c"], f"{name}: the resumed run differs on MPS: " + ", ".join(r["a-c"])
 
 
+QUEUED_PARAMS = {"tabm": 1_096_308, "objformer": 201_857, "objformer-pairs": 206_597,
+                 "objformer-pairs-w128": 801_929, "objformer-pairs-d8": 406_533}  # tests/test_configs.py, the records
+
+
+def test_the_check_covers_the_queued_networks_at_their_sizes():
+    # CPU, no data: the networks this file checks are the queued ones, at full size (E049's two arms included)
+    assert set(NETWORKS) == set(QUEUED_PARAMS)
+    for name, params in QUEUED_PARAMS.items():
+        with torch.device("meta"):
+            model = build_model(28, queued_model(name))
+        assert sum(p.numel() for p in model.parameters()) == params, name
+
+
 @pytest.mark.skipif(not MPS_CHECK, reason="HIGGS_MPS_CHECK=1 is not set")
 def test_the_requested_check_can_run():
-    # the queue commands start q016 and q018 only if this file passes: a requested check must not pass by skipping
+    # the queue commands start q016, q018 and q020 only if this file passes: a requested check must not pass by skipping
     assert torch.backends.mps.is_available(), "HIGGS_MPS_CHECK=1 but MPS is not available: the check cannot run here"
 
 

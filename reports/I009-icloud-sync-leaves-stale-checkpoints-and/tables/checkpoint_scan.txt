@@ -1,0 +1,10 @@
+# analysis/i009_checkpoint_scan.py
+run folders with checkpoints: 180; not checked: 1; checkpoints checked: 488
+stored epoch differs from the run record: 1
+  e047-curve-mlp/aed01378f1-s1/checkpoints/last.pt: stored epoch 38, record 40
+conflict copies (name '<stem> <n>.<ext>'): 2 (2 under runs/ or data/)
+  runs/e047-curve-mlp/aed01378f1-s1/checkpoints/last 2.pt  (stored epoch 40)
+  runs/e047-curve-objformer/b9c8264d39-s1/checkpoints/ema1_best 2.pt  (stored epoch 17)
+dataless (evicted) files: 0
+not checked: baldi2014-dn6-all-published/0e71ceec0f-s5 (running)
+stale_or_copied_checkpoints = 3

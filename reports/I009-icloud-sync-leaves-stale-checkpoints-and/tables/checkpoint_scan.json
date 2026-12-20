@@ -1,0 +1,25 @@
+{
+  "runs_with_checkpoints": 180,
+  "checkpoints_checked": 488,
+  "skipped": [
+    "baldi2014-dn6-all-published/0e71ceec0f-s5 (running)"
+  ],
+  "mismatches": [
+    {
+      "run": "e047-curve-mlp/aed01378f1-s1",
+      "file": "last.pt",
+      "summary_epoch": 40,
+      "stored_epoch": 38
+    }
+  ],
+  "copies": [
+    "runs/e047-curve-mlp/aed01378f1-s1/checkpoints/last 2.pt",
+    "runs/e047-curve-objformer/b9c8264d39-s1/checkpoints/ema1_best 2.pt"
+  ],
+  "copy_epochs": {
+    "runs/e047-curve-mlp/aed01378f1-s1/checkpoints/last 2.pt": 40,
+    "runs/e047-curve-objformer/b9c8264d39-s1/checkpoints/ema1_best 2.pt": 17
+  },
+  "dataless": [],
+  "stale_or_copied_checkpoints": 3
+}

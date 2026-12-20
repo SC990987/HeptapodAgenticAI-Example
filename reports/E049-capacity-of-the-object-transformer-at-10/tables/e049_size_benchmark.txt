@@ -1,0 +1,15 @@
+# analysis/e049_size_benchmark.py, 2026-12-20 about 07:46 CST, MPS (Apple M5), while q007's seed 5 trained (epoch ~370).
+# Training steps of batch 1024 (real training rows 0-51,199), forward + backward + AdamW; 3 interleaved rounds of 50 steps.
+E041 w64 d4 h4   params 206,597
+w128 d4 h8       params 801,929
+w128 d4 h4       params 801,669
+w64 d8 h4        params 406,533
+w96 d6 h6        params 678,791
+w128 d8 h8       params 1,595,017
+
+E041 w64 d4 h4     19.21 ms/step  ratio  1.00  rounds [18.97, 20.09, 19.21]
+w128 d4 h8         44.31 ms/step  ratio  2.31  rounds [44.31, 44.33, 41.52]
+w128 d4 h4         43.45 ms/step  ratio  2.26  rounds [43.45, 43.55, 42.22]
+w64 d8 h4          36.25 ms/step  ratio  1.89  rounds [36.25, 37.57, 35.69]
+w96 d6 h6          45.70 ms/step  ratio  2.38  rounds [46.54, 45.7, 43.74]
+w128 d8 h8         83.01 ms/step  ratio  4.32  rounds [85.49, 82.67, 83.01]

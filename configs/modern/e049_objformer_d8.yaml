@@ -1,0 +1,20 @@
+# E049 (capacity of the object transformer at 10M rows), stage 1, the depth arm: E041's object transformer with ParT's
+# pair biases (e041_objformer_pairs.yaml) at ParT's depth, model.depth 8 (8 pre-norm blocks; E041: 4), at E041's width
+# 64 with its 4 heads of 16 and feed-forward width 4 x 64; the pair network (4 -> 64 -> 64 -> 4) and its 4 biases per
+# pair are E041's, computed once and added in every block as in E041. ParT's baseline has 8 particle-attention blocks,
+# d = 128 and 8 heads (arxiv:2202.03772; E049, Hypothesis); its width is E049's other arm (e049_objformer_w128.yaml).
+# 406,533 parameters (E041 206,597) and 3.2861M multiply-adds per event, 1.96 times E041's 1.6804M, counted as E041's
+# record counts them (analysis/q018_rules.py, mac_count): 3,216,704 in the linear layers, of which 69,120 in the pair
+# network for the 15 pairs; 65,536 in the attention products; 3,840 in the dense product that places the 15 biases.
+# Everything else is E041's recipe, unchanged: lr 2e-3 (E034's three-point check; not re-tuned for this size, so that
+# the size is the only change, E049 Setup), AdamW with weight decay 2e-2 on every linear weight, batch 1024, one
+# warm-up epoch then cosine over 40 epochs, the 1- and 5-epoch weight EMAs read at every epoch and kept at their best
+# val AUC. This config differs from E041's only in experiment.name and model.depth (tests/test_configs.py). Like E041,
+# the network computes physics quantities from the inputs (TASK.md): its reports say so. Cost: an MPS training step
+# 1.89 times E041's (analysis/e049_size_benchmark.py, measured while q007 trained), about 3.8-4.1 h per 40-epoch seed
+# alone on the GPU. Queue q020, entry 1 (seed 1).
+extends: e041_objformer_pairs.yaml
+experiment:
+  name: e049-objformer-d8
+model:
+  depth: 8             # ParT's 8 blocks (E041: 4)

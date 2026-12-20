@@ -9,9 +9,11 @@ object transformer, its learning-rate checks and E041's pair biases (queue q016,
 model.kind keys, the checks' ten-epoch cosine, and no other config with model.kind; E034's and E041's screens (queue
 q018): the rate the checks selected (2e-3, the same in both), no config left with a null rate, and the queue's
 seed-major order with its run ids; I007's screen (E042-E044, queue q017): the control's runtime keys and E035's training
-hash, F3's data key, no other config with I007's keys, the queue's order and the readout's runs; every config's run id,
-frozen; every config loads, and those of BatchNorm networks with weight EMAs state how the EMAs are read (I005) (CPU, no
-data, no training)."""
+hash, F3's data key, no other config with I007's keys, the queue's order and the readout's runs; E049's two sizes and
+E050's seeds (queue q020): each size is E041's config with its model keys and nothing else, at its parameters and
+multiply-adds per event, E050's seeds train E041's config unchanged, the queue's order and the readout's runs; every
+config's run id, frozen; every config loads, and those of BatchNorm networks with weight EMAs state how the EMAs are
+read (I005) (CPU, no data, no training)."""
 import importlib.util
 import re
 import sys
@@ -908,6 +910,8 @@ E034_CHECK_AUCS = {1.0e-3: 0.9011376093722312, 2.0e-3: 0.9025523230201979, 4.0e-
 E034_LR = 2.0e-3
 KIND_CONFIGS ={"modern/e040_tabm.yaml": "tabm", "modern/e034_objformer.yaml": "objformer",
                 "modern/e041_objformer_pairs.yaml": "objformer",
+                # q020 (E049): E041's configuration at ParT's width or at ParT's depth
+                "modern/e049_objformer_w128.yaml": "objformer", "modern/e049_objformer_d8.yaml": "objformer",
                 **{f"modern/e034_lrcheck_{lr}.yaml": "objformer" for lr in E034_CHECKS},
                 # q019 (E047): E034's configuration on the first n training rows (tests/test_e047_configs.py)
                 **{f"modern/e047_curve_objformer_{n}.yaml": "objformer" for n in (1250000, 2500000, 5000000)}}
@@ -1119,6 +1123,8 @@ RUN_ID_HASHES = {
     "modern/e047_curve_objformer_1250000.yaml": "6069e67e0f",
     "modern/e047_curve_objformer_2500000.yaml": "b9c8264d39",
     "modern/e047_curve_objformer_5000000.yaml": "490185d82f",
+    "modern/e049_objformer_d8.yaml": "405d818676",  # E049, queue q020
+    "modern/e049_objformer_w128.yaml": "4f3d0b421f",
     "modern/i002_control.yaml": "427d380b5e",
     "modern/i002_cutout.yaml": "c388524511",
     "modern/i002_dropout0.1.yaml": "8ee4930a6d",
@@ -1248,3 +1254,114 @@ def test_q018_runs_the_two_screens_seed_major_with_their_run_ids():
             E034_LR, 40, 40)
         assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
     assert "--only" not in q["description"]  # one terminal: two batch-1024 runs share the GPU no better
+
+
+# ---------------------------------------------------------------- E049's sizes and E050's seeds (queue q020)
+E049_RECORD = "E049-capacity-of-the-object-transformer-at-10"
+E050_RECORD = "E050-two-more-e041-seeds-for-the-transformer"
+# file: (experiment.name, run-id hash, the model keys it sets, parameters, multiply-adds per event counted as E041's
+# record counts them: analysis/q018_rules.py's mac_count, which analysis/q020_readout.py's macs_per_event repeats)
+E049_ARMS = {
+    "e049_objformer_w128.yaml": ("e049-objformer-w128", "4f3d0b421f", {"width": 128, "heads": 8}, 801_929, 6_441_344),
+    "e049_objformer_d8.yaml": ("e049-objformer-d8", "405d818676", {"depth": 8}, 406_533, 3_286_080),
+}
+E041_PARAMS, E041_MACS = 206_597, 1_680_448  # E041, Setup (1.6804M)
+Q020 = "queue/q020-e049-capacity-e050-seeds.yaml"
+Q020_ORDER = [("e049_objformer_w128.yaml", 1, E049_RECORD), ("e049_objformer_d8.yaml", 1, E049_RECORD),
+              ("e041_objformer_pairs.yaml", 4, E050_RECORD), ("e041_objformer_pairs.yaml", 5, E050_RECORD)]
+Q020_COMMAND = ("while pgrep -f 'queue run queue/q007' >/dev/null; do sleep 120; done; HIGGS_MPS_CHECK=1 "
+                ".venv.nosync/bin/python -m pytest -q -rs tests/test_models_mps.py && "
+                ".venv.nosync/bin/labmind queue run queue/q020-e049-capacity-e050-seeds.yaml --notify")
+
+
+def _load_q020_readout():
+    path = REPO / "analysis" / "q020_readout.py"
+    spec = importlib.util.spec_from_file_location("q020_readout", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _header(rel: str) -> str:
+    """A config's leading comment, as one line."""
+    lines = (REPO / "configs" / rel).read_text().splitlines()
+    return " ".join(line.removeprefix("#").strip() for line in lines if line.startswith("#"))
+
+
+@pytest.mark.parametrize("name", list(E049_ARMS))
+def test_e049_arm_is_e041_with_its_model_keys_and_nothing_else(name, tmp_path, monkeypatch):
+    e041, arm = cfg("modern/e041_objformer_pairs.yaml"), cfg(f"modern/{name}")
+    exp, h, keys, params, _ = E049_ARMS[name]
+    assert changed(e041, arm) == {"experiment.name"} | {f"model.{k}" for k in keys}
+    assert diff_configs([e041, arm]) == {f"model.{k}": [e041["model"][k], v] for k, v in keys.items()}
+    # the file sets only these: every other key, the rate included, is E041's
+    assert load_yaml(REPO / "configs" / "modern" / name) == {
+        "extends": "e041_objformer_pairs.yaml", "experiment": {"name": exp}, "model": keys}
+    assert arm["experiment"]["name"] == exp and config_hash(arm) == h == RUN_ID_HASHES[f"modern/{name}"]
+    assert arm["optim"]["lr"] == E034_LR and arm["model"]["pair_bias"] == {"widths": [64, 64]}
+    with torch.device("meta"):
+        model = build_model(28, arm["model"])
+    assert isinstance(model, ObjectTransformer) and model.pairs is not None and count_params(model) == params
+    assert len(model.blocks) == arm["model"]["depth"]
+    assert all(b.qkv.in_features // b.heads == 16 for b in model.blocks)  # head width 16, as E041's
+    refuses_a_null_rate(f"modern/{name}", tmp_path, monkeypatch)
+
+
+def test_e049_multiply_adds_per_event_are_the_numbers_the_configs_state():
+    mod = _load_q020_readout()
+    # one batch of 64 rows, as mac_count's; the count depends on shapes only, so random rows stand in for the data
+    X = torch.randn(64, 28, generator=torch.Generator().manual_seed(0)).numpy()
+    e041 = mod.macs_per_event(cfg("modern/e041_objformer_pairs.yaml")["model"], X)
+    assert (e041["total"], e041["params"]) == (E041_MACS, E041_PARAMS)
+    for name, (_, _, _, params, macs) in E049_ARMS.items():
+        got = mod.macs_per_event(cfg(f"modern/{name}")["model"], X)
+        assert (got["total"], got["params"]) == (macs, params), name
+        assert got["total"] == got["linear"] + got["attention"] + got["placement"]
+        head = _header(f"modern/{name}")
+        for needle in (f"{params:,} parameters (E041 {E041_PARAMS:,})", f"{macs / 1e6:.4f}M multiply-adds per event",
+                       f"{macs / E041_MACS:.2f} times E041's {E041_MACS / 1e6:.4f}M",
+                       f"{got['linear']:,.0f} in the linear layers", f"{got['pair_linear']:,} in the pair network",
+                       f"{got['attention']:,} in the attention products", f"{got['placement']:,} in the dense product",
+                       "Queue q020"):
+            assert needle in head, (name, needle)
+
+
+def test_q020_runs_e049s_arms_then_e050s_seeds_with_their_run_ids():
+    q = load_yaml(REPO / Q020)
+    assert q["name"] == "q020-e049-capacity-e050-seeds" and q["estimated_hours"] == pytest.approx(12.9)
+    runs = q["runs"]
+    assert [(e["config"], e["seeds"], e["record"]) for e in runs] == [
+        (f"configs/modern/{name}", [seed], rec) for name, seed, rec in Q020_ORDER]
+    run_ids = [_run_id(f"modern/{name}", seed) for name, seed, _ in Q020_ORDER]
+    assert run_ids == ["e049-objformer-w128/4f3d0b421f-s1", "e049-objformer-d8/405d818676-s1",
+                       "e041-objformer-pairs/da6f2828b5-s4", "e041-objformer-pairs/da6f2828b5-s5"]
+    for e, (name, seed, rec), run_id in zip(runs, Q020_ORDER, run_ids):
+        # no overrides: E050's seeds train E041's config as it is, under the run id of q018's seeds 1-3
+        assert not e.get("overrides") and e["note"].startswith(f"{rec[:4]} seed {seed} (run id {run_id})")
+        assert re.search(r"about \d\.\d+-\d\.\d+ h", e["note"]) and run_id in q["description"]
+        assert (REPO / "memory" / "experiments" / f"{rec}.md").is_file()
+    evaluate = (".venv.nosync/bin/python -m higgs.evaluate " + " ".join(run_ids)
+                + " --split val --checkpoint ema1_best --device cpu")
+    for needle in (Q020_COMMAND, evaluate, "analysis/q020_readout.py", "tests/test_q020_readout.py",
+                   "No test evaluation", "12.9 h", "12.4-13.4 h", "0.908984", "0.910938", "7,388.4", "1e-6"):
+        assert needle in q["description"], needle
+    assert "--only" not in q["description"]  # one terminal: two runs share the GPU at 1.02-1.05 times one's throughput
+    assert "--split test" not in q["description"]
+
+
+def test_q020_readout_names_the_queued_runs():
+    mod = _load_q020_readout()
+    assert mod.QUEUE == Q020 and mod.RECORDS == {"E049": E049_RECORD, "E050": E050_RECORD}
+    specs = {**mod.ARMS, "E041": mod.E041}
+    for spec in specs.values():
+        c = cfg(spec.config)
+        assert (spec.name, spec.hash) == (c["experiment"]["name"], config_hash(c)), spec.key
+    assert [a.config for a in mod.ARMS.values()] == [f"modern/{name}" for name in E049_ARMS]  # the width arm first
+    assert mod.E041.config == "modern/e041_objformer_pairs.yaml"
+    q = load_yaml(REPO / Q020)
+    assert [specs[k].run_id(s) for k, s in mod.QUEUE_ORDER] == [
+        _run_id(e["config"].removeprefix("configs/"), e["seeds"][0]) for e in q["runs"]]
+    # E041's seeds 1-3 (q018) give the comparator and T; seeds 4 and 5 are E050's
+    assert (mod.OLD_SEEDS, mod.NEW_SEEDS, mod.ARM_SEED) == ((1, 2, 3), (4, 5), 1)
+    assert mod.COMPARATOR == 0.908984 and mod.KNOWN["T, seeds 1-3"][0] == 0.910938

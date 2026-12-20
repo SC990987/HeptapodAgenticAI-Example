@@ -25,6 +25,7 @@ and memory and keeps the rest of the text.
 | [I006-batchnorm-mlp-memorizes-late-in-the-cosi](I006-batchnorm-mlp-memorizes-late-in-the-cosi/README.md) | issue | BatchNorm MLP memorizes late in the cosine anneal: its 1-epoch EMA pe… | wontfix, step 6 of 6 (final report) | With BatchNorm before each activation, the 5x512 SiLU MLP of I003's final model (E028) reaches its best validation AUC at epochs 70-75 of a 120-epoch cosine, w… |
 | [I007-uci-higgs-repeats-background-events-acro](I007-uci-higgs-repeats-background-events-acro/README.md) | issue | UCI HIGGS repeats background events across its splits: 4.6% of valida… | wontfix, step 3 of 6 (fix experiments) | – |
 | [I008-tabm-s-first-layer-adapters-switch-off-t](I008-tabm-s-first-layer-adapters-switch-off-t/README.md) | issue | TabM's first-layer adapters switch off the six azimuthal angles in ev… | wontfix, step 1 of 6 (problem and evidence) | This issue was closed without a study on 2026-12-19 by the user's decision: the project's priority became the highest AUC, and TabM had already left the plan u… |
+| [I009-icloud-sync-leaves-stale-checkpoints-and](I009-icloud-sync-leaves-stale-checkpoints-and/README.md) | issue | iCloud sync leaves stale checkpoints and conflict copies in runs/ | wontfix, step 1 of 6 (problem and evidence) | – |
 
 The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 22 test-set evaluations in the project so far):
 

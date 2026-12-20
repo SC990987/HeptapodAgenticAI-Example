@@ -60,7 +60,8 @@ ambiguities: paper card `memory/literature/papers/arxiv-1402.4735.md`.
   epoch.
 - Training runs offline from queue files (`labmind queue run`), can be stopped with Ctrl-C and resumes
   exactly. Agent sessions run only smoke tests and calibrations of a few minutes.
-- A queue should fit in one night (about 8 h) unless the human agrees otherwise.
+- Queues may run longer than one night (the user's decision of 2026-12-20, replacing an 8-hour limit); each queue
+  file states its estimated duration.
 - Dependencies: numpy, PyYAML, torch; labmind from `../labmind` (editable install); pandas optional.
 
 ## Out of scope
