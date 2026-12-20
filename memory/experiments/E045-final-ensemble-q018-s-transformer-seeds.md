@@ -195,10 +195,16 @@ DN6 on this machine (22,165 s against about 51,300 active s), not the paper's ow
 on this comparison: it waits for E004's registered evaluation. The user's target, a test AUC of 0.95, is 0.039 away.
 C1's test AUC informs no later choice: successors are selected on validation and registered before any test look.
 
+Change after the test look (2026-12-20, approved by the user): when `higgs.evaluate --symmetry-copies 8` was added for
+T8 (branch `symmetry-copies-option`), two of the readout self-test's 138 checks failed, because they assumed the option
+was missing (the refusals of C4 and of C2x8 on test). The self-test now pins the option as missing throughout, as it was
+at registration (two lines), and passes all 138 checks. The readout's own code is unchanged, and so are its selection
+and its test result.
+
 ## Follow-ups
 1. T over E033's eight copies (T8): not a candidate here; the eight copies gave E034's 10-epoch check +0.000608 (E046,
-   Hypothesis). A new registration, CPU scoring only; `higgs.evaluate --symmetry-copies 8` is written and tested in a
-   worktree (2026-12-19), not merged: it needs a two-line change to this readout's self-test.
+   Hypothesis). A new registration, CPU scoring only; `higgs.evaluate --symmetry-copies 8` was added on 2026-12-20
+   (Analysis, the change after the test look).
 2. More E041 seeds in T (three gave +0.001954 over the mean member on validation); E046's lepton frame on top of E041
    (a new registration, since E046 was written for E034); E048 with the MLP share cross-fitted.
 3. E047, the learning curve (q019), for the headroom towards the user's 0.95.

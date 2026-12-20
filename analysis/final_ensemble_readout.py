@@ -1908,6 +1908,7 @@ def selftest() -> int:  # noqa: C901 (one scenario after another)
 
     # ------------------------------------------------------------ scenarios on fake runs
     original = (_COPIES_FN, _SYM8_AVAILABLE, _GIT_PROBLEMS, globals()["_rows"], globals()["real_world"])
+    _SYM8_AVAILABLE = lambda: False  # noqa: E731  (as registered: higgs.evaluate without --symmetry-copies)
     row_stops: list[tuple[int, int, int]] = []
 
     def spy(world: World, name: str, start: int, stop: int) -> np.ndarray:
@@ -2357,7 +2358,7 @@ def selftest() -> int:  # noqa: C901 (one scenario after another)
             _fake_test_eval(B, T34 + E_IDS, sym8=True)
             tdoc, tr = test_ok(B, "C4")
         finally:
-            _SYM8_AVAILABLE = original[1]
+            _SYM8_AVAILABLE = lambda: False  # noqa: E731  (the option absent again)
         yt = B.design.y[B.spec.sizes["val"]:]
         check(abs(tdoc["result"]["auc"] - _mw_auc(yt, manual(B, doc, "C4", "test"))) < 1e-12,
               "C4's test AUC from the eight-copy files equals an independent recomputation")

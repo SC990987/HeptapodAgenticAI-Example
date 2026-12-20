@@ -176,7 +176,10 @@ Reference points below the reproduction (E001, E003, I001):
   stands, then the registered test evaluation (E004, Setup), then E005. Status on 2026-12-19: seeds 1-3 completed
   (epochs 903, 804, 783); seed 4 was stopped with Ctrl-C at epoch 709 for q018 and, after it resumed, at epoch 711
   (20:16 CST) for q019; seed 5 not started; labmind estimates about 34 h left. Resumed after q019 at 00:05 CST on
-  2026-12-20.
+  2026-12-20. Seed 4 completed at 01:39 CST (epoch 806, early stopping) and seed 5, the last entry, started then: epoch
+  342 at 07:15 CST, about 59 s per epoch, so it ends at about 14:30-16:30 CST if it stops where seeds 1-4 did (epochs
+  783-903), 18:00 at the 1000-epoch cap. It loaded `higgs.evaluate` at its start (train.py imports it through
+  `higgs.distill`), so the option added on 2026-12-20 reaches it only through a restart.
 - Finished and analyzed: q010 (E019-E021, the I002 confirmation), alone from 21:58 CST on 2026-12-14 to 04:12 CST on
   2026-12-15, registered readout at 05:55 CST, analyzed the same morning (I002 step 4; rigor review: accept with
   caveats); q008 and q009 (E011-E018, the I002 screen) on 2026-12-14 from 09:11 to 19:57 CST, analyzed
@@ -251,10 +254,9 @@ Reference points below the reproduction (E001, E003, I001):
    a. T8, E045's final model averaged over E033's eight symmetry copies: CPU scoring only (the validation copies of
       E041's three seeds are in E045's cache, `runs/_e045_sym8/`; T8's AUC has not been computed, since it was not a
       candidate). It needs a registration with its readout, then one test look through `higgs.evaluate --symmetry-copies
-      8`, which is written and tested in a worktree (`.claude/worktrees/agent-a488e6683292021af`, 2026-12-19: 31 new
-      tests, full suite passed, the readout's own code accepts its files) and not merged: with it, two checks of E045's
-      committed self-test fail because they assume the option is missing, and the fix is two lines in that registered
-      script, the user's decision. The eight copies gave E034's 10-epoch check +0.000608 (E046, Hypothesis).
+      8`, added on 2026-12-20 with the user's approval (branch `symmetry-copies-option`, 31 new tests) together with
+      two lines of E045's self-test, which now pins the option as missing, as registered (E045, Analysis). The eight
+      copies gave E034's 10-epoch check +0.000608 (E046, Hypothesis).
    b. Capacity test of the transformer (E047, Follow-ups), in two steps. First a second seed of E047's transformer at
       2.5M and 5M rows (about 1.7 h on the GPU), which measures the seed SD below 10M that E047's fitted floor, its
       crossing point and its data-efficiency margin lack (rigor review, finding 11). Then E034's configuration, whose
@@ -398,7 +400,7 @@ Reference points below the reproduction (E001, E003, I001):
       layer norm (arxiv:2309.14322).
 
    f. Engineering for E045's test look: `higgs.evaluate --symmetry-copies 8`; E045's chosen model needed no copies,
-      and the option waits in a worktree for T8 (item 1b).
+      and the option was added on 2026-12-20 for T8 (item 1a).
    Not recommended (reasons on the cards): DCN-V2 or FinalMLP interaction layers (on tuned benchmarks within about
    +0.0008 of a DNN, arxiv:2009.05794, arxiv:2304.00902; HIGGS's masses already supply products of the inputs); a
    LightGBM member (0.8573 on full HIGGS, arxiv:1809.04559; on the ATLAS Kaggle data an ensemble with XGBoost lost to
@@ -878,3 +880,10 @@ Reference points below the reproduction (E001, E003, I001):
   (Siegel's venue added to the card, IEEE Big Data 2016; an Ardalani line; the split's row ranges credited to the
   released code; Kim's loss without a unit and with its seed spread; Hestness's fixed-size curves; Ardalani's exponents
   on a Pareto frontier over model sizes; two wordings; Ishida's card year).
+- 2026-12-20 (07:28 CST): The user merged `q018-registration-and-analysis` into main (01d810d) and approved adding
+  `higgs.evaluate --symmetry-copies 8` with two lines of E045's self-test, committed on branch `symmetry-copies-option`
+  (E045, Analysis). It went in while q007's seed 5 trains: that run loaded `higgs.evaluate` at its start, and q007 has
+  no later entry. The commit was made in the engineer's worktree (`.claude/worktrees/agent-a488e6683292021af`), so the
+  project folder stayed untouched until the user's merge. Checks on the CPU: the option's 31 tests; E045's self-test,
+  138 checks (two fail without the change); the full suite, 1286 passed and 16 skipped (13 GPU checks; 3 that need the
+  real data or E001's runs, which the worktree lacks).
