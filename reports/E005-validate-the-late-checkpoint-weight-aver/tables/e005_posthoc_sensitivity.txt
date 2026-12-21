@@ -1,0 +1,73 @@
+E005, post hoc (not part of the registered rule; validation rows only)
+
+1. noise scale
+  s = 0.0013357 (SD n - 1 of 0.889607, 0.888705, 0.888698, 0.887917, 0.891402)
+  95% interval of the true seed SD (chi-square, df 4): 0.599 s to 2.874 s
+  s with n instead of n - 1: 0.0011946 (0.8944 s)
+
+2. margins of pair (ii) against the converged bound G < 0.05 s
+  s1 880/900: G/s 0.0328; converged while s > 0.656 s_hat; bound - G = 2.16 DeLong SE
+  s2 780/800: G/s 0.0216; converged while s > 0.432 s_hat; bound - G = 3.86 DeLong SE
+  s3 760/780: G/s 0.0223; converged while s > 0.446 s_hat; bound - G = 3.31 DeLong SE
+  s4 780/800: G/s 0.0269; converged while s > 0.538 s_hat; bound - G = 2.92 DeLong SE
+  s5 820/840: G/s 0.0493; converged while s > 0.985 s_hat; bound - G = 0.07 DeLong SE
+  the registered prediction holds for 0.656 s_hat < s <= 6.949 s_hat
+  fiducial P(true seed SD < 0.656 s_hat) = 0.054
+
+3. the registered prediction re-read at other noise scales
+  s_hat                    s 0.0013357: pair (i) noisy 5/5, pair (ii) converged 5/5 -> prediction holds
+  0.599 s_hat (95% low)    s 0.0008002: pair (i) noisy 5/5, pair (ii) converged 3/5 -> prediction fails (pair (ii) reads converged in 3 of 5 seeds (registered: at least 4))
+  2.874 s_hat (95% high)   s 0.0038381: pair (i) noisy 5/5, pair (ii) converged 5/5 -> prediction holds
+  s with n                 s 0.0011946: pair (i) noisy 5/5, pair (ii) converged 4/5 -> prediction holds
+  E003's s                 s 0.0017823: pair (i) noisy 5/5, pair (ii) converged 5/5 -> prediction holds
+
+4. annealed pairs in units of their own experiment's s (E003: s = 0.001782; E004: 0.001336)
+  E003 s1 875/893 0.0122, s2 875/885 0.0080, s3 850/869 0.0133, s4 825/843 0.0167, s5 875/884 0.0095
+  E003 range 0.0080-0.0167 s; E004 pair (ii) range 0.0216-0.0493 s
+
+5. pairs on the learning-rate floor, read at s_hat (snapshots of E004's runs, CPU, float32)
+  s1 E-10/E (hypothesis wording)  890/900: G +0.00006102 (G/s 0.0457) z 4.93 -> converged
+  s1 E-20/E (registered)          880/900: G +0.00004378 (G/s 0.0328) z 4.11 -> converged
+  s1 floor                        870/890: G +0.00004851 (G/s 0.0363) z 4.33 -> converged
+  s1 floor                        860/880: G +0.00003241 (G/s 0.0243) z 3.08 -> converged
+  s1 floor                        840/860: G +0.00003347 (G/s 0.0251) z 2.88 -> converged
+  s1 floor                        820/840: G +0.00000627 (G/s 0.0047) z 0.50 -> converged
+  s1 floor                        800/820: G +0.00002243 (G/s 0.0168) z 2.02 -> converged
+  s2 E-10/E (hypothesis wording)  790/800: G +0.00003204 (G/s 0.0240) z 3.15 -> converged
+  s2 E-20/E (registered)          780/800: G +0.00002888 (G/s 0.0216) z 2.94 -> converged
+  s2 floor                        770/790: G +0.00001208 (G/s 0.0090) z 1.41 -> converged
+  s2 floor                        760/780: G +0.00003856 (G/s 0.0289) z 3.62 -> converged
+  s2 floor                        740/760: G +0.00002371 (G/s 0.0178) z 2.38 -> converged
+  s2 floor                        720/740: G +0.00003353 (G/s 0.0251) z 3.33 -> converged
+  s2 floor                        700/720: G +0.00003471 (G/s 0.0260) z 3.77 -> converged
+  s3 E-10/E (hypothesis wording)  770/780: G +0.00002984 (G/s 0.0223) z 2.71 -> converged
+  s3 E-20/E (registered)          760/780: G +0.00002978 (G/s 0.0223) z 2.66 -> converged
+  s3 floor                        750/770: G +0.00003783 (G/s 0.0283) z 3.50 -> converged
+  s3 floor                        740/760: G -0.00001046 (G/s -0.0078) z -1.05 -> converged
+  s3 floor                        720/740: G +0.00002348 (G/s 0.0176) z 2.18 -> converged
+  s3 floor                        700/720: G +0.00002950 (G/s 0.0221) z 3.01 -> converged
+  s3 floor                        680/700: G +0.00002788 (G/s 0.0209) z 3.00 -> converged
+  s4 E-10/E (hypothesis wording)  790/800: G +0.00003093 (G/s 0.0232) z 3.04 -> converged
+  s4 E-20/E (registered)          780/800: G +0.00003590 (G/s 0.0269) z 3.39 -> converged
+  s4 floor                        770/790: G +0.00004205 (G/s 0.0315) z 3.86 -> converged
+  s4 floor                        760/780: G +0.00003495 (G/s 0.0262) z 3.67 -> converged
+  s4 floor                        740/760: G +0.00004750 (G/s 0.0356) z 4.15 -> converged
+  s4 floor                        720/740: G +0.00001691 (G/s 0.0127) z 1.82 -> converged
+  s4 floor                        700/720: G -0.00000828 (G/s -0.0062) z -0.83 -> converged
+  s5 E-10/E (hypothesis wording)  830/840: G +0.00006220 (G/s 0.0466) z 4.52 -> converged
+  s5 E-20/E (registered)          820/840: G +0.00006578 (G/s 0.0493) z 4.91 -> converged
+  s5 floor                        810/830: G +0.00004799 (G/s 0.0359) z 4.44 -> converged
+  s5 floor                        800/820: G +0.00007204 (G/s 0.0539) z 5.42 -> inconclusive
+  s5 floor                        780/800: G +0.00004527 (G/s 0.0339) z 4.10 -> converged
+  s5 floor                        760/780: G +0.00003118 (G/s 0.0233) z 2.76 -> converged
+  s5 floor                        740/760: G +0.00003504 (G/s 0.0262) z 3.81 -> converged
+  E-10/E: 5 of 5 converged; the registered E-20/E and the five floor pairs per seed: 29 of 30 converged, 1 inconclusive, 0 noisy
+
+6. 20-epoch weight EMA minus live weights at the stop (metrics.jsonl), against the G thresholds only
+  s1 epoch 903: EMA-20 0.889712 - live 0.889607 = +0.000105 (0.078 s) -> inconclusive
+  s2 epoch 804: EMA-20 0.888730 - live 0.888705 = +0.000024 (0.018 s) -> converged
+  s3 epoch 783: EMA-20 0.888801 - live 0.888698 = +0.000102 (0.077 s) -> inconclusive
+  s4 epoch 806: EMA-20 0.887998 - live 0.887917 = +0.000081 (0.061 s) -> inconclusive
+  s5 epoch 849: EMA-20 0.891529 - live 0.891402 = +0.000127 (0.095 s) -> inconclusive
+
+seconds 107.1

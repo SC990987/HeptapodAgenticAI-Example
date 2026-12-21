@@ -32,15 +32,20 @@ evidence:
 - E010-width-5x1024-against-5x512-both-at-learn
 - bench:analysis/q006_curves.py section 5, q006 (batch 1024) beside q007 (batch 100)
   over 10.9 h (2026-12-13)
+- E004-6-layer-dn-5-hidden-layers-of-300-under
+- run:baldi2014-dn6-all-published/0e71ceec0f-s2
+- run:baldi2014-dn6-all-published/0e71ceec0f-s3
+- run:baldi2014-dn6-all-published/0e71ceec0f-s4
+- run:baldi2014-dn6-all-published/0e71ceec0f-s5
 sources: []
 created: '2026-12-09'
-updated: '2026-12-14'
+updated: '2026-12-21'
 ---
 
 ## Lesson
 On an Apple M5, SGD at batch 100 on a ~280k-parameter MLP is limited by per-step overhead, not arithmetic:
 MPS reaches ~190-200k samples/s, barely more than the CPU. Budget **50 s per 10M-row epoch** for the batch-100
-paper protocol, and use batch >= 1024 whenever the protocol leaves the batch size free: the same network and
+paper protocol (**60-62 s** for its 6-layer DN, 5x300; E004), and use batch >= 1024 whenever the protocol leaves the batch size free: the same network and
 optimizer at batch 1024 trained at 1.14M samples/s in a real one-epoch run, 5.7x (5.5x per 10M-row epoch with
 validation, 9.1 s against 50.3 s; a synthetic benchmark gave about 6x). Two such runs in parallel on one MPS GPU raise the aggregate rate by **1.31-1.40x sustained** (72-77 s
 per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 s benchmark showed: plan parallel queues on the sustained figure.
@@ -136,10 +141,22 @@ per epoch each, over three parallel pairs in E002 and E003), not the 1.85x a 41 
   - Work done together: 0.69 (median of the twelve q006 ratios) + 0.31 (q007: 52.7k / 172.4k; by epochs,
     196 x 61.5 s / 10.85 h = 0.31) = 1.00 solo-run equivalents (`analysis/q006_curves.py`, section 5, q007's
     records read to `--until 2026-12-14T05:45:00Z`).
+- Sustained, five full runs of the 6-layer DN (5x300 tanh, batch 100; E004, q007; `analysis/e004_curves.py`,
+  section 7). Seconds per epoch come from the eval timestamps (validation, EMA readouts every 5 epochs and snapshots
+  every 10 included); an epoch counts as alone when no other queue run was active (`runs/_queue/*.jsonl`).
+  - Alone: medians 60.9 / 61.9 / 61.2 / 60.2 / 59.6 s per epoch over 706 / 799 / 780 / 802 / 848 epochs (seeds 1-5),
+    in line with the one-epoch calibration's 59.4 s. Active time was 14.17-14.29 h per seed for stops at epochs
+    783-849.
+  - Seed 1's 196 epochs beside q006 took a median 184.1 s, and the whole run 23.11 h.
+  - Against the 4x300 DN alone (49.4-51.4 s; E003's seed 5 51.4 s with the same EMA readouts), the 6-layer DN takes
+    1.16-1.25 times the time for 1.32 times the weights (370,201 against 279,901). Inference: the time grows less
+    than the arithmetic does, as it would under a per-step cost that grows with the number of layers (6 linear layers
+    against 5). These timings cannot tell that apart from a step that is partly bound by arithmetic.
 
 ## How to apply
 - Estimate a queue before writing it: hours = epochs x (n_train / samples_per_s + eval seconds) / 3600; for
-  the paper protocol 200 epochs x 50 s = 2.8 h per seed. Two seeds in parallel: 72-77 s per epoch each (1.31-1.40x the aggregate of one).
+  the paper protocol 200 epochs x 50 s = 2.8 h per seed; for the 6-layer DN (5x300) 60-62 s per epoch alone, 14.2-14.3
+  h per seed under the 2014 rule (E004). Two seeds in parallel: 72-77 s per epoch each (1.31-1.40x the aggregate of one).
   A batch-100 queue beside a batch-1024 queue: plan on 1.0x (the batch-1024 runs at about 69% of solo, the batch-100
   run at about 31%), so run them one after the other.
 - Benchmark parallel throughput for at least an hour before planning on it: a 41 s measurement gave 1.85x, 35%

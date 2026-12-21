@@ -2,7 +2,7 @@
 type: agenda
 id: agenda
 title: higgs agenda
-updated: '2026-12-20'
+updated: '2026-12-21'
 ---
 
 ## Objective
@@ -29,6 +29,10 @@ updated: '2026-12-20'
   0.039 away. Chosen on validation by E045's registered rule (selection committed in 8175bf0); rigor review accept with
   caveats, disclosures in E045, Analysis. Single networks on validation (kept EMA-1, three seeds; no test evaluation):
   E041 0.908984 ± 0.000183, E034 0.906720 ± 0.000310, E035's MLP 0.896677 ± 0.000119; E031 (E028's five MLPs) 0.901158.
+  Validation since then (2026-12-21; no test evaluation): T5, the mean of E041's five seeds, 0.911383, +0.000446 over T
+  (paired DeLong SE 0.000028; E050, supported), with E041's five seeds at 0.908999 ± 0.000156; one seed each at ParT's
+  width 0.911100 and depth 0.910934 (E049 stage 1; both go to stage 2). E004's validation part: the 6-layer DN reads
+  0.8893 ± 0.0013 against E003's 0.8831 ± 0.0018; its test look, which objective 2 waits for, is pending.
 - E028, I003's final model (2026-12-17; superseded by E045 on 2026-12-19): test AUC 0.89905 ± 0.00016 over five seeds
   (0.89881, 0.89916, 0.89900, 0.89908, 0.89920), checkpoint ema1_best (the 1-epoch weight EMA kept at its best
   validation AUC, epochs 70-75, with BatchNorm statistics re-estimated on 262,144 training rows), 1,071,105 parameters.
@@ -95,15 +99,20 @@ Reference points below the reproduction (E001, E003, I001):
   (2026-12-16).
 
 ## In flight
-- q020-e049-capacity-e050-seeds (E049 stage 1, then E050), written 2026-12-20, not started: E049's width arm (ParT's
-  width, 128 with 8 heads) and depth arm (ParT's depth, 8 blocks), seed 1 each, on E041's recipe (lr 2e-3, 40 epochs),
-  then E041's seeds 4 and 5; about 12.4-13.4 h alone on the GPU (4.6-5.0, 3.8-4.1 and 2.0-2.15 h per E041 seed, from
-  the step-time ratios 2.31 and 1.89 measured on MPS that morning while q007 trained; sharing the GPU gains 1.02-1.05
-  times at these sizes, so it runs alone, after q007). The queue's command waits for q007's process to end, runs the
-  MPS check, then q020. When it finishes: CPU readouts of the four kept EMA-1 checkpoints, then
-  `analysis/q020_readout.py` (it checks each checkpoint's stored epoch and iCloud copies first, I009); E049's rule 1
-  per arm (lead at +0.0006 over E041's 0.908984: stage 2 for that arm) and E050's T5 against T; then the next final
-  model's registration (Next up 1b).
+- q007-dn6-published and q020-e049-capacity-e050-seeds finished (q007's seed 5 at epoch 849 on 2026-12-20 at 15:49
+  CST, then q020) and were analyzed on 2026-12-21, validation only:
+  - E049 stage 1: kept EMA-1 val AUC 0.911100 (width) and 0.910934 (depth), +0.002116 and +0.001950 over E041's
+    0.908984: both lead, so both go to stage 2 (Next up 1a). Both overfit from epochs 25-28 (I010). Rigor review:
+    accept with caveats (E049, Analysis 10).
+  - E050: T5 0.911383, +0.000446 over T (z 15.63): supported; rigor review accept (E050, Analysis 5).
+  - E004: "Depth helps on validation", +0.00620 (95% CI [+0.00387, +0.00852]) over E003; rigor review accept with
+    caveats, fixes applied. Its test look (CPU) waits for the commit the user approves; then E004 is closed (the
+    user's decision of 2026-12-21: no more GPU time for the DN6, so the registered MPS replay check is not run).
+  - E005: by its registered rule the prediction holds on all five seeds; rigor review accept with caveats, and the
+    lesson `late-checkpoint-weight-average-probes-sgd-noise-floor` is validated in a narrowed form (this recipe's
+    plateau against its floor; little margin on the converged side). Not promoted to global memory.
+  Reports: `reports/E050-two-more-e041-seeds-for-the-transformer/`, `reports/E005-validate-the-late-checkpoint-weight-aver/`;
+  E004's after its test look, E049's after stage 2.
 - q018-objformer-screens (E034 and E041) finished on 2026-12-19 at about 20:14 CST (six runs, 11.7 h alone; a seed took
   6,646-6,711 s for E034 and 7,184-7,752 s for E041) and was analyzed that evening after the registration commit
   6345e0a: both rules supported (+0.010042 and +0.012307 over E035's kept EMA-1), E045's rule chose the mean of E041's
@@ -189,7 +198,8 @@ Reference points below the reproduction (E001, E003, I001):
   342 at 07:15 CST, about 59 s per epoch, so it ends at about 14:30-16:30 CST if it stops where seeds 1-4 did (epochs
   783-903), 18:00 at the 1000-epoch cap (epoch 368 at 07:43 CST). Before E004's test look, seed 5's `last.pt` must
   pass `analysis/i009_checkpoint_scan.py` (I009); seeds 1-4 passed on 2026-12-20. It loaded `higgs.evaluate` at its start (train.py imports it through
-  `higgs.distill`), so the option added on 2026-12-20 reaches it only through a restart.
+  `higgs.distill`), so the option added on 2026-12-20 reaches it only through a restart. Seed 5 completed at epoch 849
+  at 15:49 CST on 2026-12-20 and passed the I009 scan on 2026-12-21; q007 is finished and analyzed (above).
 - Finished and analyzed: q010 (E019-E021, the I002 confirmation), alone from 21:58 CST on 2026-12-14 to 04:12 CST on
   2026-12-15, registered readout at 05:55 CST, analyzed the same morning (I002 step 4; rigor review: accept with
   caveats); q008 and q009 (E011-E018, the I002 screen) on 2026-12-14 from 09:11 to 19:57 CST, analyzed
@@ -261,23 +271,28 @@ Reference points below the reproduction (E001, E003, I001):
   `reports/I001-dn-complete-below-table-1/`).
 
 ## Next up
-1. Re-ranked on 2026-12-20 (about 08:07 CST) for the user's priority, the highest AUC (objective 3: target test AUC 0.95),
-   when q020 was planned (Decision log, 2026-12-20 08:07). Done before: q018 (E034 and E041, both supported); E045 (its
+1. Updated on 2026-12-21 after q020's analysis (items a-c; the ranking of 2026-12-20 about 08:07 CST otherwise stands),
+   for the user's priority, the highest AUC (objective 3: target test AUC 0.95). Done since: q020 (E049 stage 1, both
+   arms lead; E050 supported) and E004's validation part. Done before: q018 (E034 and E041, both supported); E045 (its
    rule chose the mean of E041's three seeds, test AUC 0.911091, Current best); E047 (from 5M to 10M rows the MLP gained
    +0.00923 and the transformer +0.00354; the data set has no more rows; the transformer's fit levels off at 0.914 at
    its fixed size, a figure that rests on one seed per size below 10M). Next, by expected gain per hour:
-   a. q020, after q007 (about 12.4-13.4 h alone): E049, the capacity test of E041 at the full rows, stage 1 (seed 1 at
-      ParT's width, 128 with 8 heads, 801,929 parameters, about 4.6-5.0 h; seed 1 at ParT's depth, 8 blocks, 406,533
-      parameters, about 3.8-4.1 h; lr 2e-3 and 40 epochs as E041), then E050, E041's seeds 4 and 5 (2.0-2.15 h each).
-      An arm that reads at least +0.0006 over E041's 0.908984 goes to stage 2; E050 compares T5 with T on validation.
-   b. The next final model, registered once q020 is read: candidates T, T over E033's eight copies (T8), T5, T5 over
+   a. E049 stage 2 (rule 2, registered): seeds 2 and 3 of the width arm, then of the depth arm, same configs; about
+      2 x 16,917.6 s (9.4 h) and 2 x 13,359.7 s (7.4 h) alone on the GPU, 16.8 h in all (E049, Follow-ups). Then rule
+      2 compares each arm's three-seed mean with E041's five seeds (0.908999) and rule 3 reads the adoption at equal
+      training time from E050's fit.
+   b. The next final model, registered once E049's stage 2 is read: candidates T, T over E033's eight copies (T8), T5, T5 over
       the eight copies, and the ensemble of any E049 arm adopted under its rule 3 (after stage 2); one registered test
       evaluation of the chosen model through `higgs.evaluate --symmetry-copies 8` where copies are chosen. T8 was item
       a until this re-ranking. It moved here because E045 measured the copies inside an ensemble: they added only
       +0.000043 to E045's mixture (C4 0.908927 against C3 0.908884), while E033's single MLPs gained +0.000944 each. A
       test look of its own would spend one on a gain probably near +0.0002 a day before the next final model.
-   c. E049 stage 2 for a leading arm (seeds 2 and 3: about 9.2-10.0 h for the width, 7.6-8.2 h for the depth), then
-      the combined size (ParT's width and depth, 4.32 times E041's step time) if both arms lead.
+      The registration must state that the test values of T and its members are known (E045: T 0.911091; E041 seeds
+      1-3 0.9093, 0.9090, 0.9091) and that T5 shares three members with T (rigor review of q020, 2026-12-21).
+   c. After stage 2: the combined size (ParT's width and depth, 4.32 times E041's step time) if both arms still lead.
+      I010 (the larger transformers overfit from epochs 25-28 under E041's recipe): its fix study waits for the user's
+      decision and for stage 2; its candidates (fewer epochs, more weight decay, lr 1e-3 for the larger size) are also
+      E049's registration hypotheses.
    d. A longer E041 schedule (60 epochs), with the training-validation gap and the epoch of the val BCE minimum
       registered: E041's live val BCE turned up after epoch 36, while E034's live weights still improved at epoch 40
       (E034 and E041, Analysis). After E049, since a larger network changes where the val BCE turns. Then generic pair
@@ -291,9 +306,10 @@ Reference points below the reproduction (E001, E003, I001):
    g. E048 (cross-fitted MLP share and temperatures: probably small, since the half-and-half mixture lost 0.002054) and
       distillation of the final ensemble into one transformer, if one network's inference cost matters to the user
       (E032 kept 64% of a five-MLP ensemble's gain).
-   E004 (q007: seeds 1-4 completed; seed 5 at epoch 368 at 07:43 CST on 2026-12-20, ending at about 14:30-16:30 CST)
-   serves only objective 2's comparison with the paper. When q007 ends: seed 5 through `analysis/i009_checkpoint_scan.py`
-   (I009), E004's validation part, the rigor review, the commit, then its registered test evaluation (CPU, beside q020).
+   E004 serves only objective 2's comparison with the paper. Done on 2026-12-21: the I009 scan of seed 5, the validation
+   part ("Depth helps on validation") and its rigor review (accept with caveats). Next: the commit the user approves,
+   then the registered test evaluation on the CPU, after which E004 is closed (the user's decision of 2026-12-21: no
+   more GPU time for the DN6; the MPS replay check registered in its Setup is not run).
    I004 stays at step 1: `labmind compare` and `labmind writeup` read the live weights' best epoch, so their generated
    tables differ from the rules' kept EMA-1 numbers (E034 +0.0150 over E035 in the generated table against the rule's
    +0.010042).
@@ -936,3 +952,26 @@ Reference points below the reproduction (E001, E003, I001):
   amendments before any run (E050 if a seed fails; E049's seconds and seeds; the checks on E041's seeds 1-3). q020 was
   verified: dry run of four jobs (about 12 h 54 min), 638 tests of the changed files passed (3 MPS checks skipped), the
   ml-engineer's full suite 1345 passed and 13 skipped, and the MPS check passed beside q007 (5 tests, 52 s).
+- 2026-12-21 (about 07:00-07:50 CST): q007 and q020 analyzed, validation only. E004: "Depth helps on validation",
+  +0.00620 (95% CI [+0.00387, +0.00852], Welch p 0.00035) over E003; rigor review accept with caveats (the slices and
+  cross pairs restate breadth, not replication; the resume evidence; seed 3's uncommitted code, equal to 2bd3a17; the
+  literal test reason), fixes applied; the depth lesson stays supported, since the registered test look compares
+  with 0.893 only. An MPS replay check of seeds 2 and 4 against seed 5 was registered at 07:47 CST, before it runs.
+  E005: by its registered rule the prediction holds on all five seeds (pair (i) noisy, G/s 1.59-3.06; pair (ii)
+  converged, G/s 0.022-0.049; s = 0.001336); the lesson waits for its rigor review. E049 stage 1: both arms lead
+  (+0.002116 width, +0.001950 depth over 0.908984; one seed each), so stage 2 runs both, the width first by the rule's
+  order; rigor review accept with caveats (the width's gain is the EMA's larger lead, about a quarter of the depth's a
+  better live fit; the slices show breadth, not replication). E050 supported: T5 0.911383, +0.000446 over T (z 15.63);
+  the fit's limit, 0.000592 above T5, is an extrapolation. I010 opened (the larger transformers overfit from epochs
+  25-28); its study waits for the user and for stage 2. E049's and E050's generated READMEs print the test AUCs of
+  E041's seeds 1-3 from E045's look (known since 2026-12-19); the next final model's registration states this.
+- 2026-12-21 (about 08:00 CST): The user ended the DN6 work: E004 was trained as the paper describes, is not being
+  optimized, gets no more GPU time, and is closed after its registered test evaluation (run on the CPU). The MPS
+  replay check registered at 07:47 CST is not run; the agent writing its script was stopped before it wrote a file or
+  used the GPU. E004's resume caveat (Anomaly 1) stays and is disclosed with its test result.
+- 2026-12-21 (about 08:03 CST): E005's rigor review: accept with caveats. The lesson
+  `late-checkpoint-weight-average-probes-sgd-noise-floor` is `validated`, narrowed in the same edit to the Baldi DN's
+  SGD recipe (the momentum-ramp plateau against the learning-rate floor), with the registered rule as its How to
+  apply; the converged side holds only while the true seed SD exceeds 0.656 times its five-seed estimate
+  (`analysis/e005_posthoc_sensitivity.py`, post hoc). Not promoted to global memory (one network family, recipe and
+  validation split).

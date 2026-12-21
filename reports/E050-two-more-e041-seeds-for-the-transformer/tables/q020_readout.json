@@ -1,0 +1,279 @@
+{
+ "record": "E050-two-more-e041-seeds-for-the-transformer",
+ "script": "analysis/q020_readout.py",
+ "synthetic": false,
+ "exit": 0,
+ "commands": [],
+ "known": {
+  "E041 s1 kept EMA-1": {
+   "value": 0.9091835623896175,
+   "recorded": 0.909184,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 s2 kept EMA-1": {
+   "value": 0.9089425890389906,
+   "recorded": 0.908943,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 s3 kept EMA-1": {
+   "value": 0.908825084217813,
+   "recorded": 0.908825,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 mean kept EMA-1, seeds 1-3": {
+   "value": 0.9089837452154738,
+   "recorded": 0.908984,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results; E049's comparator"
+  },
+  "E041 mean session seconds, seeds 1-3": {
+   "value": 7388.366666666666,
+   "recorded": 7388.4,
+   "tolerance": 0.051,
+   "where": "E041, Results"
+  },
+  "T, seeds 1-3": {
+   "value": 0.9109377209116707,
+   "recorded": 0.910938,
+   "tolerance": 5.1e-07,
+   "where": "E045, Results"
+  },
+  "A, two-point fit through k = 1 and 3": {
+   "value": 0.9119147090568546,
+   "recorded": 0.911915,
+   "tolerance": 2.1e-06,
+   "where": "E049 rule 1, E050"
+  },
+  "B, two-point fit through k = 1 and 3": {
+   "value": 0.0029309644355516302,
+   "recorded": 0.002931,
+   "tolerance": 2.1e-06,
+   "where": "E049 rule 1, E050"
+  }
+ },
+ "E050": {
+  "seeds": {
+   "1": {
+    "run_id": "e041-objformer-pairs/da6f2828b5-s1",
+    "seed": 1,
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9091835623896175,
+    "kept_epoch": 30,
+    "icloud_copies": [],
+    "checkpoint_epoch": 30,
+    "cpu_auc": 0.9091835609122199,
+    "cpu_minus_kept": -1.4773976486637252e-09,
+    "scores_auc": 0.9091835609122199,
+    "status": "ok",
+    "seconds": 7183.7,
+    "seconds_from": "session_seconds"
+   },
+   "2": {
+    "run_id": "e041-objformer-pairs/da6f2828b5-s2",
+    "seed": 2,
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9089425890389906,
+    "kept_epoch": 31,
+    "icloud_copies": [],
+    "checkpoint_epoch": 31,
+    "cpu_auc": 0.9089425880594117,
+    "cpu_minus_kept": -9.795788624700208e-10,
+    "scores_auc": 0.9089425880594117,
+    "status": "ok",
+    "seconds": 7752.0,
+    "seconds_from": "session_seconds"
+   },
+   "3": {
+    "run_id": "e041-objformer-pairs/da6f2828b5-s3",
+    "seed": 3,
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.908825084217813,
+    "kept_epoch": 30,
+    "icloud_copies": [],
+    "checkpoint_epoch": 30,
+    "cpu_auc": 0.9088250848922772,
+    "cpu_minus_kept": 6.744641511957639e-10,
+    "scores_auc": 0.9088250848922772,
+    "status": "ok",
+    "seconds": 7229.4,
+    "seconds_from": "session_seconds"
+   },
+   "4": {
+    "run_id": "e041-objformer-pairs/da6f2828b5-s4",
+    "seed": 4,
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9091412017299159,
+    "kept_epoch": 30,
+    "icloud_copies": [],
+    "checkpoint_epoch": 30,
+    "cpu_auc": 0.9091412018102092,
+    "cpu_minus_kept": 8.029332754233565e-11,
+    "scores_auc": 0.9091412018102092,
+    "status": "ok",
+    "seconds": 7056.2,
+    "seconds_from": "session_seconds"
+   },
+   "5": {
+    "run_id": "e041-objformer-pairs/da6f2828b5-s5",
+    "seed": 5,
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9089001132065078,
+    "kept_epoch": 30,
+    "icloud_copies": [],
+    "checkpoint_epoch": 30,
+    "cpu_auc": 0.9089001112553794,
+    "cpu_minus_kept": -1.9511283699813475e-09,
+    "scores_auc": 0.9089001112553794,
+    "status": "ok",
+    "seconds": 7008.4,
+    "seconds_from": "session_seconds"
+   }
+  },
+  "T": {
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "auc": 0.9109377209116707
+  },
+  "k_seed_table": {
+   "1": {
+    "mean": 0.9089985093858995,
+    "n": 5,
+    "subsets": {
+     "1": 0.9091835609122199,
+     "2": 0.9089425880594117,
+     "3": 0.9088250848922772,
+     "4": 0.9091412018102092,
+     "5": 0.9089001112553794
+    }
+   },
+   "2": {
+    "mean": 0.9104803051279633,
+    "n": 10,
+    "subsets": {
+     "1+2": 0.9105992668254049,
+     "1+3": 0.9104820648546846,
+     "1+4": 0.9106093778859334,
+     "1+5": 0.9105401585065134,
+     "2+3": 0.9102510072670712,
+     "2+4": 0.9106254708813242,
+     "2+5": 0.9103308007105927,
+     "3+4": 0.9105327180750672,
+     "3+5": 0.9102367567310637,
+     "4+5": 0.9105954295419777
+    }
+   },
+   "3": {
+    "mean": 0.9109806455719356,
+    "n": 10,
+    "subsets": {
+     "1+2+3": 0.9109377209116707,
+     "1+2+4": 0.911125313131557,
+     "1+2+5": 0.910989999253397,
+     "1+3+4": 0.9110441498915152,
+     "1+3+5": 0.9109098677347256,
+     "1+4+5": 0.911090150015918,
+     "2+3+4": 0.9109764335955762,
+     "2+3+5": 0.9107394696612602,
+     "2+4+5": 0.911031336815234,
+     "3+4+5": 0.910962014708502
+    }
+   },
+   "4": {
+    "mean": 0.9112320418561118,
+    "n": 5,
+    "subsets": {
+     "1+2+3+4": 0.9112743553820113,
+     "1+2+3+5": 0.9111391020851838,
+     "1+2+4+5": 0.9113149569669736,
+     "1+3+4+5": 0.91125396331205,
+     "2+3+4+5": 0.9111778315343407
+    }
+   },
+   "5": {
+    "mean": 0.9113832583043481,
+    "n": 1,
+    "subsets": {
+     "1+2+3+4+5": 0.9113832583043481
+    }
+   }
+  },
+  "k_seed_seeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "fit": {
+   "A": 0.911975477689513,
+   "B": 0.00297925322684971,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "residuals": {
+    "1": 2.284923236173242e-06,
+    "2": -5.545948124852096e-06,
+    "3": -1.747708627597433e-06,
+    "4": 1.3774733111926452e-06,
+    "5": 3.6312602049726195e-06
+   }
+  },
+  "two_point": {
+   "A": 0.9119147090568546,
+   "B": 0.0029309644355516302,
+   "G3": 0.0019539762903677538,
+   "seeds": [
+    1,
+    2,
+    3
+   ]
+  },
+  "T5": {
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "auc": 0.911383258304348
+  },
+  "rule": {
+   "gain": 0.00044553739267727543,
+   "se": 2.849759020210654e-05,
+   "z": 15.634212911249644,
+   "p": 4.2570238365071134e-55,
+   "twice_se": 5.699518040421308e-05,
+   "decision": "supported"
+  },
+  "kept_five": {
+   "mean": 0.908998510116569,
+   "sd": 0.0001561176651330529
+  }
+ }
+}

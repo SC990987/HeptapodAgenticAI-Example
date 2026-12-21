@@ -1,0 +1,16 @@
+E004 registered validation rule (protocol checkpoint: final weights at the 2014-rule stop; eval/val.json)
+
+| seed | 6-layer run (E004) | stop epoch | val AUC [95% DeLong CI] | 4-layer run (E003) | stop epoch | val AUC |
+|---|---|---|---|---|---|---|
+| 1 | baldi2014-dn6-all-published/0e71ceec0f-s1 | 903 | 0.8896 [0.8887, 0.8905] | baldi2014-dn-all-published/21642f2c1e-s1 | 893 | 0.8807 |
+| 2 | baldi2014-dn6-all-published/0e71ceec0f-s2 | 804 | 0.8887 [0.8878, 0.8896] | baldi2014-dn-all-published/21642f2c1e-s2 | 885 | 0.8857 |
+| 3 | baldi2014-dn6-all-published/0e71ceec0f-s3 | 783 | 0.8887 [0.8878, 0.8896] | baldi2014-dn-all-published/21642f2c1e-s3 | 869 | 0.8828 |
+| 4 | baldi2014-dn6-all-published/0e71ceec0f-s4 | 806 | 0.8879 [0.8870, 0.8888] | baldi2014-dn-all-published/21642f2c1e-s4 | 843 | 0.8830 |
+| 5 | baldi2014-dn6-all-published/0e71ceec0f-s5 | 849 | 0.8914 [0.8905, 0.8923] | baldi2014-dn-all-published/21642f2c1e-s5 | 884 | 0.8831 |
+| 5-seed mean ± SD | | | 0.8893 ± 0.0013 | | | 0.8831 ± 0.0018 |
+
+Difference (6-layer - 4-layer) +0.00620, 95% CI [+0.00387, +0.00852]; Welch t = 6.22, df = 7.42, two-sided p = 0.000346 (n = 5 against n = 5; E003 registered 0.8831 ± 0.0018).
+
+RULE: Depth helps on validation.
+
+wrote reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e004_validation_readout.json

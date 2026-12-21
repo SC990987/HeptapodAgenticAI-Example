@@ -22,9 +22,15 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s5
 - E019-weight-decay-2e-2-at-120-epochs-the-regi
 - E022-final-model-of-i002-weight-decay-2e-2-at
+- E004-6-layer-dn-5-hidden-layers-of-300-under
+- run:baldi2014-dn6-all-published/0e71ceec0f-s1
+- run:baldi2014-dn6-all-published/0e71ceec0f-s2
+- run:baldi2014-dn6-all-published/0e71ceec0f-s3
+- run:baldi2014-dn6-all-published/0e71ceec0f-s4
+- run:baldi2014-dn6-all-published/0e71ceec0f-s5
 sources: ['arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-15'
+updated: '2026-12-21'
 ---
 
 ## Lesson
@@ -64,6 +70,12 @@ decide when such a run has converged.
   BCE): the first stop signal came exactly 10 epochs after the run's lowest live val BCE in 4 of 5 seeds (epochs
   109, 105, 112 and 107 against minima at 99, 95, 102 and 97), at the start of the late decline rather than on noise.
   In seed 7 it came at epoch 49, on a transient collapse (I003), 66 epochs before that seed's lowest val BCE.
+
+- Scope note (2026-12-21, E004; the 6-layer DN, 5×300 tanh, under the same schedule and rule; validation, five
+  seeds; not part of this lesson's validation): the first trigger came at epochs 88 / 64 / 86 / 98 / 44, with val AUC
+  0.0062-0.0184 below the same run at epoch 200 (mean 0.0111). At the lr floor the val objective scattered with a
+  residual SD of 8.2e-5 to 9.0e-5, 19-21 times the new-best threshold of 4.3e-6 (`analysis/e004_curves.py`, sections
+  2-3). The same pattern holds one hidden layer deeper.
 
 ## Evidence
 - E001 (q003), run:baldi2014-dn-all-200/e5ba492053-s1 and -s2: the criterion first signalled stop on the val

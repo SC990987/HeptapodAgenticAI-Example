@@ -1,0 +1,35 @@
+q020 readout (analysis/q020_readout.py): E049, stage 1. Validation rows only; no test file is read.
+
+Comparator (registered): E041's seeds 1-3 at their kept EMA-1, mean 0.908984. Lead at Gain1 >= +0.0006, refuted at Gain1 <= 0, otherwise inconclusive; a failed or diverged run, or a kept EMA-1 below 0.9, is not supported at lr 2e-3.
+  recorded number reproduced: E041 s1 kept EMA-1 0.9091836 (recorded 0.909184, E041, Results)
+  recorded number reproduced: E041 s2 kept EMA-1 0.9089426 (recorded 0.908943, E041, Results)
+  recorded number reproduced: E041 s3 kept EMA-1 0.9088251 (recorded 0.908825, E041, Results)
+  recorded number reproduced: E041 mean kept EMA-1, seeds 1-3 0.9089837 (recorded 0.908984, E041, Results; E049's comparator)
+  recorded number reproduced: E041 mean session seconds, seeds 1-3 7388.3666667 (recorded 7388.4, E041, Results)
+  recorded number reproduced: T, seeds 1-3 0.9109377 (recorded 0.910938, E045, Results)
+  recorded number reproduced: A, two-point fit through k = 1 and 3 0.9119147 (recorded 0.911915, E049 rule 1, E050)
+  recorded number reproduced: B, two-point fit through k = 1 and 3 0.0029310 (recorded 0.002931, E049 rule 1, E050)
+
+== width arm (width 128, 8 heads): e049-objformer-w128/4f3d0b421f-s1, state completed
+  pre-rule checks: CPU readout 0.91110028 vs summary.json 0.91110028 (diff -3.3e-10, tolerance 1e-06); ema1_best.pt epoch 24 vs summary.json 24; iCloud copies in checkpoints/: none; status ok
+  OUTCOME: LEAD (Gain1 = 0.911100 - 0.908984 = +0.002116)
+  reported (rule 4): 423.5 s per epoch (E041 179.5 s, ratio 2.36); session_seconds 16917.6, c = 16917.6 / 7245.9 (E041 seeds 1, 2, 3, 4, 5) = 2.3348
+    parameters 801,929 (summary.json 801929); multiply-adds per event 6.4413M (linear 6,368,128, of which the pair network 72,960; attention 65,536; placement 7,680), 3.833 times E041's 1.6804M
+    kept EMA-1 at epoch 24; live val BCE minimum 0.382624 at epoch 25 (of 40)
+    fixed-weight gap at ema1_best (epoch 24): val BCE 0.37571 - train BCE 0.36085 = +0.01486 (E041 0.0093); train AUC 0.91815, val AUC 0.91110
+    fixed-weight gap at last (epoch 40): val BCE 0.40522 - train BCE 0.32964 = +0.07558 (E041 0.0157); train AUC 0.93233, val AUC 0.90078
+    CPU time to score the 500,000 validation rows at ema1_best: 36.1 s (E041 seed 1 14.8 s; 3 threads, batches of 16,384, other jobs may be running)
+  rule 3 at stage 1, INFORMATION ONLY (one seed): E041 at 3c = 7.00 seeds 0.911550 (fit A 0.911975, B 0.002979); this seed + E041's three-seed gain +0.001982 = 0.913082 (+0.001532); break-even Gain1 +0.000584; 2026-12-17 form: this seed against E041 at c = 0.910699: +0.000401
+
+== depth arm (8 blocks): e049-objformer-d8/405d818676-s1, state completed
+  pre-rule checks: CPU readout 0.91093434 vs summary.json 0.91093434 (diff +4.0e-10, tolerance 1e-06); ema1_best.pt epoch 27 vs summary.json 27; iCloud copies in checkpoints/: none; status ok
+  OUTCOME: LEAD (Gain1 = 0.910934 - 0.908984 = +0.001950)
+  reported (rule 4): 334.1 s per epoch (E041 179.5 s, ratio 1.86); session_seconds 13359.7, c = 13359.7 / 7245.9 (E041 seeds 1, 2, 3, 4, 5) = 1.8437
+    parameters 406,533 (summary.json 406533); multiply-adds per event 3.2861M (linear 3,216,704, of which the pair network 69,120; attention 65,536; placement 3,840), 1.955 times E041's 1.6804M
+    kept EMA-1 at epoch 27; live val BCE minimum 0.381153 at epoch 28 (of 40)
+    fixed-weight gap at ema1_best (epoch 27): val BCE 0.37593 - train BCE 0.36182 = +0.01410 (E041 0.0093); train AUC 0.91769, val AUC 0.91093
+    fixed-weight gap at last (epoch 40): val BCE 0.39009 - train BCE 0.34635 = +0.04374 (E041 0.0157); train AUC 0.92490, val AUC 0.90536
+    CPU time to score the 500,000 validation rows at ema1_best: 30.2 s (E041 seed 1 14.8 s; 3 threads, batches of 16,384, other jobs may be running)
+  rule 3 at stage 1, INFORMATION ONLY (one seed): E041 at 3c = 5.53 seeds 0.911437 (fit A 0.911975, B 0.002979); this seed + E041's three-seed gain +0.001982 = 0.912916 (+0.001480); break-even Gain1 +0.000471; 2026-12-17 form: this seed against E041 at c = 0.910360: +0.000575
+
+STAGE 1: stage 2 (seeds 2 and 3) for the width then the depth arms; the combined size (width 128 and 8 blocks, ParT's, about 4.3 times E041's step time) comes next

@@ -1,0 +1,95 @@
+/Users/alexcampbell/Documents/HeptapodAgenticAI-Example/analysis/e001_val_slices.py:60: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:219.)
+  Xt = torch.from_numpy(X)
+val rows (10000000, 10500000): n=500,000, positive fraction 0.530222
+
+1. checks
+  dn6 s1: stop epoch 903, AUC stored 0.8896072, recomputed from the saved scores 0.8896072; CPU recompute of last.pt 0.8896072 (max |score diff| vs saved MPS 1.1e-05); last.pt stored epoch 903
+  dn6 s2: stop epoch 804, AUC stored 0.8887053, recomputed from the saved scores 0.8887053; CPU recompute of last.pt 0.8887053 (max |score diff| vs saved MPS 8.1e-06); last.pt stored epoch 804
+  dn6 s3: stop epoch 783, AUC stored 0.8886984, recomputed from the saved scores 0.8886984; CPU recompute of last.pt 0.8886984 (max |score diff| vs saved MPS 9.4e-06); last.pt stored epoch 783
+  dn6 s4: stop epoch 806, AUC stored 0.8879167, recomputed from the saved scores 0.8879167; CPU recompute of last.pt 0.8879167 (max |score diff| vs saved MPS 1.0e-05); last.pt stored epoch 806
+  dn6 s5: stop epoch 849, AUC stored 0.8914020, recomputed from the saved scores 0.8914020; CPU recompute of last.pt 0.8914020 (max |score diff| vs saved MPS 9.8e-06); last.pt stored epoch 849
+  dn4 s1: stop epoch 893, AUC stored 0.8807169, recomputed from the saved scores 0.8807169
+  dn4 s2: stop epoch 885, AUC stored 0.8857355, recomputed from the saved scores 0.8857355
+  dn4 s3: stop epoch 869, AUC stored 0.8828382, recomputed from the saved scores 0.8828382
+  dn4 s4: stop epoch 843, AUC stored 0.8829694, recomputed from the saved scores 0.8829694
+  dn4 s5: stop epoch 884, AUC stored 0.8830887, recomputed from the saved scores 0.8830887
+
+2. aggregate at the protocol checkpoint (the registered rule is the Welch test of analysis/e004_test_readout.py --validation; this section is descriptive)
+  dn6: five-seed val AUC 0.889266 +- 0.001336
+  dn4: five-seed val AUC 0.883070 +- 0.001782
+  every 6-layer model against every 4-layer model on the same events (paired DeLong, 25 pairs): differences +0.00218 to +0.01069 (median +0.00586), z 13.6 to 53.6; positive in 25/25
+
+3. seed spread at the protocol checkpoint
+  dn6: SD 0.00134, 95% CI [0.00080, 0.00384], range 0.00349; deviations from the five-seed mean s1 +0.00034, s2 -0.00056, s3 -0.00057, s4 -0.00135, s5 +0.00214
+      standardized s1 +0.26, s2 -0.42, s3 -0.42, s4 -1.01, s5 +1.60; Grubbs G 1.60 against the critical 1.715 (n 5, alpha 0.05, two-sided)
+      each seed against the other four (prediction t, df 3, two-sided p, uncorrected): s1 +0.00043, t +0.25 (p 0.819); s2 -0.00070, t -0.42 (p 0.704); s3 -0.00071, t -0.42 (p 0.700); s4 -0.00169, t -1.19 (p 0.321); s5 +0.00267, t +3.46 (p 0.041)
+  dn4: SD 0.00178, 95% CI [0.00107, 0.00512], range 0.00502; deviations from the five-seed mean s1 -0.00235, s2 +0.00267, s3 -0.00023, s4 -0.00010, s5 +0.00002
+      standardized s1 -1.32, s2 +1.50, s3 -0.13, s4 -0.06, s5 +0.01; Grubbs G 1.50 against the critical 1.715 (n 5, alpha 0.05, two-sided)
+      each seed against the other four (prediction t, df 3, two-sided p, uncorrected): s1 -0.00294, t -1.89 (p 0.155); s2 +0.00333, t +2.64 (p 0.078); s3 -0.00029, t -0.13 (p 0.908); s4 -0.00013, t -0.05 (p 0.960); s5 +0.00002, t +0.01 (p 0.992)
+  variance ratio 6-layer / 4-layer 0.56, F(4, 4) two-sided p 0.59 (descriptive)
+  E004 seed 5 on E003's scale: +0.00214 from its five-seed mean = +1.20 E003 SDs; +0.00267 from the mean of seeds 1-4 = +1.50 E003 SDs. E003's deviations from its five-seed mean: s1 -0.00235, s2 +0.00267, s3 -0.00023, s4 -0.00010, s5 +0.00002; from the mean of the other four: s1 -0.00294, s2 +0.00333, s3 -0.00029, s4 -0.00013, s5 +0.00002
+  E004 pairwise paired DeLong (row minus column): s2-s1 -0.00090 +- 0.00016 (z -5.7); s3-s1 -0.00091 +- 0.00015 (z -5.9); s4-s1 -0.00169 +- 0.00016 (z -10.4); s5-s1 +0.00179 +- 0.00015 (z +11.7); s3-s2 -0.00001 +- 0.00015 (z -0.0); s4-s2 -0.00079 +- 0.00015 (z -5.2); s5-s2 +0.00270 +- 0.00016 (z +16.9); s4-s3 -0.00078 +- 0.00016 (z -4.9); s5-s3 +0.00270 +- 0.00016 (z +17.4); s5-s4 +0.00349 +- 0.00016 (z +21.3)
+
+4. seed agreement and the five-seed score ensembles (diagnostic only)
+  dn6: logit Pearson over the 10 pairs 0.9737-0.9772 (mean 0.9757); decisions differ on 0.0659 of events; ensemble AUC 0.89342 [0.89256, 0.89427], minus the best seed (s5) +0.00202 +- 0.00010 (z 20.1), minus the five-seed mean +0.00415
+  dn4: logit Pearson over the 10 pairs 0.9719-0.9793 (mean 0.9766); decisions differ on 0.0659 of events; ensemble AUC 0.88707 [0.88618, 0.88795], minus the best seed (s2) +0.00133 +- 0.00011 (z 12.6), minus the five-seed mean +0.00400
+  across depths: logit Pearson over the 25 pairs 0.9634-0.9756 (mean 0.9711); 6-layer ensemble minus 4-layer ensemble +0.00635 +- 0.00010 (z 61.4)
+
+5. calibration (20 equal-count bins of the score)
+  dn6: ECE 0.0038 / 0.0075 / 0.0046 / 0.0064 / 0.0049 (mean 0.0054); mean predicted 0.5288 / 0.5362 / 0.5309 / 0.5273 / 0.5307 (observed 0.5302); per-bin deviations -0.015 to +0.016
+  dn4: ECE 0.0036 / 0.0048 / 0.0025 / 0.0030 / 0.0030 (mean 0.0034); mean predicted 0.5273 / 0.5259 / 0.5293 / 0.5300 / 0.5289 (observed 0.5302); per-bin deviations -0.015 to +0.009
+
+6. AUC within bins of the input (deciles; b-tags: jets with b-tag > 0, capped at 3; the split has 0, 1 or 2)
+  dn6: hardest bins at the stop (five-seed mean within-bin AUC; whole split 0.8893):
+    m_wwbb bin 1 (n 50,000, signal fraction 0.496): 0.8210 (0.8219 0.8203 0.8208 0.8185 0.8236)
+    m_wbb bin 1 (n 50,000, signal fraction 0.436): 0.8227 (0.8233 0.8218 0.8226 0.8205 0.8251)
+    m_bb bin 1 (n 50,000, signal fraction 0.414): 0.8247 (0.8243 0.8245 0.8234 0.8239 0.8276)
+    n_btag bin 0 (n 4,652, signal fraction 0.627): 0.8289 (0.8310 0.8280 0.8275 0.8296 0.8286)
+    m_bb bin 2 (n 50,000, signal fraction 0.467): 0.8413 (0.8429 0.8400 0.8410 0.8389 0.8438)
+    jet1_pt bin 1 (n 49,981, signal fraction 0.480): 0.8466 (0.8474 0.8454 0.8456 0.8453 0.8494)
+    m_jj bin 9 (n 50,000, signal fraction 0.527): 0.8485 (0.8493 0.8470 0.8472 0.8460 0.8529)
+    m_wbb bin 2 (n 49,999, signal fraction 0.467): 0.8508 (0.8517 0.8501 0.8495 0.8496 0.8531)
+    the three lowest bins per seed: s1 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s2 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s3 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s4 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s5 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']
+  dn4: hardest bins at the stop (five-seed mean within-bin AUC; whole split 0.8831):
+    m_wwbb bin 1 (n 50,000, signal fraction 0.496): 0.8119 (0.8090 0.8166 0.8106 0.8115 0.8119)
+    m_wbb bin 1 (n 50,000, signal fraction 0.436): 0.8138 (0.8105 0.8185 0.8128 0.8136 0.8135)
+    m_bb bin 1 (n 50,000, signal fraction 0.414): 0.8162 (0.8138 0.8193 0.8156 0.8168 0.8157)
+    n_btag bin 0 (n 4,652, signal fraction 0.627): 0.8222 (0.8210 0.8260 0.8214 0.8202 0.8222)
+    m_bb bin 2 (n 50,000, signal fraction 0.467): 0.8331 (0.8299 0.8366 0.8325 0.8333 0.8332)
+    m_jj bin 9 (n 50,000, signal fraction 0.527): 0.8379 (0.8326 0.8427 0.8374 0.8380 0.8387)
+    jet1_pt bin 1 (n 49,981, signal fraction 0.480): 0.8393 (0.8376 0.8413 0.8386 0.8398 0.8389)
+    m_wbb bin 2 (n 49,999, signal fraction 0.467): 0.8421 (0.8389 0.8459 0.8414 0.8423 0.8422)
+    the three lowest bins per seed: s1 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s2 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s3 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s4 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']; s5 ['m_wwbb:1', 'm_wbb:1', 'm_bb:1']
+  depth gain per bin (five-seed means, 6-layer minus 4-layer; whole split +0.00620): 130 decile bins +0.0039 to +0.0111 (median +0.0064); positive in 130/130; Welch p < 0.05 (uncorrected) in 130/130; correlation with the 4-layer within-bin AUC -0.79; b-tag multiplicity 0: 0.8222 -> 0.8289 (+0.0068, n 4,652), 1: 0.8606 -> 0.8665 (+0.0059, n 96,197), 2: 0.8872 -> 0.8935 (+0.0063, n 399,151)
+    smallest gains: m_jj:4 +0.0039 (4-layer 0.9171); m_jj:5 +0.0043 (4-layer 0.9104); lepton_pt:10 +0.0043 (4-layer 0.9199); jet1_pt:10 +0.0043 (4-layer 0.9394); m_jj:3 +0.0044 (4-layer 0.9114)
+    largest gains: m_jj:10 +0.0111 (4-layer 0.8567); m_jj:9 +0.0106 (4-layer 0.8379); m_wwbb:1 +0.0091 (4-layer 0.8119); m_wbb:1 +0.0089 (4-layer 0.8138); m_bb:9 +0.0088 (4-layer 0.8584)
+    per input, gain in decile 1 / decile 10 (min-max over the ten): m_jj +0.0067/+0.0111 (+0.0039-+0.0111); m_jjj +0.0057/+0.0084 (+0.0057-+0.0084); m_lv +0.0054/+0.0067 (+0.0054-+0.0067); m_jlv +0.0078/+0.0071 (+0.0052-+0.0078); m_bb +0.0085/+0.0075 (+0.0049-+0.0088); m_wbb +0.0089/+0.0058 (+0.0052-+0.0089); m_wwbb +0.0091/+0.0053 (+0.0053-+0.0091); lepton_pt +0.0072/+0.0043 (+0.0043-+0.0073); missing_energy_magnitude +0.0059/+0.0056 (+0.0056-+0.0068); jet1_pt +0.0074/+0.0043 (+0.0043-+0.0075); jet2_pt +0.0058/+0.0052 (+0.0052-+0.0071); jet3_pt +0.0064/+0.0052 (+0.0052-+0.0067); jet4_pt +0.0060/+0.0056 (+0.0056-+0.0071)
+  share of the five-seed log-loss gain per bin / its share of events: deciles 0.79-1.52; b-tag bins 0.72/0.79/1.05; mean log-loss 4-layer 0.42595, 6-layer 0.41568
+  E004 seed 5 minus the mean of seeds 1-4, within-bin AUC: whole split +0.00267; 130 decile bins +0.0014 to +0.0055 (median +0.0027); same sign as the whole split in 130/130; lowest ['m_jj:3 +0.0014', 'm_jj:4 +0.0015', 'jet1_pt:10 +0.0016']; highest ['m_bb:8 +0.0043', 'm_jj:10 +0.0053', 'm_jj:9 +0.0055']; b-tag bins -0.0004/+0.0028/+0.0027
+  for scale, E003 seed 2 minus the mean of its other four: whole split +0.00333; bins +0.0019 to +0.0060 (median +0.0034); same sign in 130/130
+
+7. region of the score (five-seed means)
+  signal efficiency at background efficiency 0.001: 4-layer 0.0961 +- 0.0040, 6-layer 0.1052 +- 0.0039 (+0.0091)
+  signal efficiency at background efficiency 0.01: 4-layer 0.2731 +- 0.0044, 6-layer 0.2851 +- 0.0027 (+0.0121)
+  signal efficiency at background efficiency 0.1: 4-layer 0.6466 +- 0.0048, 6-layer 0.6635 +- 0.0034 (+0.0169)
+  signal efficiency at background efficiency 0.3: 4-layer 0.8744 +- 0.0024, 6-layer 0.8840 +- 0.0019 (+0.0096)
+  signal efficiency at background efficiency 0.5: 4-layer 0.9572 +- 0.0015, 6-layer 0.9617 +- 0.0009 (+0.0045)
+  share of the depth gain in AUC by background-efficiency band: 0.0-0.01 0.02, 0.01-0.1 0.24, 0.1-0.3 0.42, 0.3-0.6 0.27, 0.6-1.0 0.05
+  log-loss gain by decile of the 4-layer ensemble's score (share / uniform): 0.21 0.68 1.31 1.64 1.69 1.55 1.39 0.93 0.42 0.17
+
+8. BCE over the 10M training rows at fixed weights (mps) vs val BCE (the stop's final weights)
+  dn6 s1: train 0.40534 val 0.41501 gap +0.00968
+  dn6 s2: train 0.40725 val 0.41669 gap +0.00944
+  dn6 s3: train 0.40771 val 0.41659 gap +0.00888
+  dn6 s4: train 0.40764 val 0.41807 gap +0.01043
+  dn6 s5: train 0.40233 val 0.41205 gap +0.00972
+  dn6: gap five-seed mean +0.00963 +- 0.00056
+  dn4 s1: train 0.42500 val 0.42986 gap +0.00486
+  dn4 s2: train 0.41478 val 0.42156 gap +0.00678
+  dn4 s3: train 0.42120 val 0.42629 gap +0.00508
+  dn4 s4: train 0.42086 val 0.42610 gap +0.00523
+  dn4 s5: train 0.42095 val 0.42594 gap +0.00500
+  dn4: gap five-seed mean +0.00539 +- 0.00079
+  6-layer minus 4-layer: train BCE -0.01451, val BCE -0.01027, gap +0.00424
+
+wrote reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e004_val_slices.json

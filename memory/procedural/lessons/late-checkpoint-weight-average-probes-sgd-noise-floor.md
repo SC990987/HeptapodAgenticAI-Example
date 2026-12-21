@@ -1,11 +1,11 @@
 ---
 type: lesson
 id: late-checkpoint-weight-average-probes-sgd-noise-floor
-title: Average the weights of two late checkpoints to test whether a run is limited
-  by SGD noise
+title: 'Baldi DN under SGD: averaging two snapshots 20 epochs apart reads noisy on the
+  momentum-ramp plateau and converged on the learning-rate floor, by a rule registered in advance'
 kind: strategy
-status: supported
-scope: [higgs, tanh-mlp, sgd-momentum, baldi2014-schedule]
+status: validated
+scope: [higgs, baldi2014-dn-tanh-4-5x300, sgd-momentum-0.99, batch-100, per-step-exp-lr-decay-to-floor]
 evidence:
 - E001-reproduce-table-1-dn-complete-under-both
 - run:baldi2014-dn-all-200/e5ba492053-s1
@@ -22,29 +22,47 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s5
 - E019-weight-decay-2e-2-at-120-epochs-the-regi
 - E022-final-model-of-i002-weight-decay-2e-2-at
-sources: ['arxiv:2310.07831']
+- E004-6-layer-dn-5-hidden-layers-of-300-under
+- E005-validate-the-late-checkpoint-weight-aver
+- run:baldi2014-dn6-all-published/0e71ceec0f-s1
+- run:baldi2014-dn6-all-published/0e71ceec0f-s2
+- run:baldi2014-dn6-all-published/0e71ceec0f-s3
+- run:baldi2014-dn6-all-published/0e71ceec0f-s4
+- run:baldi2014-dn6-all-published/0e71ceec0f-s5
+sources: ['arxiv:2310.07831', 'arxiv:1402.4735']
 created: '2026-12-10'
-updated: '2026-12-15'
+updated: '2026-12-21'
 ---
 
 ## Lesson
-Before calling a plateaued SGD run converged, average the weights of two of its late checkpoints and score the
-average on validation; it takes seconds and no training. Read the size of the gain, not its sign or its z. In the
-origin project (five seeds in each state) the weight average beat the better checkpoint by +0.0009 to +0.0025 val
-AUC at epoch 200, where the runs were still noise-limited (annealing later added +0.0153 to +0.0189), and by only
-+0.00001 to +0.00003 at the 2014-rule stop, after the anneal. The average beat both checkpoints in all ten pairs,
-and the paired z exceeded 3 in one annealed pair (z 3.4), so "beats both" and "significant" do not separate the two
-states. No threshold on the size has passed a test fixed in advance: the one registered (more than +0.001 and
-z > 3 in every seed at epoch 200) failed in one of three seeds (+0.00091). The probe flags a large noise floor; it
-does not size what annealing will return.
+On the Baldi et al. DN under its SGD recipe (tanh hidden layers of 300, batch 100, momentum rising to 0.99 over 200
+epochs, learning rate decayed at every step to a floor of 1e-6, reached near epoch 541), average the weights of two
+snapshots that no selection touched, 20 epochs apart, and score the average on validation. With G the gain of the
+average over the better snapshot and s the SD over the seeds of the val AUC at the protocol checkpoint, the rule
+registered before E004's runs reads a pair noisy if G >= 0.25 s and its paired DeLong z > 3, converged if
+G < 0.05 s, and inconclusive otherwise. On E004's five seeds (five hidden layers of 300) it read epochs 180/200, on
+the momentum-ramp plateau, noisy in all five (G 1.59-3.06 s, z 19.7-32.9) and the last pair before the 2014-rule
+stop, on the floor, converged in all five (G 0.022-0.049 s), as predicted (E005). Read the size of G against s, not
+its sign or its z: the average beat both snapshots in every pair measured, and z > 3 also held in three of the five
+converged pairs. "Converged" means G < 0.05 s, not that the run has stopped improving (E004's val loss still fell on
+the floor), and the probe does not size what annealing will return (on the 4-layer DN a +0.004 probe preceded a
++0.018 anneal).
 
 ## Status
-`supported`, not `validated` (rigor review, 2026-12-12): the only threshold registered in advance failed in one
-seed, and the sign and significance of the gain do not separate the noisy state from the annealed one. To validate
-it, write a rule before the data. Pair: two snapshots that no selection touched, a fixed number of epochs apart, on
-a plateau. Threshold: a minimum gain set relative to a noise scale measured in the same run, plus z > 3. Then test
-the rule on runs not used to set it, in at least two seeds; for example `dn6_all`, with snapshots kept over epochs
-180-200 and at its 2014-rule stop.
+`validated` on 2026-12-21, for the claim above only: E005's rule, registered on 2026-12-13 before E004's runs
+existed, held on all five seeds (`analysis/e005_probe_validation.py`, SHA-256 0e8b7a58...f252a9; rigor review accept
+with caveats). Not promoted to global memory: the validation covers one network family, one recipe and one
+validation split. Its limits (E005, Analysis; `analysis/e005_posthoc_sensitivity.py`, post hoc):
+- The converged side has little margin. The prediction holds only while the true seed SD exceeds 0.656 times the
+  measured s (fiducial probability 0.054 that it does not); seed 5's pair read converged only for s above 0.985
+  times the measured value; and one of 30 floor pairs read inconclusive (G 0.0539 s). A reading near 0.05 s does not
+  separate converged from inconclusive reliably.
+- E004's seed k draws the same minibatch order as E003's seed k, the runs the thresholds were chosen on; only the two
+  ends of the schedule were tested; and s came from the same five finished runs, so the rule classified afterwards
+  (E003's s, borrowed, gives the same readings).
+- Before E005 (rigor review, 2026-12-12) the lesson was `supported` only: the one threshold registered on E001-E003
+  (more than +0.001 and z > 3 at epoch 200 in every seed) failed in one of three seeds (+0.00091), which is why the
+  rule reads G against a noise scale.
 
 ## When it applies (and when it does not)
 - Applies to checkpoints of one continuous run, late in training, on a plateau. The weight average beat both
@@ -66,12 +84,14 @@ the rule on runs not used to set it, in at least two seeds; for example `dn6_all
 - Other signs of the same state, seen in E001: a plateau while the effective step lr/(1−μ) stops falling;
   epoch-to-epoch val AUC noise on a fixed validation set; seeds whose mean predicted probability is offset from
   the base rate in opposite directions.
-- Measured only on the HIGGS 4×300 tanh DN with SGD and momentum (five seeds in each state: E001, E003 and the
-  consolidation probe). There a +0.004 probe preceded a +0.018 anneal: do not read the probe as an estimate of
+- Measured on the HIGGS tanh DN with four hidden layers of 300 (five seeds in each state: E001, E003 and the
+  consolidation probe) and with five (E004's five seeds, E005), under the same SGD recipe. Outside the validated
+  claim: other networks, optimizers or schedules, mid-anneal states (epochs 200-541 here), and a noise scale s taken
+  from other runs. There a +0.004 probe preceded a +0.018 anneal: do not read the probe as an estimate of
   what annealing will give.
 - The gain from annealing depends on the problem (none on DLRM in arxiv:2310.07831, Table `tab:classical`); the
   probe says the run is noise-limited, not how much a schedule change will return.
-- Under AdamW, one observation (E019, 2026-12-15; 5x512 SiLU, weight decay 2e-2, 120-epoch cosine;
+- Outside the validated claim: under AdamW, one observation (E019, 2026-12-15; 5x512 SiLU, weight decay 2e-2, 120-epoch cosine;
   `analysis/i002_confirm_diagnosis.py`, section 2): the logged 1-epoch weight EMA read 0.0056-0.0069 val AUC above
   the live weights at its best epochs (85-88 of 120), close to the DN's +0.0062 to +0.0075 at epochs 201-205.
   Unlike the DN's, the EMA's own val AUC then fell by 0.0042-0.0054 by epoch 120, so in mid-anneal the gap also
@@ -126,14 +146,29 @@ the rule on runs not used to set it, in at least two seeds; for example `dn6_all
   still noise-limited, which is why a rule read on them hides the decline (lesson
   read-annealed-adamw-decline-on-a-weight-ema).
 
+- E005 (2026-12-21; E004's five runs, rule registered on 2026-12-13; `analysis/e005_probe_validation.py`, output
+  `reports/E005-validate-the-late-checkpoint-weight-aver/tables/e005_probe_validation.txt`; validation only):
+  s = 0.001336. Pair (i), epochs 180/200: noisy in 5 of 5 (G +0.002126 to +0.004082, 1.59-3.06 s, z 19.7-32.9).
+  Pair (ii), E-20/E with E the last multiple of 10 before the stop: converged in 5 of 5 (G +0.000029 to +0.000066,
+  0.022-0.049 s, z 2.66-4.91). Post hoc: E-10/E also converged in 5 of 5; 29 of 30 floor pairs 20 epochs apart
+  converged (`analysis/e005_posthoc_sensitivity.py`).
+
 ## How to apply
+- The validated rule (E005): keep a snapshot every 10 epochs (`runtime.snapshot_every_epochs: 10`,
+  `runtime.keep_snapshots`); take two that no selection touched, 20 epochs apart (a spacing specific to this
+  schedule); average them key by key and score the validation split, with the paired DeLong test of the average
+  against the better snapshot (`analysis/e005_probe_validation.py`, functions `probe` and `reading`). s is the SD
+  (n - 1) over at least five seeds of the val AUC at the protocol checkpoint. Noisy: G >= 0.25 s and z > 3;
+  converged: G < 0.05 s; otherwise inconclusive.
 - Load two `checkpoints/*.pt` state dicts, average them key by key, and score the validation split. See
   `analysis/consolidation_probe.py` or `analysis/e001_val_slices.py`, section 4: both only read checkpoints and
   write nothing into run directories.
 - Keep late snapshots (`runtime.keep_snapshots`, `runtime.snapshot_every_epochs`), so that the pair does not
   depend on the val-selected `best` and its separation can be fixed in advance.
-- During training, a weight EMA gives a continuous reading (`train.ema_windows_epochs`, logged as `auc_ema<k>`).
+- Outside the validated claim, the weight EMA: during training it gives a continuous reading (`train.ema_windows_epochs`, logged as `auc_ema<k>`).
   Read its size: in the origin project EMA minus live was +0.0062 to +0.0075 at epochs 201-205 (1-epoch EMA, while
   noise-limited) and +0.000043 to +0.000076 at the stop (20-epoch EMA), which was still 3.5-5.6 paired DeLong SE.
   A criterion such as "the gap falls within one SE" is never met there; judge the gap's size against the gains
-  that matter, not its significance.
+  that matter, not its significance. The rule's thresholds do not carry over: in E004 the 20-epoch EMA minus the
+  live weights at the stop was 0.018-0.095 s, so four of five seeds would read inconclusive by its G thresholds
+  (`analysis/e005_posthoc_sensitivity.py`, section 6).

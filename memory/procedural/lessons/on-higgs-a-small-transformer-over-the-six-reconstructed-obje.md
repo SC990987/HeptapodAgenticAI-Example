@@ -7,14 +7,25 @@ kind: strategy
 status: supported
 scope: [higgs, collider-events, object-transformer, transformer, pairwise-features,
   adamw, cosine-schedule, weight-ema]
-evidence: [E034-transformer-over-the-six-objects-with-th, E041-object-transformer-with-part-pair-featur,
-  E035-i006-screen-control-batchnorm-mlp-weight, E031-five-seed-validation-ensemble-of-e028-a,
-  E045-final-ensemble-q018-s-transformer-seeds, 'script:analysis/q018_rules.py', 'script:analysis/q018_curves.py',
-  'script:analysis/q018_fit_gap.py', 'script:analysis/q018_slices.py', E047-validation-auc-against-the-number-of-tra,
-  'script:analysis/e047_learning_curve.py']
+evidence:
+- E034-transformer-over-the-six-objects-with-th
+- E041-object-transformer-with-part-pair-featur
+- E035-i006-screen-control-batchnorm-mlp-weight
+- E031-five-seed-validation-ensemble-of-e028-a
+- E045-final-ensemble-q018-s-transformer-seeds
+- script:analysis/q018_rules.py
+- script:analysis/q018_curves.py
+- script:analysis/q018_fit_gap.py
+- script:analysis/q018_slices.py
+- E047-validation-auc-against-the-number-of-tra
+- script:analysis/e047_learning_curve.py
+- E049-capacity-of-the-object-transformer-at-10
+- E050-two-more-e041-seeds-for-the-transformer
+- script:analysis/q020_readout.py
+- script:analysis/q020_diagnosis.py
 sources: ['arxiv:2202.03772', 'arxiv:2211.05143', 'arxiv:2309.01886', 'arxiv:2607.18022']
 created: '2026-12-19'
-updated: '2026-12-20'
+updated: '2026-12-21'
 ---
 
 ## Lesson
@@ -45,8 +56,12 @@ biases added +0.0023 more, although the high-level masses already describe the c
 - The pair biases compute physics quantities from the inputs (masses, angular distances), which this project's task
   allows only since the user's decision of 2026-12-18; they need physical units, which the UCI columns give only up
   to per-column factors (E041, Setup: measured from the given masses).
-- Not tested: other widths or depths, longer schedules (E034's live weights still improved at epoch 40; E041's live
-  val BCE turned up after epoch 36), other learning rates at 40 epochs, other datasets.
+- Larger sizes at the same recipe, one seed each (E049, stage 1): ParT's width (128 with 8 heads, 0.80M parameters)
+  and ParT's depth (8 blocks, 0.41M) read +0.0021 and +0.0019 above E041's three-seed mean at the kept EMA-1, start to
+  overfit at epochs 25-28 (live val BCE minimum; E041: 36) and lose 0.010 and 0.005 of EMA-1 val AUC by epoch 40; their
+  seed noise is stage 2's question.
+- Not tested: longer schedules (E034's live weights still improved at epoch 40; E041's live val BCE turned up after
+  epoch 36), other learning rates at 40 epochs or at the larger sizes, other datasets.
 
 ## Evidence
 - E034 (rule written before the runs; rule 1, supported): kept EMA-1 val AUC 0.906720 ± 0.000310 (n = 3) against the
@@ -79,6 +94,22 @@ biases added +0.0023 more, although the high-level masses already describe the c
   (+0.00716, +0.00463, +0.00354) while the MLP's do not (+0.009 to +0.012), and its fit levels off at 0.914 (0.911 to
   0.921) at its fixed size, a figure that rests on one seed per size below 10M (a change of 0.001 at 2.5M rows moves it
   to 0.910 or 0.921); whether that floor is the model's capacity is untested (`analysis/e047_learning_curve.py`).
+- E049, stage 1 (rule written before the runs; one seed per arm; `analysis/q020_readout.py`, 2026-12-21): ParT's width
+  (128, 8 heads; 801,929 parameters) read 0.911100 and ParT's depth (8 blocks; 406,533) 0.910934 at the kept EMA-1,
+  +0.002116 and +0.001950 over E041's 0.908984 (lead at +0.0006: both go to stage 2), at 2.33 and 1.84 times E041's
+  training time and 3.83 and 1.96 times its multiply-adds per event. Both are above every E041 seed in all 152 slices of
+  at least 40,000 rows, most where E041 is weakest (m_bb decile 0: +0.0043, +0.0039; across slices r +0.61 and +0.60
+  with E041's own gain over E031). At equal running training BCE (0.375) the width's live weights read below all five
+  E041 seeds and the depth's above them (0.90677 and 0.90775 against 0.90710-0.90726); they get there 3-7 epochs
+  earlier, where the 1-epoch EMA's lead over the live weights is larger (+0.0042 and +0.0035 at their kept epochs against
+  +0.0017 to +0.0025). Against E041's five-seed means the width's gain is that larger lead (-0.00002 live, +0.00213 lead)
+  and the depth's three quarters lead, one quarter a better live fit (+0.00052, +0.00143). From epochs 25 and 28 on they
+  overfit (fixed-weight gap at the final weights +0.0756 and +0.0437 against
+  E041's +0.0157; `analysis/q020_diagnosis.py`).
+- E050 (rule written before the runs; supported, 2026-12-21): E041's seeds 4 and 5 read 0.909141 and 0.908900 (five
+  seeds 0.908999 ± 0.000156); the mean of the five, T5, read 0.911383, +0.000446 over the three-seed T (paired DeLong
+  SE 0.000028). The k-seed ensembles (k = 1-5: 0.908999, 0.910480, 0.910981, 0.911232, 0.911383) fit
+  AUC(k) = 0.911975 - 0.002979/k.
 
 ## How to apply
 - `model.kind: objformer` (`src/higgs/objformer.py`), `configs/modern/e034_objformer.yaml`; with pair biases
@@ -89,8 +120,12 @@ biases added +0.0023 more, although the high-level masses already describe the c
   10M (two seeds each: 0.00054 at 2.5M and 0.00227 at 5M against 0.00013 at 10M; F-test p 0.057 and 0.003).
 - Pick the learning rate with a short check at the full data (10 epochs, cosine fitted to them), then run 40 epochs;
   keep the 1-epoch weight EMA at its best val AUC (`runtime.ema_keep_best: true`), which peaks before the end of the
-  anneal (epochs 30-34 of 40) mainly because its averaging lead vanishes as the lr reaches its floor.
+  anneal (epochs 30-34 of 40) mainly because its averaging lead vanishes as the lr reaches its floor. In E049's two
+  single runs at ParT's width and depth it mattered more: the EMA-1 peaked at epochs 24-27 and the final live weights
+  read 0.0103 and 0.0056 below it, against 0.0011 for E041.
 - Ensemble transformer seeds rather than mixing in the MLPs: E041's three seeds averaged read +0.001954 over their
   mean member on validation, while E028's five MLPs mixed in at half the weight cost 0.002054 (paired DeLong SE
   0.000073; E045), although the two architectures err in different events (rank correlation 0.964-0.968 against
-  0.983-0.986 between MLP seeds). Whether a small MLP share helps is E048's question.
+  0.983-0.986 between MLP seeds). Whether a small MLP share helps is E048's question. Five seeds read +0.002384 over
+  their mean member and +0.000446 over three (E050); the fit AUC(k) = A - B/k extrapolates to a limit
+  about +0.0006 above five seeds (an extrapolation from five seeds, not a bound).

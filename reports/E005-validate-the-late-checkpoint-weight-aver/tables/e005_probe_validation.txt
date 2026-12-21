@@ -1,0 +1,28 @@
+E005 registered probe: two unselected snapshots 20 epochs apart, their weight average against the better of the two, on E004's five runs (validation split only, CPU)
+Rule: memory/experiments/E005-validate-the-late-checkpoint-weight-aver.md, 'Rule, fixed 2026-12-13 before any E004 run exists'. Validation rows 500,000 (positive fraction 0.530222).
+
+Noise scale: s = the SD (n - 1) over the five seeds of the val AUC at the protocol checkpoint (eval/val.json, final weights at the stop):
+  s1 0.889607 (epoch 903); s2 0.888705 (epoch 804); s3 0.888698 (epoch 783); s4 0.887917 (epoch 806); s5 0.891402 (epoch 849)
+  s = 0.001336: noisy needs G >= 0.25 s = 0.000334 and z > 3; converged needs G < 0.05 s = 0.000067.
+
+| seed | stop | E | pair | epochs A / B | AUC(wA) | AUC(wB) | better | AUC(w) | G | G / s | SE | z | reading |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 903 (2014 rule) | 900 | (i) | 180 / 200 | 0.869920 | 0.869397 | 180 | 0.874002 | +0.004082 | +3.056 | 0.000124 | 32.92 | noisy |
+|  |  |  | (ii) | 880 / 900 | 0.889621 | 0.889626 | 900 | 0.889670 | +0.000044 | +0.033 | 0.000011 | 4.11 | converged |
+| 2 | 804 (2014 rule) | 800 | (i) | 180 / 200 | 0.872716 | 0.871480 | 180 | 0.875036 | +0.002320 | +1.737 | 0.000100 | 23.11 | noisy |
+|  |  |  | (ii) | 780 / 800 | 0.888610 | 0.888632 | 800 | 0.888660 | +0.000029 | +0.022 | 0.000010 | 2.94 | converged |
+| 3 | 783 (2014 rule) | 780 | (i) | 180 / 200 | 0.870019 | 0.871490 | 200 | 0.873615 | +0.002126 | +1.591 | 0.000108 | 19.71 | noisy |
+|  |  |  | (ii) | 760 / 780 | 0.888728 | 0.888684 | 760 | 0.888757 | +0.000030 | +0.022 | 0.000011 | 2.66 | converged |
+| 4 | 806 (2014 rule) | 800 | (i) | 180 / 200 | 0.872064 | 0.871145 | 180 | 0.875609 | +0.003545 | +2.654 | 0.000109 | 32.47 | noisy |
+|  |  |  | (ii) | 780 / 800 | 0.887904 | 0.887923 | 800 | 0.887959 | +0.000036 | +0.027 | 0.000011 | 3.39 | converged |
+| 5 | 849 (2014 rule) | 840 | (i) | 180 / 200 | 0.872568 | 0.872257 | 180 | 0.876068 | +0.003500 | +2.621 | 0.000107 | 32.86 | noisy |
+|  |  |  | (ii) | 820 / 840 | 0.891398 | 0.891416 | 840 | 0.891482 | +0.000066 | +0.049 | 0.000013 | 4.91 | converged |
+
+G = AUC(w) - max(AUC(wA), AUC(wB)), w = (wA + wB) / 2; better: the epoch of the better snapshot; z: paired DeLong of w against it (SE its standard error).
+Pair (i), epochs 180 / 200: noisy in 5 of 5, inconclusive in 0, converged in 0.
+Pair (ii), epochs E-20 / E: converged in 5 of 5, inconclusive in 0, noisy in 0.
+
+PREDICTION HOLDS: pair (i) noisy in at least 4 of 5 (yes), pair (ii) converged in at least 4 of 5 (yes), no inversion (yes).
+LESSON OUTCOME (validated): the lesson is validated with this rule as its How to apply (after the rigor review).
+
+(CPU, 3 threads, torch 2.11.0, 30.4 s, 2026-12-21T07:28:11-0600)

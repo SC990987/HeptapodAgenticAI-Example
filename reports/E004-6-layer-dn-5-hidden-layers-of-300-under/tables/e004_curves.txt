@@ -1,0 +1,172 @@
+1. protocol checkpoint (final weights at the 2014-rule stop, eval/val.json) and the rule replayed
+  s1: stop epoch 903 (early_stopping), val AUC 0.889607 (live AUC logged at the last epoch 0.889607); replay: stop 903, first trigger 88, post-2015 358, signals 200 -> matches the run
+  s2: stop epoch 804 (early_stopping), val AUC 0.888705 (live AUC logged at the last epoch 0.888705); replay: stop 804, first trigger 64, post-2015 286, signals 200 -> matches the run
+  s3: stop epoch 783 (early_stopping), val AUC 0.888698 (live AUC logged at the last epoch 0.888698); replay: stop 783, first trigger 86, post-2015 427, signals 200 -> matches the run
+  s4: stop epoch 806 (early_stopping), val AUC 0.887917 (live AUC logged at the last epoch 0.887917); replay: stop 806, first trigger 98, post-2015 299, signals 200 -> matches the run
+  s5: stop epoch 849 (early_stopping), val AUC 0.891402 (live AUC logged at the last epoch 0.891402); replay: stop 849, first trigger 44, post-2015 358, signals 200 -> matches the run
+
+2. secondary readouts (live val AUC); E003 (4 hidden layers) below each block for the same seeds
+  E004 s1: first trigger ep 88 0.86318 | ep200 0.86940 | post-2015 ep 358 0.88726 | lr floor ep 541 0.88949 | stop ep 903 0.88961 | 200->stop +0.02021, floor->stop +0.00011 | 50/90/99% of the 200->stop gain by epochs 260/374/517
+  E004 s2: first trigger ep 64 0.85778 | ep200 0.87148 | post-2015 ep 286 0.88062 | lr floor ep 541 0.88856 | stop ep 804 0.88871 | 200->stop +0.01723, floor->stop +0.00015 | 50/90/99% of the 200->stop gain by epochs 275/386/541
+  E004 s3: first trigger ep 86 0.86313 | ep200 0.87149 | post-2015 ep 427 0.88801 | lr floor ep 541 0.88866 | stop ep 783 0.88870 | 200->stop +0.01721, floor->stop +0.00004 | 50/90/99% of the 200->stop gain by epochs 264/379/506
+  E004 s4: first trigger ep 98 0.86217 | ep200 0.87114 | post-2015 ep 299 0.88172 | lr floor ep 541 0.88783 | stop ep 806 0.88792 | 200->stop +0.01677, floor->stop +0.00009 | 50/90/99% of the 200->stop gain by epochs 269/384/522
+  E004 s5: first trigger ep 44 0.85386 | ep200 0.87226 | post-2015 ep 358 0.88929 | lr floor ep 541 0.89137 | stop ep 849 0.89140 | 200->stop +0.01915, floor->stop +0.00003 | 50/90/99% of the 200->stop gain by epochs 262/371/492
+  E004 auc_first_trigger : 5-seed mean 0.86002 +- 0.00410
+  E004 auc_200           : 5-seed mean 0.87115 +- 0.00106
+  E004 auc_post2015      : 5-seed mean 0.88538 +- 0.00393
+  E004 auc_lr_floor      : 5-seed mean 0.88918 +- 0.00136
+  E004 auc_stop          : 5-seed mean 0.88927 +- 0.00134
+  E004 gain_200_to_stop  : 5-seed mean 0.01811 +- 0.00149
+  E004 first_trigger     : [88, 64, 86, 98, 44] (range 44-98)
+  E004 post2015_epoch    : [358, 286, 427, 299, 358] (range 286-427)
+  E004 lr_floor_epoch    : [541, 541, 541, 541, 541] (range 541-541)
+  E004 stop_epoch        : [903, 804, 783, 806, 849] (range 783-903)
+  E003 s1: first trigger ep 67 0.85441 | ep200 0.86311 | post-2015 ep 345 0.87751 | lr floor ep 541 0.88054 | stop ep 893 0.88072 | 200->stop +0.01760, floor->stop +0.00018 | 50/90/99% of the 200->stop gain by epochs 270/382/547
+  E003 s2: first trigger ep 92 0.85740 | ep200 0.86688 | post-2015 ep 339 0.88181 | lr floor ep 541 0.88552 | stop ep 885 0.88574 | 200->stop +0.01885, floor->stop +0.00021 | 50/90/99% of the 200->stop gain by epochs 265/384/558
+  E003 s3: first trigger ep 83 0.85798 | ep200 0.86758 | post-2015 ep 427 0.88194 | lr floor ep 541 0.88269 | stop ep 869 0.88284 | 200->stop +0.01526, floor->stop +0.00014 | 50/90/99% of the 200->stop gain by epochs 271/397/548
+  E003 s4: first trigger ep 62 0.85255 | ep200 0.86461 | post-2015 ep 448 0.88222 | lr floor ep 541 0.88278 | stop ep 843 0.88297 | 200->stop +0.01836, floor->stop +0.00019 | 50/90/99% of the 200->stop gain by epochs 283/384/580
+  E003 s5: first trigger ep 65 0.85404 | ep200 0.86473 | post-2015 ep 337 0.87967 | lr floor ep 541 0.88292 | stop ep 884 0.88309 | 200->stop +0.01835, floor->stop +0.00017 | 50/90/99% of the 200->stop gain by epochs 267/386/537
+  E003 auc_first_trigger : 5-seed mean 0.85528 +- 0.00232
+  E003 auc_200           : 5-seed mean 0.86538 +- 0.00182
+  E003 auc_post2015      : 5-seed mean 0.88063 +- 0.00202
+  E003 auc_lr_floor      : 5-seed mean 0.88289 +- 0.00177
+  E003 auc_stop          : 5-seed mean 0.88307 +- 0.00178
+  E003 gain_200_to_stop  : 5-seed mean 0.01769 +- 0.00143
+  E003 first_trigger     : [67, 92, 83, 62, 65] (range 62-92)
+  E003 post2015_epoch    : [345, 339, 427, 448, 337] (range 337-448)
+  E003 lr_floor_epoch    : [541, 541, 541, 541, 541] (range 541-541)
+  E003 stop_epoch        : [893, 885, 869, 843, 884] (range 843-893)
+  first epoch whose 5-epoch mean live val AUC reaches E003's five-seed protocol value 0.88307:
+    E004 s1 epoch 293, s2 epoch 306, s3 epoch 302, s4 epoch 316, s5 epoch 273
+
+3. stop signals on the val objective (MonitorBased 1e-5, N 10; the 2014 rule stops on the 200th)
+  E004 s1: by 200: 22; 201-541: 25 (new bests 84); floor 542-stop: 153 in 362 epochs (0.42/epoch, new bests 21); still needed at the floor 153; val objective at the floor: slope -1.41e-05/10 ep, residual sd 8.59e-05, new-best threshold 4.31e-06
+  E004 s2: by 200: 47; 201-541: 19 (new bests 84); floor 542-stop: 134 in 263 epochs (0.51/epoch, new bests 14); still needed at the floor 134; val objective at the floor: slope -1.49e-05/10 ep, residual sd 8.35e-05, new-best threshold 4.33e-06
+  E004 s3: by 200: 27; 201-541: 36 (new bests 84); floor 542-stop: 137 in 242 epochs (0.57/epoch, new bests 11); still needed at the floor 137; val objective at the floor: slope -1.53e-05/10 ep, residual sd 8.17e-05, new-best threshold 4.33e-06
+  E004 s4: by 200: 21; 201-541: 19 (new bests 77); floor 542-stop: 160 in 265 epochs (0.60/epoch, new bests 12); still needed at the floor 160; val objective at the floor: slope -1.57e-05/10 ep, residual sd 8.96e-05, new-best threshold 4.34e-06
+  E004 s5: by 200: 20; 201-541: 43 (new bests 72); floor 542-stop: 137 in 308 epochs (0.44/epoch, new bests 19); still needed at the floor 137; val objective at the floor: slope -1.31e-05/10 ep, residual sd 8.61e-05, new-best threshold 4.29e-06
+  E003 s1: by 200: 30; 201-541: 22 (new bests 88); floor 542-stop: 148 in 352 epochs (0.42/epoch, new bests 25); still needed at the floor 148; val objective at the floor: slope -1.29e-05/10 ep, residual sd 6.24e-05, new-best threshold 4.43e-06
+  E003 s2: by 200: 42; 201-541: 29 (new bests 76); floor 542-stop: 129 in 344 epochs (0.38/epoch, new bests 31); still needed at the floor 129; val objective at the floor: slope -1.36e-05/10 ep, residual sd 6.66e-05, new-best threshold 4.37e-06
+  E003 s3: by 200: 30; 201-541: 26 (new bests 86); floor 542-stop: 144 in 328 epochs (0.44/epoch, new bests 22); still needed at the floor 144; val objective at the floor: slope -1.28e-05/10 ep, residual sd 9.13e-05, new-best threshold 4.40e-06
+  E003 s4: by 200: 30; 201-541: 16 (new bests 81); floor 542-stop: 154 in 302 epochs (0.51/epoch, new bests 23); still needed at the floor 154; val objective at the floor: slope -1.69e-05/10 ep, residual sd 7.22e-05, new-best threshold 4.40e-06
+  E003 s5: by 200: 36; 201-541: 30 (new bests 72); floor 542-stop: 134 in 343 epochs (0.39/epoch, new bests 24); still needed at the floor 134; val objective at the floor: slope -1.39e-05/10 ep, residual sd 7.42e-05, new-best threshold 4.40e-06
+
+4. running train loss vs val loss (BCE, no L2 term); gap = val - train; val-loss minimum
+  E004 s1: 191-200: 0.4445/0.4466 (+0.0020) | 391-400: 0.4100/0.4182 (+0.0081) | 532-541: 0.4060/0.4153 (+0.0093) | last10: 0.4055/0.4151 (+0.0096) | min val loss 0.41495 at epoch 893 (stop 903); floor slopes per 100 epochs: val -0.000054, train -0.000122
+  E004 s2: 191-200: 0.4448/0.4475 (+0.0027) | 391-400: 0.4117/0.4193 (+0.0076) | 532-541: 0.4077/0.4169 (+0.0092) | last10: 0.4073/0.4167 (+0.0094) | min val loss 0.41651 at epoch 785 (stop 804); floor slopes per 100 epochs: val -0.000064, train -0.000143
+  E004 s3: 191-200: 0.4464/0.4485 (+0.0021) | 391-400: 0.4122/0.4191 (+0.0069) | 532-541: 0.4082/0.4167 (+0.0085) | last10: 0.4079/0.4166 (+0.0088) | min val loss 0.41645 at epoch 723 (stop 783); floor slopes per 100 epochs: val -0.000053, train -0.000128
+  E004 s4: 191-200: 0.4451/0.4477 (+0.0026) | 391-400: 0.4124/0.4211 (+0.0087) | 532-541: 0.4083/0.4182 (+0.0100) | last10: 0.4078/0.4181 (+0.0103) | min val loss 0.41787 at epoch 772 (stop 806); floor slopes per 100 epochs: val -0.000066, train -0.000146
+  E004 s5: 191-200: 0.4426/0.4447 (+0.0021) | 391-400: 0.4070/0.4147 (+0.0078) | 532-541: 0.4029/0.4122 (+0.0093) | last10: 0.4025/0.4120 (+0.0095) | min val loss 0.41192 at epoch 832 (stop 849); floor slopes per 100 epochs: val -0.000035, train -0.000113
+  E004: running gap over the last 10 epochs, 5-seed mean +0.00951 +- 0.00053
+  E003 s1: 191-200: 0.4557/0.4564 (+0.0007) | 391-400: 0.4287/0.4328 (+0.0042) | 532-541: 0.4256/0.4302 (+0.0046) | last10: 0.4252/0.4299 (+0.0048) | min val loss 0.42982 at epoch 871 (stop 893); floor slopes per 100 epochs: val -0.000077, train -0.000115
+  E003 s2: 191-200: 0.4516/0.4536 (+0.0020) | 391-400: 0.4189/0.4243 (+0.0054) | 532-541: 0.4154/0.4219 (+0.0065) | last10: 0.4149/0.4216 (+0.0067) | min val loss 0.42152 at epoch 875 (stop 885); floor slopes per 100 epochs: val -0.000083, train -0.000129
+  E003 s3: 191-200: 0.4524/0.4528 (+0.0005) | 391-400: 0.4252/0.4289 (+0.0037) | 532-541: 0.4218/0.4266 (+0.0048) | last10: 0.4214/0.4264 (+0.0050) | min val loss 0.42623 at epoch 857 (stop 869); floor slopes per 100 epochs: val -0.000064, train -0.000120
+  E003 s4: 191-200: 0.4561/0.4569 (+0.0008) | 391-400: 0.4250/0.4293 (+0.0044) | 532-541: 0.4215/0.4265 (+0.0050) | last10: 0.4210/0.4261 (+0.0051) | min val loss 0.42600 at epoch 832 (stop 843); floor slopes per 100 epochs: val -0.000121, train -0.000157
+  E003 s5: 191-200: 0.4529/0.4549 (+0.0021) | 391-400: 0.4249/0.4290 (+0.0041) | 532-541: 0.4215/0.4263 (+0.0047) | last10: 0.4211/0.4260 (+0.0049) | min val loss 0.42588 at epoch 872 (stop 884); floor slopes per 100 epochs: val -0.000080, train -0.000116
+  E003: running gap over the last 10 epochs, 5-seed mean +0.00528 +- 0.00080
+  per-layer weight norms (E004), epochs 1 / 200 / 541 / stop ('-': not logged; the code that logs them came after seeds 1-2 and after seed 3's start)
+    s1 (logged at 0 of 903 epochs): none
+    s2 (logged at 0 of 804 epochs): none
+    s3 (logged at 205 of 783 epochs): h1 -/-/-/21.96; h2 -/-/-/23.16; h3 -/-/-/20.27; h4 -/-/-/11.66; h5 -/-/-/5.31; out -/-/-/4.31
+    s4 (logged at 806 of 806 epochs): h1 30.42/28.34/21.99/21.79; h2 19.41/24.74/22.66/22.45; h3 16.84/21.90/20.48/20.25; h4 9.97/12.87/12.96/12.88; h5 5.29/4.62/5.78/5.98; out 0.79/1.34/4.15/4.47
+    s5 (logged at 849 of 849 epochs): h1 30.68/28.75/22.13/21.89; h2 19.51/25.36/23.50/23.24; h3 17.15/22.10/21.22/20.96; h4 10.15/12.57/12.56/12.48; h5 5.09/4.34/5.43/5.65; out 0.68/1.10/4.26/4.61
+
+5. depth gain over epochs: E004 five-seed mean live val AUC minus E003's (common epochs 1-783)
+  epoch    1: 6-layer 0.82812 +- 0.00304, 4-layer 0.82580 +- 0.00254, diff +0.00232 (Welch p 0.23; lowest 6-layer seed minus highest 4-layer seed -0.00359)
+  epoch   10: 6-layer 0.84490 +- 0.00070, 4-layer 0.84149 +- 0.00154, diff +0.00340 (Welch p 0.0048; lowest 6-layer seed minus highest 4-layer seed +0.00076)
+  epoch   25: 6-layer 0.85073 +- 0.00161, 4-layer 0.84613 +- 0.00231, diff +0.00460 (Welch p 0.008; lowest 6-layer seed minus highest 4-layer seed +0.00033)
+  epoch   50: 6-layer 0.85677 +- 0.00145, 4-layer 0.85169 +- 0.00141, diff +0.00507 (Welch p 0.0005; lowest 6-layer seed minus highest 4-layer seed +0.00233)
+  epoch  100: 6-layer 0.86489 +- 0.00212, 4-layer 0.86064 +- 0.00143, diff +0.00424 (Welch p 0.0075; lowest 6-layer seed minus highest 4-layer seed -0.00125)
+  epoch  150: 6-layer 0.86990 +- 0.00203, 4-layer 0.86499 +- 0.00127, diff +0.00491 (Welch p 0.0028; lowest 6-layer seed minus highest 4-layer seed +0.00151)
+  epoch  200: 6-layer 0.87115 +- 0.00106, 4-layer 0.86538 +- 0.00182, diff +0.00577 (Welch p 0.00066; lowest 6-layer seed minus highest 4-layer seed +0.00182)
+  epoch  250: 6-layer 0.87800 +- 0.00119, 4-layer 0.87182 +- 0.00232, diff +0.00618 (Welch p 0.0018; lowest 6-layer seed minus highest 4-layer seed +0.00164)
+  epoch  300: 6-layer 0.88374 +- 0.00111, 4-layer 0.87742 +- 0.00190, diff +0.00632 (Welch p 0.0005; lowest 6-layer seed minus highest 4-layer seed +0.00236)
+  epoch  350: 6-layer 0.88624 +- 0.00155, 4-layer 0.87982 +- 0.00176, diff +0.00642 (Welch p 0.0003; lowest 6-layer seed minus highest 4-layer seed +0.00199)
+  epoch  400: 6-layer 0.88797 +- 0.00143, 4-layer 0.88161 +- 0.00177, diff +0.00637 (Welch p 0.0003; lowest 6-layer seed minus highest 4-layer seed +0.00231)
+  epoch  450: 6-layer 0.88876 +- 0.00134, 4-layer 0.88246 +- 0.00177, diff +0.00630 (Welch p 0.0003; lowest 6-layer seed minus highest 4-layer seed +0.00230)
+  epoch  500: 6-layer 0.88908 +- 0.00137, 4-layer 0.88280 +- 0.00179, diff +0.00629 (Welch p 0.00033; lowest 6-layer seed minus highest 4-layer seed +0.00224)
+  epoch  541: 6-layer 0.88918 +- 0.00136, 4-layer 0.88289 +- 0.00177, diff +0.00629 (Welch p 0.0003; lowest 6-layer seed minus highest 4-layer seed +0.00231)
+  epoch  600: 6-layer 0.88918 +- 0.00136, 4-layer 0.88291 +- 0.00176, diff +0.00627 (Welch p 0.0003; lowest 6-layer seed minus highest 4-layer seed +0.00228)
+  epoch  700: 6-layer 0.88921 +- 0.00135, 4-layer 0.88297 +- 0.00177, diff +0.00624 (Welch p 0.00032; lowest 6-layer seed minus highest 4-layer seed +0.00220)
+  epoch  783: 6-layer 0.88925 +- 0.00135, 4-layer 0.88302 +- 0.00177, diff +0.00623 (Welch p 0.00032; lowest 6-layer seed minus highest 4-layer seed +0.00228)
+  by block: 1-50: +0.00404, 51-100: +0.00481, 101-150: +0.00465, 151-200: +0.00502, 201-250: +0.00590, 251-300: +0.00635, 301-400: +0.00632, 401-541: +0.00629, 542-700: +0.00626, 701-783: +0.00624
+  epochs where every 6-layer seed is above every 4-layer seed: 735 of 783; first 5; from epoch 216 on without a break
+
+6. seed spread over epochs (live val AUC, common epochs of each depth)
+  E004 (epochs 1-783) five-seed SD by block: 1-50: 0.00182, 51-100: 0.00153, 101-150: 0.00163, 151-200: 0.00139, 201-250: 0.00119, 251-300: 0.00145, 301-400: 0.00144, 401-541: 0.00137, 542-700: 0.00136, 701-783: 0.00135
+    s1 minus the five-seed mean: 1-50: +0.00087, 51-100: +0.00034, 101-150: +0.00037, 151-200: -0.00007, 201-250: +0.00046, 251-300: +0.00028, 301-400: +0.00035, 401-541: +0.00032, 542-700: +0.00032, 701-783: +0.00032
+    s2 minus the five-seed mean: 1-50: -0.00081, 51-100: -0.00042, 101-150: -0.00049, 151-200: -0.00027, 201-250: -0.00043, 251-300: -0.00092, 301-400: -0.00077, 401-541: -0.00060, 542-700: -0.00061, 701-783: -0.00061
+    s3 minus the five-seed mean: 1-50: -0.00044, 51-100: -0.00096, 101-150: -0.00163, 151-200: -0.00137, 201-250: -0.00069, 251-300: -0.00035, 301-400: -0.00045, 401-541: -0.00053, 542-700: -0.00053, 701-783: -0.00053
+    s4 minus the five-seed mean: 1-50: +0.00014, 51-100: -0.00044, 101-150: -0.00044, 151-200: -0.00010, 201-250: -0.00088, 251-300: -0.00124, 301-400: -0.00140, 401-541: -0.00138, 542-700: -0.00136, 701-783: -0.00135
+    s5 minus the five-seed mean: 1-50: +0.00024, 51-100: +0.00149, 101-150: +0.00219, 151-200: +0.00181, 201-250: +0.00154, 251-300: +0.00224, 301-400: +0.00227, 401-541: +0.00220, 542-700: +0.00218, 701-783: +0.00216
+    epochs 601-783: s1 +0.00032 (sd 0.00002), s2 -0.00061 (sd 0.00002), s3 -0.00053 (sd 0.00002), s4 -0.00135 (sd 0.00002), s5 +0.00217 (sd 0.00002)
+    ranking (best first): ep100 [5, 2, 4, 1, 3], ep200 [5, 3, 2, 4, 1], ep252 [5, 1, 3, 2, 4], ep300 [5, 1, 3, 2, 4], ep435 [5, 1, 2, 3, 4], ep541 [5, 1, 3, 2, 4], ep700 [5, 1, 3, 2, 4], ep783 [5, 1, 3, 2, 4]
+    s1 above all other seeds at 32 of 783 epochs; longest unbroken stretch 2 epochs (43-44), lead over the next seed there +0.00069 to +0.00262 (median +0.00166)
+    s2 above all other seeds at 15 of 783 epochs; longest unbroken stretch 2 epochs (210-211), lead over the next seed there +0.00032 to +0.00033 (median +0.00032)
+    s3 above all other seeds at 12 of 783 epochs; longest unbroken stretch 3 epochs (13-15), lead over the next seed there +0.00007 to +0.00086 (median +0.00050)
+    s4 above all other seeds at 14 of 783 epochs; longest unbroken stretch 3 epochs (9-11), lead over the next seed there +0.00053 to +0.00214 (median +0.00178)
+    s5 above all other seeds at 710 of 783 epochs; longest unbroken stretch 532 epochs (252-783), lead over the next seed there +0.00051 to +0.00357 (median +0.00186)
+  E003 (epochs 1-843) five-seed SD by block: 1-50: 0.00210, 51-100: 0.00177, 101-150: 0.00119, 151-200: 0.00139, 201-250: 0.00186, 251-300: 0.00196, 301-400: 0.00175, 401-541: 0.00177, 542-700: 0.00178, 701-783: 0.00178, 784-843: 0.00178
+    s1 minus the five-seed mean: 1-50: -0.00024, 51-100: -0.00166, 101-150: -0.00105, 151-200: -0.00110, 201-250: -0.00159, 251-300: -0.00216, 301-400: -0.00216, 401-541: -0.00233, 542-700: -0.00235, 701-783: -0.00236, 784-843: -0.00237
+    s2 minus the five-seed mean: 1-50: +0.00165, 51-100: +0.00169, 101-150: +0.00034, 151-200: +0.00053, 201-250: +0.00214, 251-300: +0.00272, 301-400: +0.00266, 401-541: +0.00265, 542-700: +0.00265, 701-783: +0.00265, 784-843: +0.00264
+    s3 minus the five-seed mean: 1-50: -0.00161, 51-100: +0.00027, 101-150: +0.00115, 151-200: +0.00130, 201-250: +0.00092, 251-300: +0.00074, 301-400: -0.00001, 401-541: -0.00020, 542-700: -0.00021, 701-783: -0.00022, 784-843: -0.00023
+    s4 minus the five-seed mean: 1-50: +0.00064, 51-100: +0.00070, 101-150: -0.00025, 151-200: -0.00131, 201-250: -0.00201, 251-300: -0.00142, 301-400: -0.00044, 401-541: -0.00016, 542-700: -0.00011, 701-783: -0.00008, 784-843: -0.00007
+    s5 minus the five-seed mean: 1-50: -0.00044, 51-100: -0.00100, 101-150: -0.00019, 151-200: +0.00058, 201-250: +0.00055, 251-300: +0.00012, 301-400: -0.00005, 401-541: +0.00003, 542-700: +0.00003, 701-783: +0.00002, 784-843: +0.00002
+    epochs 601-843: s1 -0.00236 (sd 0.00002), s2 +0.00264 (sd 0.00002), s3 -0.00022 (sd 0.00002), s4 -0.00009 (sd 0.00003), s5 +0.00002 (sd 0.00002)
+    ranking (best first): ep100 [2, 4, 5, 1, 3], ep200 [3, 2, 5, 4, 1], ep252 [2, 3, 5, 1, 4], ep300 [2, 3, 5, 4, 1], ep435 [2, 5, 3, 4, 1], ep541 [2, 5, 4, 3, 1], ep700 [2, 5, 4, 3, 1], ep843 [2, 5, 4, 3, 1]
+    s1 above all other seeds at 7 of 843 epochs; longest unbroken stretch 2 epochs (2-3), lead over the next seed there +0.00025 to +0.00103 (median +0.00064)
+    s2 above all other seeds at 707 of 843 epochs; longest unbroken stretch 608 epochs (236-843), lead over the next seed there +0.00029 to +0.00317 (median +0.00261)
+    s3 above all other seeds at 76 of 843 epochs; longest unbroken stretch 7 epochs (148-154), lead over the next seed there +0.00019 to +0.00265 (median +0.00081)
+    s4 above all other seeds at 26 of 843 epochs; longest unbroken stretch 4 epochs (20-23), lead over the next seed there +0.00005 to +0.00356 (median +0.00083)
+    s5 above all other seeds at 27 of 843 epochs; longest unbroken stretch 3 epochs (133-135), lead over the next seed there +0.00010 to +0.00104 (median +0.00097)
+  E004 s5 against the seeds still training at epochs 784-849: above all of them at 66 of 66 epochs
+  E004 s5 minus the mean of seeds 1-4 by block: 1-50: +0.00030, 51-100: +0.00186, 101-150: +0.00274, 151-200: +0.00226, 201-250: +0.00192, 251-300: +0.00280, 301-400: +0.00284, 401-541: +0.00275, 542-700: +0.00272, 701-783: +0.00270
+
+7. events, resumes, duplicate records, non-finite values, logs
+  s1: events [('early_stopping_deferred', 88), ('pylearn2_post2015_stop', 358), ('early_stopping', 903)]; status resumes 0; eval step == epoch x 100,000 at every epoch: True; train records from step 2,000 to the stop, increasing, gaps over 2,000 steps only at the first epoch boundary after a resume: True (gaps []; 0 repeated steps); repeated eval epochs []; non-finite train losses 0, non-finite val values 0; launches in stdout.log 1, suspicious lines 0 []
+      log ends: [higgs] completed (early_stopping) after 903 epochs: val auc 0.88961 (best 0.88966 @ epoch 887)
+  s2: events [('resume', 19), ('early_stopping_deferred', 64), ('resume', 133), ('pylearn2_post2015_stop', 286), ('resume', 367), ('resume', 665), ('early_stopping', 804)]; status resumes 4; eval step == epoch x 100,000 at every epoch: True; train records from step 2,000 to the stop, increasing, gaps over 2,000 steps only at the first epoch boundary after a resume: True (gaps [(1999864, 2002000), (13398778, 13402000), (36799141, 36802000), (66599904, 66602000)]; 0 repeated steps); repeated eval epochs []; non-finite train losses 0, non-finite val values 0; launches in stdout.log 5, suspicious lines 8 ['[higgs] stopped (SIGINT) at epoch 19 batch 71864; rerun the same command to resume', '[higgs] resumed at epoch 19 batch 71864 (step 1,971,864)', '[higgs] stopped (SIGINT) at epoch 133 batch 70778; rerun the same command to resume']
+      log ends: [higgs] completed (early_stopping) after 804 epochs: val auc 0.88871 (best 0.88871 @ epoch 804)
+      resume in epoch 20 (from step 1,971,864): |val AUC change| into that epoch 0.000310, median of the 40 nearest epochs 0.001720 (13% of them smaller)
+      resume in epoch 134 (from step 13,370,778): |val AUC change| into that epoch 0.000832, median of the 40 nearest epochs 0.000884 (40% of them smaller)
+      resume in epoch 368 (from step 36,787,141): |val AUC change| into that epoch 0.000259, median of the 40 nearest epochs 0.000229 (62% of them smaller)
+      resume in epoch 666 (from step 66,511,904): |val AUC change| into that epoch 0.000017, median of the 40 nearest epochs 0.000026 (32% of them smaller)
+  s3: events [('resume', 26), ('early_stopping_deferred', 86), ('pylearn2_post2015_stop', 427), ('resume', 578), ('early_stopping', 783)]; status resumes 2; eval step == epoch x 100,000 at every epoch: True; train records from step 2,000 to the stop, increasing, gaps over 2,000 steps only at the first epoch boundary after a resume: True (gaps [(2699797, 2702000), (57898945, 57902000)]; 0 repeated steps); repeated eval epochs []; non-finite train losses 0, non-finite val values 0; launches in stdout.log 3, suspicious lines 4 ['[higgs] stopped (SIGINT) at epoch 26 batch 7797; rerun the same command to resume', '[higgs] resumed at epoch 26 batch 7797 (step 2,607,797)', '[higgs] stopped (SIGINT) at epoch 578 batch 48945; rerun the same command to resume']
+      log ends: [higgs] completed (early_stopping) after 783 epochs: val auc 0.88870 (best 0.88877 @ epoch 771)
+      resume in epoch 27 (from step 2,607,797): |val AUC change| into that epoch 0.000384, median of the 40 nearest epochs 0.002035 (12% of them smaller)
+      resume in epoch 579 (from step 57,848,945): |val AUC change| into that epoch 0.000084, median of the 40 nearest epochs 0.000032 (92% of them smaller)
+  s4: events [('early_stopping_deferred', 98), ('pylearn2_post2015_stop', 299), ('resume', 342), ('resume', 709), ('resume', 711), ('early_stopping', 806)]; status resumes 3; eval step == epoch x 100,000 at every epoch: True; train records from step 2,000 to the stop, increasing, gaps over 2,000 steps only at the first epoch boundary after a resume: True (gaps [(34298208, 34302000), (70999039, 71002000), (71199989, 71202000)]; 0 repeated steps); repeated eval epochs []; non-finite train losses 0, non-finite val values 0; launches in stdout.log 4, suspicious lines 6 ['[higgs] stopped (SIGINT) at epoch 342 batch 82208; rerun the same command to resume', '[higgs] resumed at epoch 342 batch 82208 (step 34,282,208)', '[higgs] stopped (SIGINT) at epoch 709 batch 97039; rerun the same command to resume']
+      log ends: [higgs] completed (early_stopping) after 806 epochs: val auc 0.88792 (best 0.88796 @ epoch 782)
+      resume in epoch 343 (from step 34,282,208): |val AUC change| into that epoch 0.000101, median of the 40 nearest epochs 0.000283 (15% of them smaller)
+      resume in epoch 710 (from step 70,997,039): |val AUC change| into that epoch 0.000048, median of the 40 nearest epochs 0.000021 (72% of them smaller)
+      resume in epoch 712 (from step 71,187,989): |val AUC change| into that epoch 0.000018, median of the 40 nearest epochs 0.000021 (35% of them smaller)
+  s5: events [('early_stopping_deferred', 44), ('pylearn2_post2015_stop', 358), ('early_stopping', 849)]; status resumes 0; eval step == epoch x 100,000 at every epoch: True; train records from step 2,000 to the stop, increasing, gaps over 2,000 steps only at the first epoch boundary after a resume: True (gaps []; 0 repeated steps); repeated eval epochs []; non-finite train losses 0, non-finite val values 0; launches in stdout.log 1, suspicious lines 0 []
+      log ends: [higgs] completed (early_stopping) after 849 epochs: val auc 0.89140 (best 0.89148 @ epoch 838)
+
+   level shift of the live val AUC at each resume after epoch 30 (step term of a line plus a step over the 40 epochs around it), against the same statistic at every epoch without a resume in the same phase, all seeds
+  s2 resume in epoch 134: step +0.001286 +- 0.000522 (z +2.46); non-resume epochs of the phase anneal 100-449 with |z| at least as large: 0.017
+  s2 resume in epoch 368: step +0.000032 +- 0.000142 (z +0.23); non-resume epochs of the phase anneal 100-449 with |z| at least as large: 0.817
+  s2 resume in epoch 666: step +0.000002 +- 0.000017 (z +0.11); non-resume epochs of the phase floor 560-759 with |z| at least as large: 0.921
+  s3 resume in epoch 579: step +0.000019 +- 0.000020 (z +0.95); non-resume epochs of the phase floor 560-759 with |z| at least as large: 0.389
+  s4 resume in epoch 343: step -0.000449 +- 0.000182 (z -2.46); non-resume epochs of the phase anneal 100-449 with |z| at least as large: 0.017
+  s4 resume in epoch 710: step -0.000016 +- 0.000021 (z -0.73); non-resume epochs of the phase floor 560-759 with |z| at least as large: 0.500
+  s4 resume in epoch 712: step +0.000012 +- 0.000020 (z +0.63); non-resume epochs of the phase floor 560-759 with |z| at least as large: 0.557
+  placebo anneal 100-449: 1747 epochs, 95th percentile |z| 1.94, share |z| >= 2: 0.046
+  placebo floor 560-759: 996 epochs, 95th percentile |z| 2.23, share |z| >= 2: 0.077
+
+   throughput: seconds per epoch from consecutive eval timestamps (validation and EMA readouts included);
+   an epoch is 'shared' when a run of another queue was active during it (runs/_queue/*.jsonl), else 'alone';
+   epochs spanning an interruption are dropped
+  E004 s1: alone 706 epochs, median 60.9 s/epoch; shared 196 epochs, median 184.1 s/epoch; summed epoch time 23.08 h
+  E004 s2: alone 799 epochs, median 61.9 s/epoch; shared 0 epochs, median nan s/epoch; summed epoch time 14.20 h
+  E004 s3: alone 780 epochs, median 61.2 s/epoch; shared 0 epochs, median nan s/epoch; summed epoch time 14.18 h
+  E004 s4: alone 802 epochs, median 60.2 s/epoch; shared 0 epochs, median nan s/epoch; summed epoch time 14.14 h
+  E004 s5: alone 848 epochs, median 59.6 s/epoch; shared 0 epochs, median nan s/epoch; summed epoch time 14.15 h
+  E003 s1: alone 207 epochs, median 49.6 s/epoch; shared 684 epochs, median 72.0 s/epoch; summed epoch time 16.61 h
+  E003 s2: alone 199 epochs, median 49.4 s/epoch; shared 684 epochs, median 71.9 s/epoch; summed epoch time 16.48 h
+  E003 s3: alone 25 epochs, median 51.2 s/epoch; shared 842 epochs, median 73.6 s/epoch; summed epoch time 17.83 h
+  E003 s4: alone 0 epochs, median nan s/epoch; shared 841 epochs, median 73.7 s/epoch; summed epoch time 17.46 h
+  E003 s5: alone 882 epochs, median 51.4 s/epoch; shared 0 epochs, median nan s/epoch; summed epoch time 12.56 h
+  alone, medians over seeds with >100 alone epochs: 6-layer 60.9 s/epoch (5 seeds), 4-layer 49.6 s/epoch (3 seeds): ratio 1.228
+
+wrote reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e004_curves.json

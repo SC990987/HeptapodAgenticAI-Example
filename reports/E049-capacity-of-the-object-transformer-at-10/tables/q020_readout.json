@@ -1,0 +1,294 @@
+{
+ "record": "E049-capacity-of-the-object-transformer-at-10",
+ "script": "analysis/q020_readout.py",
+ "synthetic": false,
+ "exit": 0,
+ "commands": [],
+ "known": {
+  "E041 s1 kept EMA-1": {
+   "value": 0.9091835623896175,
+   "recorded": 0.909184,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 s2 kept EMA-1": {
+   "value": 0.9089425890389906,
+   "recorded": 0.908943,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 s3 kept EMA-1": {
+   "value": 0.908825084217813,
+   "recorded": 0.908825,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results"
+  },
+  "E041 mean kept EMA-1, seeds 1-3": {
+   "value": 0.9089837452154738,
+   "recorded": 0.908984,
+   "tolerance": 5.1e-07,
+   "where": "E041, Results; E049's comparator"
+  },
+  "E041 mean session seconds, seeds 1-3": {
+   "value": 7388.366666666666,
+   "recorded": 7388.4,
+   "tolerance": 0.051,
+   "where": "E041, Results"
+  },
+  "T, seeds 1-3": {
+   "value": 0.9109377209116707,
+   "recorded": 0.910938,
+   "tolerance": 5.1e-07,
+   "where": "E045, Results"
+  },
+  "A, two-point fit through k = 1 and 3": {
+   "value": 0.9119147090568546,
+   "recorded": 0.911915,
+   "tolerance": 2.1e-06,
+   "where": "E049 rule 1, E050"
+  },
+  "B, two-point fit through k = 1 and 3": {
+   "value": 0.0029309644355516302,
+   "recorded": 0.002931,
+   "tolerance": 2.1e-06,
+   "where": "E049 rule 1, E050"
+  }
+ },
+ "E049": {
+  "arms": {
+   "width": {
+    "run_id": "e049-objformer-w128/4f3d0b421f-s1",
+    "label": "width 128, 8 heads",
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9111002840323151,
+    "kept_epoch": 24,
+    "icloud_copies": [],
+    "checkpoint_epoch": 24,
+    "cpu_auc": 0.9111002837031125,
+    "cpu_minus_kept": -3.2920266512803664e-10,
+    "status": "ok",
+    "gain1": 0.002116284032315119,
+    "outcome": "lead",
+    "why": "Gain1 = 0.911100 - 0.908984 = +0.002116",
+    "reported": {
+     "seconds": 16917.6,
+     "seconds_from": "session_seconds",
+     "c": 2.3347695399078656,
+     "e041_mean_seconds": 7245.94,
+     "e041_seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "seconds_per_epoch": 423.45099997520447,
+     "e041_seconds_per_epoch": 179.53999996185303,
+     "params_summary": 801929,
+     "kept_epoch": 24,
+     "live_val_bce_minimum": {
+      "epoch": 25,
+      "loss": 0.382624447265625,
+      "last_epoch": 40
+     },
+     "epochs_completed": 40,
+     "samples_per_second": 25612.516607809353,
+     "epoch_ratio": 2.3585329178187333,
+     "macs": {
+      "linear": 6368128.0,
+      "pair_linear": 72960,
+      "attention": 65536,
+      "placement": 7680,
+      "total": 6441344.0,
+      "params": 801929
+     },
+     "e041_macs": {
+      "linear": 1643840.0,
+      "pair_linear": 69120,
+      "attention": 32768,
+      "placement": 3840,
+      "total": 1680448.0,
+      "params": 206597
+     },
+     "macs_ratio": 3.833111170354572,
+     "gap": {
+      "ema1_best": {
+       "epoch": 24,
+       "train_bce": 0.3608459601257184,
+       "val_bce": 0.3757101544815842,
+       "train_auc": 0.918145844413488,
+       "val_auc": 0.9111002835987311,
+       "val_seconds": 36.14466879097745,
+       "gap": 0.014864194355865779
+      },
+      "last": {
+       "epoch": 40,
+       "train_bce": 0.3296434223408717,
+       "val_bce": 0.4052210788564981,
+       "train_auc": 0.9323261406199638,
+       "val_auc": 0.900783506055861,
+       "val_seconds": 30.476743957959116,
+       "gap": 0.07557765651562642
+      }
+     },
+     "cpu_val_seconds": 36.14466879097745,
+     "e041_cpu_val_seconds": 14.821671291720122,
+     "threads": 3
+    },
+    "rule3_info": {
+     "c": 2.3347695399078656,
+     "k_3c": 7.004308619723597,
+     "e041_at_3c": 0.9115501318932898,
+     "projected_three_seed": 0.9130824202183512,
+     "projected_minus_e041_at_3c": 0.0015322883250613595,
+     "break_even_gain1": 0.0005839957072537594,
+     "e041_at_c": 0.9106994403008433,
+     "single_minus_e041_at_c": 0.00040084373147186714
+    }
+   },
+   "depth": {
+    "run_id": "e049-objformer-d8/405d818676-s1",
+    "label": "8 blocks",
+    "state": "completed",
+    "resumes": 0,
+    "problems": [],
+    "waiting": null,
+    "kept_auc": 0.9109343422477996,
+    "kept_epoch": 27,
+    "icloud_copies": [],
+    "checkpoint_epoch": 27,
+    "cpu_auc": 0.9109343426492663,
+    "cpu_minus_kept": 4.014667487339807e-10,
+    "status": "ok",
+    "gain1": 0.0019503422477995525,
+    "outcome": "lead",
+    "why": "Gain1 = 0.910934 - 0.908984 = +0.001950",
+    "reported": {
+     "seconds": 13359.7,
+     "seconds_from": "session_seconds",
+     "c": 1.8437497412344017,
+     "e041_mean_seconds": 7245.94,
+     "e041_seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "seconds_per_epoch": 334.10599994659424,
+     "e041_seconds_per_epoch": 179.53999996185303,
+     "params_summary": 406533,
+     "kept_epoch": 27,
+     "live_val_bce_minimum": {
+      "epoch": 28,
+      "loss": 0.38115264453125,
+      "last_epoch": 40
+     },
+     "epochs_completed": 40,
+     "samples_per_second": 31421.188049193286,
+     "epoch_ratio": 1.8609000780749803,
+     "macs": {
+      "linear": 3216704.0,
+      "pair_linear": 69120,
+      "attention": 65536,
+      "placement": 3840,
+      "total": 3286080.0,
+      "params": 406533
+     },
+     "e041_macs": {
+      "linear": 1643840.0,
+      "pair_linear": 69120,
+      "attention": 32768,
+      "placement": 3840,
+      "total": 1680448.0,
+      "params": 206597
+     },
+     "macs_ratio": 1.9554785390562517,
+     "gap": {
+      "ema1_best": {
+       "epoch": 27,
+       "train_bce": 0.3618248408918799,
+       "val_bce": 0.3759286974710562,
+       "train_auc": 0.9176861356063913,
+       "val_auc": 0.9109343427215303,
+       "val_seconds": 30.196266832761467,
+       "gap": 0.014103856579176288
+      },
+      "last": {
+       "epoch": 40,
+       "train_bce": 0.3463519020786417,
+       "val_bce": 0.39009207602995155,
+       "train_auc": 0.9249023469989566,
+       "val_auc": 0.9053595646533198,
+       "val_seconds": 29.93238029209897,
+       "gap": 0.04374017395130986
+      }
+     },
+     "cpu_val_seconds": 30.196266832761467,
+     "e041_cpu_val_seconds": 14.821671291720122,
+     "threads": 3
+    },
+    "rule3_info": {
+     "c": 1.8437497412344017,
+     "k_3c": 5.531249223703205,
+     "e041_at_3c": 0.911436855561607,
+     "projected_three_seed": 0.9129164784338356,
+     "projected_minus_e041_at_3c": 0.001479622872228581,
+     "break_even_gain1": 0.00047071937557097154,
+     "e041_at_c": 0.9103596113057949,
+     "single_minus_e041_at_c": 0.0005747309420046642
+    }
+   }
+  },
+  "stage1": {
+   "complete": true,
+   "open": [],
+   "stage2": [
+    "width",
+    "depth"
+   ],
+   "rate_check_1e-3": [],
+   "next": "stage 2 (seeds 2 and 3) for the width then the depth arms; the combined size (width 128 and 8 blocks, ParT's, about 4.3 times E041's step time) comes next"
+  },
+  "comparator": 0.908984,
+  "e041_seeds_used": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "e041_mean_seconds": 7245.94,
+  "fit_used": {
+   "A": 0.911975477689513,
+   "B": 0.00297925322684971,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "residuals": {
+    "1": 2.284923236173242e-06,
+    "2": -5.545948124852096e-06,
+    "3": -1.747708627597433e-06,
+    "4": 1.3774733111926452e-06,
+    "5": 3.6312602049726195e-06
+   }
+  },
+  "g3_used": 0.001982136186036043,
+  "e041_gap_recorded": {
+   "ema1_best": 0.0093,
+   "last": 0.0157
+  },
+  "registered_fit": {
+   "A": 0.911915,
+   "B": 0.002931,
+   "G3": 0.001954
+  }
+ }
+}

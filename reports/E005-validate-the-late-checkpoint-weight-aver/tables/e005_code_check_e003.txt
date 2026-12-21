@@ -1,0 +1,35 @@
+E005 code check on E003's runs (runs/baldi2014-dn-all-published/21642f2c1e-s1..s5): the core of analysis/e005_probe_validation.py (load_weights, probe, reading) against the values the earlier scripts published. A check of the code, not evidence for the rule (E005: 'The thresholds were chosen with the DN's numbers in view, so those numbers are not evidence for the rule').
+E003's snapshots: s1 epochs 200-875 every 25 (stop 893); s2 epochs 200-875 every 25 (stop 885); s3 epochs 200-850 every 25 (stop 869); s4 epochs 200-825 every 25 (stop 843); s5 epochs 200-875 every 25 (stop 884). The rule's pairs (180/200, E-20/E with E a multiple of 10) do not exist there.
+
+A. epoch_0200 / epoch_0225, unselected (analysis/consolidation_probe_posthoc.py, B)
+| seed | AUC(wA) | AUC(wB) | AUC(w) | G | SE | z | published G | published z | match |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.863112 | 0.866905 | 0.868559 | +0.001654 | 0.000113 | 14.60 | +0.00165 | n/a | yes |
+| 2 | 0.866883 | 0.872078 | 0.872306 | +0.000228 | 0.000123 | 1.86 | +0.00023 | 1.9 | yes |
+| 3 | 0.867581 | 0.870329 | 0.872096 | +0.001767 | 0.000109 | 16.27 | +0.00177 | n/a | yes |
+| 4 | 0.864605 | 0.866179 | 0.868762 | +0.002583 | 0.000102 | 25.20 | +0.00258 | n/a | yes |
+| 5 | 0.864734 | 0.870386 | 0.870991 | +0.000605 | 0.000118 | 5.13 | +0.00060 | n/a | yes |
+
+B. the latest snapshot and last.pt at the stop (analysis/consolidation_probe.py, B)
+| seed | epochs A / B | AUC(wA) | AUC(wB) | AUC(w) | G | SE | z | published G (z) | match |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 875 / 893 | 0.880696 | 0.880717 | 0.880739 | +0.000022 | 0.000009 | 2.40 | +0.00002 (2.4) | yes |
+| 2 | 875 / 885 | 0.885720 | 0.885736 | 0.885750 | +0.000014 | 0.000007 | 1.92 | +0.00001 (1.9) | yes |
+| 3 | 850 / 869 | 0.882789 | 0.882838 | 0.882862 | +0.000024 | 0.000011 | 2.14 | +0.00002 (2.1) | yes |
+| 4 | 825 / 843 | 0.882970 | 0.882969 | 0.883000 | +0.000030 | 0.000009 | 3.44 | +0.00003 (3.4) | yes |
+| 5 | 875 / 884 | 0.883109 | 0.883089 | 0.883125 | +0.000017 | 0.000008 | 2.06 | +0.00002 (2.1) | yes |
+
+The record's worked example, read by `reading` (A: noisy in 4 of 5 seeds (seed 2 inconclusive); B: converged in 5 of 5):
+  s = 0.001800 (as the record rounds it): A s1 noisy, s2 inconclusive, s3 noisy, s4 noisy, s5 noisy; B s1 converged, s2 converged, s3 converged, s4 converged, s5 converged
+  s = 0.001782 (E003 exact, n - 1): A s1 noisy, s2 inconclusive, s3 noisy, s4 noisy, s5 noisy; B s1 converged, s2 converged, s3 converged, s4 converged, s5 converged
+
+  [ok] A: G as published, 5 seeds
+  [ok] A: seed 2's z as published
+  [ok] B: G as published, 5 seeds
+  [ok] B: z as published, 5 seeds
+  [ok] B: the latest snapshots are 9-19 epochs before the stop
+  [ok] E003's five val AUCs are the recorded ones
+  [ok] s = 0.0018 reproduces the record's worked example
+CODE CHECK PASSED
+
+(CPU, 3 threads, torch 2.11.0, 24.6 s, 2026-12-21T07:25:36-0600)

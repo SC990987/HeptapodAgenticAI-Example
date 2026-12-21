@@ -1,0 +1,2 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,epochs_min,epochs_max,active_seconds_mean
+E004/E005,"6-layer DN (5 hidden layers of 300) under the authors' 2014 stopping rule, 5 seeds, pre-registered test evaluation",True,0e71ceec0f,5,5,0.8893146912945535,0.001350993639501478,0.8876372111305822,0.8909921714585248,,,783,903,57614.479999999996

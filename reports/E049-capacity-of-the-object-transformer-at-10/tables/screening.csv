@@ -1,0 +1,4 @@
+configuration,experiment,baseline,config_hash,runs,seeds,val_auc_mean,val_auc_std,val_auc_ci_low,val_auc_ci_high,val_auc_diff,val_auc_p,epochs_min,epochs_max,active_seconds_mean,model.width,model.depth,model.heads
+E041,Object transformer with ParT pair features as attention biases,True,da6f2828b5,3,3,0.9080087855854234,0.00015793999085941072,0.907616440897936,0.9084011302729108,,,40,40,7390.033333333333,64,4,4
+E049a,Capacity of the object transformer at 10M rows: ParT's width or ParT's depth on E041's recipe,False,4f3d0b421f,1,1,0.9075637791004051,0.0,,,-0.00044500648501832885,,40,40,16920.1,128,4,8
+E049b,Capacity of the object transformer at 10M rows: ParT's width or ParT's depth on E041's recipe,False,405d818676,1,1,0.9082120429656148,0.0,,,0.0002032573801913351,,40,40,13361.5,64,8,4

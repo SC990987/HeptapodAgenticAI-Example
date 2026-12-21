@@ -1,0 +1,9 @@
+E004: does seed 5 train on the same computation as seed 4? (analysis/e004_seed5_code_check.py)
+seed 4 started at 5013dca, seed 5 at 01d810d; src/ between them: 8 files changed, 1679 insertions(+), 18 deletions(-)
+config: runs/baldi2014-dn6-all-published/0e71ceec0f-s5/config.yaml with runtime.device=cpu; 3 CPU threads per run
+seed4_code: higgs from /var/folders/5k/_fb_j44j3fxbf0t_zh6q6xkr0000gn/T/e004_code_check_19l1_18a/seed4_code/src/higgs/__init__.py; epoch 1 in 109 s, exit 3
+seed5_code: higgs from /var/folders/5k/_fb_j44j3fxbf0t_zh6q6xkr0000gn/T/e004_code_check_19l1_18a/seed5_code/src/higgs/__init__.py; epoch 1 in 113 s, exit 3
+records of epoch 1: 51 and 51 (50 training records and 1 validation record each)
+values compared (timings excluded): 332; equal: 332; different: 0
+epoch 1 under both versions: auc 0.8273966815464322, loss 0.51351896875, auc_ema1 0.8090066179816687, weight_norm_h1 30.638044357299805, weight_norm_out 0.6962174773216248
+verdict: identical: the code change leaves seed 5's training unchanged over its first epoch

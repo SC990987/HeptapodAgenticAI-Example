@@ -1,0 +1,103 @@
+{
+ "readout": {
+  "per_seed": [
+   {
+    "seed": "s1",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s1",
+    "epoch": 903,
+    "val_auc": 0.8896071907554463,
+    "val_ci95": [
+     0.8887337903028381,
+     0.8904805912080547
+    ],
+    "ref_run": "baldi2014-dn-all-published/21642f2c1e-s1",
+    "ref_epoch": 893,
+    "ref_val_auc": 0.880716901149639
+   },
+   {
+    "seed": "s2",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s2",
+    "epoch": 804,
+    "val_auc": 0.8887052640107059,
+    "val_ci95": [
+     0.887827775411297,
+     0.8895827526101147
+    ],
+    "ref_run": "baldi2014-dn-all-published/21642f2c1e-s2",
+    "ref_epoch": 885,
+    "ref_val_auc": 0.8857354961597633
+   },
+   {
+    "seed": "s3",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s3",
+    "epoch": 783,
+    "val_auc": 0.8886984402241578,
+    "val_ci95": [
+     0.8878208299114495,
+     0.8895760505368661
+    ],
+    "ref_run": "baldi2014-dn-all-published/21642f2c1e-s3",
+    "ref_epoch": 869,
+    "ref_val_auc": 0.8828381596310002
+   },
+   {
+    "seed": "s4",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s4",
+    "epoch": 806,
+    "val_auc": 0.8879166962845483,
+    "val_ci95": [
+     0.8870356799266133,
+     0.8887977126424835
+    ],
+    "ref_run": "baldi2014-dn-all-published/21642f2c1e-s4",
+    "ref_epoch": 843,
+    "ref_val_auc": 0.8829694429917571
+   },
+   {
+    "seed": "s5",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s5",
+    "epoch": 849,
+    "val_auc": 0.8914019584421541,
+    "val_ci95": [
+     0.8905362683755622,
+     0.8922676485087457
+    ],
+    "ref_run": "baldi2014-dn-all-published/21642f2c1e-s5",
+    "ref_epoch": 884,
+    "ref_val_auc": 0.8830886692702394
+   }
+  ],
+  "rule": {
+   "n": [
+    5,
+    5
+   ],
+   "mean": [
+    0.8892659099434024,
+    0.8830697338404798
+   ],
+   "sd": [
+    0.0013356551784644702,
+    0.001782284617656157
+   ],
+   "diff": 0.006196176102922557,
+   "se": 0.0009960434944411524,
+   "t": 6.220788687946835,
+   "df": 7.415583773468748,
+   "p": 0.00034594983493695114,
+   "ci95": [
+    0.0038674027234431503,
+    0.008524949482401964
+   ],
+   "helps": true,
+   "hurts": false,
+   "text": "Depth helps on validation",
+   "note": null
+  }
+ },
+ "info": {
+  "flags": []
+ },
+ "reason": "E004: pre-registered 5-seed test evaluation of the 6-layer DN under the authors' 2014 stopping rule against Suppl. Table 3 DN 6 layers/complete (0.893)",
+ "mode": "validation"
+}

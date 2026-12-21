@@ -13,7 +13,7 @@ sources: []
 experiments: []
 tags: [reporting, labmind, model-selection]
 created: '2026-12-14'
-updated: '2026-12-14'
+updated: '2026-12-21'
 ---
 
 ## Symptom
@@ -32,6 +32,13 @@ Found by the rigor review of the I002 screen (2026-12-14, finding F10). Earlier 
 E002 and E003 note that the Welch line of `labmind compare` compares val-selected bests. For the annealed DNs the
 two readings agree within 1e-4 (E003: final weights 0.88307 ± 0.00178 against 0.8831 at the best epoch); for runs
 that peak early and then decline (I002) they differ by up to 0.35 AUC.
+- New evidence, 2026-12-21 (q020, E049 and E050): for networks whose kept checkpoint is a weight EMA
+  (`runtime.ema_keep_best`), the tables read the live weights' best epoch, not the kept EMA. `labmind status` on
+  2026-12-21 ranks E049's width arm last of the three configurations (best 0.9076, against 0.9082 for the depth arm
+  and 0.9080 for E041), while the registered metric, the kept EMA-1 in `summary.json` `ema.best.ema1.auc`, ranks it
+  first (0.911100, against 0.910934 and E041's five-seed 0.908999; `reports/E049-.../tables/q020_readout.txt`). The
+  generated screening tables of E049's, E050's and E005's reports carry the same reading; their prose names the
+  registered metric beside them.
 
 ## Diagnosis
 `value_at_selection` (`labmind/report.py`, l.249, labmind 0.2.0) reads a metric "at the evaluation where

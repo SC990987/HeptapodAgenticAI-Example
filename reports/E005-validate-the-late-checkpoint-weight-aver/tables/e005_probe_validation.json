@@ -1,0 +1,314 @@
+{
+ "experiment": "E005-validate-the-late-checkpoint-weight-aver",
+ "record": "memory/experiments/E005-validate-the-late-checkpoint-weight-aver.md",
+ "rule": "Rule, fixed 2026-12-13 before any E004 run exists:\n- Snapshots: `checkpoints/epoch_XXXX.pt` of E004's five runs, kept every 10 epochs; no validation selection\n  touches them.\n- Pairs per seed, 20 epochs apart: (i) the noisy pair, `epoch_0180.pt` and `epoch_0200.pt` (momentum ramping to\n  0.99, learning rate far above its floor); (ii) the annealed pair, `epoch_{E-20}` and `epoch_E`, where E is the\n  largest multiple of 10 not after the 2014-rule stop (E = 1000 if the cap stops the run).\n- Weight average: w = (wA + wB) / 2 over all parameters (the network has no normalization layers or buffers).\n- Statistic: G = AUC(w) - max(AUC(wA), AUC(wB)) on the full validation split, with the paired DeLong z of w against\n  the better snapshot (the statistic of `analysis/consolidation_probe_posthoc.py`, section B).\n- Noise scale: s = the SD over E004's five seeds of the val AUC at the protocol checkpoint (E004, final weights).\n- Reading per pair: noisy if G >= 0.25 s and z > 3; converged if G < 0.05 s; inconclusive otherwise.\n- Prediction: pair (i) reads noisy in at least 4 of 5 seeds, pair (ii) reads converged in at least 4 of 5, and no\n  seed reads pair (i) converged or pair (ii) noisy.\n- Outcome for the lesson: if the prediction holds, the lesson is validated with this rule as its How to apply\n  (after the rigor review). If it fails, the lesson stays supported with the failure recorded; if pair (ii)\n  reads noisy in 2 or more seeds, the probe mislabels annealed runs and its diagnostic use is deprecated.",
+ "noise_scale": {
+  "values": {
+   "s1": 0.8896071907554463,
+   "s2": 0.8887052640107059,
+   "s3": 0.8886984402241578,
+   "s4": 0.8879166962845483,
+   "s5": 0.8914019584421541
+  },
+  "epochs": {
+   "s1": 903,
+   "s2": 804,
+   "s3": 783,
+   "s4": 806,
+   "s5": 849
+  },
+  "s": 0.0013356551784644702,
+  "ddof": 1,
+  "noisy_at": 0.00033391379461611756,
+  "converged_below": 6.678275892322351e-05
+ },
+ "per_seed": [
+  {
+   "seed": "s1",
+   "run": "baldi2014-dn6-all-published/0e71ceec0f-s1",
+   "stop": 903,
+   "stopped_by": "early_stopping",
+   "E": 900,
+   "val_auc_final": 0.8896071907554463,
+   "i": {
+    "auc_a": 0.8699200318264262,
+    "auc_b": 0.8693967417340382,
+    "auc_w": 0.8740016990563274,
+    "better": "A",
+    "G": 0.00408166722990122,
+    "delong_diff": 0.004081667229900887,
+    "se": 0.00012398303243751365,
+    "z": 32.92117598396386,
+    "p": 1.0940921670789113e-237,
+    "epochs": [
+     180,
+     200
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s1/checkpoints/epoch_0180.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s1/checkpoints/epoch_0200.pt"
+    ],
+    "G_over_s": 3.0559288772373794,
+    "reading": "noisy"
+   },
+   "ii": {
+    "auc_a": 0.889621347701525,
+    "auc_b": 0.8896262762679297,
+    "auc_w": 0.8896700609863976,
+    "better": "B",
+    "G": 4.378471846788745e-05,
+    "delong_diff": 4.3784718467998474e-05,
+    "se": 1.0650864696323695e-05,
+    "z": 4.110907397322531,
+    "p": 3.94107248540139e-05,
+    "epochs": [
+     880,
+     900
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s1/checkpoints/epoch_0880.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s1/checkpoints/epoch_0900.pt"
+    ],
+    "G_over_s": 0.032781453756817944,
+    "reading": "converged"
+   }
+  },
+  {
+   "seed": "s2",
+   "run": "baldi2014-dn6-all-published/0e71ceec0f-s2",
+   "stop": 804,
+   "stopped_by": "early_stopping",
+   "E": 800,
+   "val_auc_final": 0.8887052640107059,
+   "i": {
+    "auc_a": 0.8727155432996772,
+    "auc_b": 0.8714795913454713,
+    "auc_w": 0.8750357619976408,
+    "better": "A",
+    "G": 0.0023202186979636163,
+    "delong_diff": 0.0023202186979636163,
+    "se": 0.00010039958093670445,
+    "z": 23.109844446725,
+    "p": 3.6864797484558516e-118,
+    "epochs": [
+     180,
+     200
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s2/checkpoints/epoch_0180.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s2/checkpoints/epoch_0200.pt"
+    ],
+    "G_over_s": 1.737138997679809,
+    "reading": "noisy"
+   },
+   "ii": {
+    "auc_a": 0.8886099053399827,
+    "auc_b": 0.8886315237864828,
+    "auc_w": 0.8886604032730265,
+    "better": "B",
+    "G": 2.8879486543731403e-05,
+    "delong_diff": 2.8879486543731403e-05,
+    "se": 9.814850256027304e-06,
+    "z": 2.942427626544429,
+    "p": 0.0032564989527469317,
+    "epochs": [
+     780,
+     800
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s2/checkpoints/epoch_0780.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s2/checkpoints/epoch_0800.pt"
+    ],
+    "G_over_s": 0.021621962771059346,
+    "reading": "converged"
+   }
+  },
+  {
+   "seed": "s3",
+   "run": "baldi2014-dn6-all-published/0e71ceec0f-s3",
+   "stop": 783,
+   "stopped_by": "early_stopping",
+   "E": 780,
+   "val_auc_final": 0.8886984402241578,
+   "i": {
+    "auc_a": 0.8700188419067957,
+    "auc_b": 0.8714898007894414,
+    "auc_w": 0.873615399062131,
+    "better": "B",
+    "G": 0.002125598272689655,
+    "delong_diff": 0.002125598272689766,
+    "se": 0.0001078198032980131,
+    "z": 19.714358658349884,
+    "p": 1.6236133492647145e-86,
+    "epochs": [
+     180,
+     200
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s3/checkpoints/epoch_0180.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s3/checkpoints/epoch_0200.pt"
+    ],
+    "G_over_s": 1.5914274185148138,
+    "reading": "noisy"
+   },
+   "ii": {
+    "auc_a": 0.8887277120802146,
+    "auc_b": 0.8886837606085177,
+    "auc_w": 0.8887574917194457,
+    "better": "A",
+    "G": 2.9779639231120036e-05,
+    "delong_diff": 2.9779639231009014e-05,
+    "se": 1.1193907755688793e-05,
+    "z": 2.6603434547577787,
+    "p": 0.007806100545414839,
+    "epochs": [
+     760,
+     780
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s3/checkpoints/epoch_0760.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s3/checkpoints/epoch_0780.pt"
+    ],
+    "G_over_s": 0.022295903696758067,
+    "reading": "converged"
+   }
+  },
+  {
+   "seed": "s4",
+   "run": "baldi2014-dn6-all-published/0e71ceec0f-s4",
+   "stop": 806,
+   "stopped_by": "early_stopping",
+   "E": 800,
+   "val_auc_final": 0.8879166962845483,
+   "i": {
+    "auc_a": 0.8720639124291908,
+    "auc_b": 0.8711449436858985,
+    "auc_w": 0.875608984035249,
+    "better": "A",
+    "G": 0.0035450716060582144,
+    "delong_diff": 0.0035450716060583254,
+    "se": 0.00010916544409834064,
+    "z": 32.47430205903603,
+    "p": 2.4591676535552246e-231,
+    "epochs": [
+     180,
+     200
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s4/checkpoints/epoch_0180.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s4/checkpoints/epoch_0200.pt"
+    ],
+    "G_over_s": 2.654181755304381,
+    "reading": "noisy"
+   },
+   "ii": {
+    "auc_a": 0.8879039958758956,
+    "auc_b": 0.8879230541207574,
+    "auc_w": 0.8879589543775247,
+    "better": "B",
+    "G": 3.5900256767251726e-05,
+    "delong_diff": 3.590025676736275e-05,
+    "se": 1.0588533079129007e-05,
+    "z": 3.3904844513472336,
+    "p": 0.0006976921210966807,
+    "epochs": [
+     780,
+     800
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s4/checkpoints/epoch_0780.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s4/checkpoints/epoch_0800.pt"
+    ],
+    "G_over_s": 0.02687838698647078,
+    "reading": "converged"
+   }
+  },
+  {
+   "seed": "s5",
+   "run": "baldi2014-dn6-all-published/0e71ceec0f-s5",
+   "stop": 849,
+   "stopped_by": "early_stopping",
+   "E": 840,
+   "val_auc_final": 0.8914019584421541,
+   "i": {
+    "auc_a": 0.8725679205473267,
+    "auc_b": 0.8722566555156502,
+    "auc_w": 0.8760680489704938,
+    "better": "A",
+    "G": 0.0035001284231671592,
+    "delong_diff": 0.0035001284231672702,
+    "se": 0.00010651222147952892,
+    "z": 32.86128459765508,
+    "p": 7.858878168861187e-237,
+    "epochs": [
+     180,
+     200
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s5/checkpoints/epoch_0180.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s5/checkpoints/epoch_0200.pt"
+    ],
+    "G_over_s": 2.620532963598483,
+    "reading": "noisy"
+   },
+   "ii": {
+    "auc_a": 0.8913983900370677,
+    "auc_b": 0.8914158235219058,
+    "auc_w": 0.8914816077350244,
+    "better": "B",
+    "G": 6.5784213118536e-05,
+    "delong_diff": 6.578421311864702e-05,
+    "se": 1.341165203367098e-05,
+    "z": 4.905004465780256,
+    "p": 9.342521370713866e-07,
+    "epochs": [
+     820,
+     840
+    ],
+    "files": [
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s5/checkpoints/epoch_0820.pt",
+     "runs/baldi2014-dn6-all-published/0e71ceec0f-s5/checkpoints/epoch_0840.pt"
+    ],
+    "G_over_s": 0.04925239251807829,
+    "reading": "converged"
+   }
+  }
+ ],
+ "prediction": {
+  "holds": true,
+  "counts": {
+   "i": {
+    "noisy": 5,
+    "inconclusive": 0,
+    "converged": 0
+   },
+   "ii": {
+    "noisy": 0,
+    "inconclusive": 0,
+    "converged": 5
+   }
+  },
+  "pair_i_noisy_at_least_4": true,
+  "pair_ii_converged_at_least_4": true,
+  "inversions": [],
+  "reasons": []
+ },
+ "lesson_outcome": {
+  "branch": "validated",
+  "sentences": [
+   "the lesson is validated with this rule as its How to apply (after the rigor review)"
+  ]
+ },
+ "flags": [],
+ "notes": [],
+ "rows": 500000,
+ "positive_fraction": 0.530222,
+ "meta": {
+  "script": "analysis/e005_probe_validation.py",
+  "torch": "2.11.0",
+  "threads": 3,
+  "device": "cpu",
+  "computed_at": "2026-12-21T07:28:11-0600",
+  "seconds": 30.4
+ }
+}

@@ -22,9 +22,15 @@ evidence:
 - run:baldi2014-dn-all-published/21642f2c1e-s3
 - run:baldi2014-dn-all-published/21642f2c1e-s4
 - run:baldi2014-dn-all-published/21642f2c1e-s5
+- E004-6-layer-dn-5-hidden-layers-of-300-under
+- run:baldi2014-dn6-all-published/0e71ceec0f-s1
+- run:baldi2014-dn6-all-published/0e71ceec0f-s2
+- run:baldi2014-dn6-all-published/0e71ceec0f-s3
+- run:baldi2014-dn6-all-published/0e71ceec0f-s4
+- run:baldi2014-dn6-all-published/0e71ceec0f-s5
 sources: ['arxiv:1402.4735']
 created: '2026-12-11'
-updated: '2026-12-13'
+updated: '2026-12-21'
 ---
 
 ## Lesson
@@ -51,6 +57,10 @@ noise-limited) generalizes this case and is untested outside this setting.
   per-step exponential lr decay at batch 100 (Baldi et al. 2014 protocol). Three confirmations, all from this one
   setting: seeds 1-2 on validation (E002), seeds 3-5 on validation, run after the decision that started E003, and
   E003's pre-registered five-seed test evaluation. Not promoted to global memory.
+- The same rule on the 6-layer DN (5×300; E004, 2026-12-21; validation only, five seeds, not one of the confirmations
+  above): stops at epochs 783-903, all after the lr floor at epoch 541. Val AUC rose +0.0181 ± 0.0015 from each run's
+  epoch 200 to its stop (the 4×300 DN: +0.0177 ± 0.0014, E003). 99% of that came by epochs 492-541, and +0.00003 to
+  +0.00015 from the floor to the stop. The epoch-200 shortfall is the same size at this depth.
 - What this design does not separate: the lr decays with every step, so the longer run also brings the step to
   its floor; the step's fall and the extra epochs are confounded. A cooldown probe (a fast decay of the step from
   epoch 200) would separate them. Part of the epoch-200 shortfall was iterate noise (a 1-epoch weight EMA recovered
@@ -89,6 +99,12 @@ noise-limited) generalizes this case and is untested outside this setting.
   Analysis).
 - The authors' README (l.10, card Ambiguities 2) states that the deep networks trained for about 1000 epochs
   because of a pylearn2 termination bug.
+- E004 (validation part, 2026-12-21; run:baldi2014-dn6-all-published/0e71ceec0f-s1 to -s5; `analysis/e004_curves.py`,
+  sections 1-3): the 6-layer DN under the same rule stopped at epochs 903 / 804 / 783 / 806 / 849. The rule replayed
+  on each logged val objective gives the logged stop. Val AUC at the stop was 0.8893 ± 0.0013, against 0.8712 ± 0.0011
+  at each run's own epoch 200 (live weights). Seeds 2-4 stopped before any 4×300 seed. At the floor they needed 134,
+  137 and 160 more signals and signalled on 51%, 57% and 60% of the floor epochs; the 4×300 DN needed 129-154 and
+  signalled on 38-51%.
 
 ## How to apply
 - Compute lr/(1−μ) per epoch from the schedule (`src/higgs/schedules.py`) and mark the stopping epoch; a stop
@@ -102,4 +118,5 @@ noise-limited) generalizes this case and is untested outside this setting.
 - Budget the published length before planning: here 843-893 epochs, 12.6-17.9 h per seed at batch 100 on the M5
   (epochs 1-200 in 2.8-4.25 h, the continuation in 9.8-13.6 h; the longer figures with two seeds in parallel),
   against 2.8 h for 200 epochs. For later work that keeps this schedule but is not a reproduction, 99% of the gain
-  came by epochs 537-580.
+  came by epochs 537-580. The 6-layer DN (5×300) stops at epochs 783-903, 14.2-14.3 h per seed alone, with 99% of its
+  gain by epochs 492-541 (E004).

@@ -3,7 +3,7 @@ type: experiment
 id: E049-capacity-of-the-object-transformer-at-10
 title: 'Capacity of the object transformer at 10M rows: ParT''s width or ParT''s depth
   on E041''s recipe'
-status: queued
+status: running
 result: pending
 hypothesis: 'E041''s object transformer (width 64, 4 blocks, 206,597 parameters) is
   limited by its capacity at the 10M training rows: with E041''s recipe otherwise
@@ -13,7 +13,7 @@ hypothesis: 'E041''s object transformer (width 64, 4 blocks, 206,597 parameters)
   +0.0005 to +0.0030 for the width and +0.0003 to +0.0020 for the depth'
 stage: screening
 baseline: E041-object-transformer-with-part-pair-featur
-runs: []
+runs: [e049-objformer-w128/4f3d0b421f-s1, e049-objformer-d8/405d818676-s1]
 queue: queue/q020-e049-capacity-e050-seeds.yaml
 sources: ['arxiv:2202.03772', E041-object-transformer-with-part-pair-featur, E047-validation-auc-against-the-number-of-tra,
   E045-final-ensemble-q018-s-transformer-seeds, E031-five-seed-validation-ensemble-of-e028-a]
@@ -127,13 +127,195 @@ beside rule 4's fixed-weight gap, information only.
   written and checked on fake numbers before any q020 run.
 
 ## Results
-<!-- Paste `labmind compare` output: effect size with uncertainty, cost. -->
+### Stage 1 (queue q020; read 2026-12-21, 07:04-07:20 CST)
+Queue q020 ran its four entries one at a time on MPS, alone on the GPU, from 2026-12-20 15:52 to 2026-12-21 04:11 CST
+(status.json): the width arm 15:52-20:34 CST, the depth arm 20:34-00:17 CST, then E050's E041 seeds 4 and 5. All four
+were launched from commit 41a988f with no change under `src/` (each run's `code.diff` holds only
+`memory/experiments/runs.jsonl`) and completed 40 epochs (390,600 steps) without a resume (status.json `resumes` 0). The
+arms' stop reason is `early_stopping` at epoch 40, E041's seeds' `max_epochs`: a label only (Analysis, item 4).
+
+Pre-rule checks, all passed:
+- I009: `analysis/i009_checkpoint_scan.py` over all 184 run folders (506 checkpoints), run by the lead at about 07:02 CST
+  (`reports/I009-icloud-sync-leaves-stale-checkpoints-and/tables/checkpoint_scan.txt`): no stored-epoch mismatch and no
+  iCloud copy in any q020 run or in E041's seeds; its three findings are the known ones in
+  `e047-curve-mlp/aed01378f1-s1` and `e047-curve-objformer/b9c8264d39-s1`.
+- CPU readouts, 2026-12-21 07:04:28-07:06:19 CST (`OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 nice -n 10 .venv.nosync/bin/python
+  -m higgs.evaluate <the four run ids> --split val --checkpoint ema1_best --device cpu`; `eval/val@ema1_best.json` in
+  each run), minus summary.json: -3.3e-10 (width), +4.0e-10 (depth), +8.0e-11 and -2.0e-09 (E041 seeds 4 and 5); E041's
+  seeds 1-3 from 2026-12-19: -1.5e-09, -9.8e-10, +6.7e-10. The epoch stored in each `ema1_best.pt` equals summary.json's
+  (24 and 27; E041 30, 31, 30, 30, 30), `last.pt` stores epoch 40 in both arms, and no `checkpoints/` folder holds an
+  iCloud copy (the readout's checks, all "ok").
+
+Readout: `analysis/q020_readout.py`, unchanged since its self-test on fake numbers before q020, run 07:06:37-07:11:07
+CST, exit 0; output `reports/E049-capacity-of-the-object-transformer-at-10/tables/q020_readout.txt` and `.json`. It
+reproduced each recorded number it checks (E041's seeds 1-3 and their mean 0.908984, their mean session time 7,388.4 s,
+T 0.910938, A 0.911915, B 0.002931).
+
+Rule 1, stage 1 (Gain1 = the arm's kept EMA-1 val AUC minus 0.908984; lead at >= +0.0006):
+
+| arm | run | kept EMA-1 val AUC, MPS (epoch) | CPU readout | Gain1 | outcome |
+|---|---|---|---|---|---|
+| width 128, 8 heads | `e049-objformer-w128/4f3d0b421f-s1` | 0.911100 (24) | 0.911100 | **+0.002116** | lead |
+| 8 blocks | `e049-objformer-d8/405d818676-s1` | 0.910934 (27) | 0.910934 | **+0.001950** | lead |
+
+The readout's verdict: "STAGE 1: stage 2 (seeds 2 and 3) for the width then the depth arms; the combined size (width 128
+and 8 blocks, ParT's, about 4.3 times E041's step time) comes next".
+
+Uncertainty, outside the rule (`tables/q020_diagnosis.txt`, section 0): at the rule's SE of one seed against E041's
+three-seed mean (0.000211), Gain1 is 10.0 (width) and 9.2 (depth) SEs. Against E041's five seeds (mean 0.908999, SD
+0.000156; E050) the arms read +0.002102 and +0.001936, each above every E041 seed. Paired DeLong on the 500,000
+validation rows (row sampling only; one seed per arm measures no seed variance): width minus each E041 seed +0.001917 to
++0.002275 (SE 0.000113-0.000114, z 17.0-20.2), depth +0.001751 to +0.002109 (SE 0.000116, z 15.1-18.2); width minus depth
++0.000166 (SE 0.000110, z 1.5), so one seed each does not tell the two arms apart.
+
+Rule 4, reported (the readout; E041's live val BCE minima from `tables/q020_diagnosis.txt`, section 1; E041's
+fixed-weight gaps from E041, Analysis, item 3):
+
+| | width 128, 8 heads | 8 blocks | E041 |
+|---|---|---|---|
+| parameters | 801,929 | 406,533 | 206,597 |
+| multiply-adds per event | 6.4413M (3.833 times) | 3.2861M (1.955 times) | 1.6804M |
+| seconds per epoch (median between validation records) | 423.5 (2.36 times) | 334.1 (1.86 times) | 179.5 (seeds 1-5) |
+| session seconds; c over E041's seeds 1-5 (mean 7,245.9 s) | 16,917.6; 2.3348 | 13,359.7; 1.8437 | 7,008.4-7,752.0 |
+| CPU s to score the 500,000 validation rows at `ema1_best`, 3 threads | 36.1 | 30.2 | 14.8 (seed 1, same process) |
+| epoch of the kept EMA-1 | 24 | 27 | 30-31 |
+| live val BCE minimum (epoch) | 0.382624 (25) | 0.381153 (28) | 0.38112-0.38200 (36, all five seeds) |
+| fixed-weight gap at the kept EMA-1 (val BCE - train BCE) | 0.37571 - 0.36085 = +0.01486 | 0.37593 - 0.36182 = +0.01410 | +0.0093 |
+| fixed-weight gap at the final weights (epoch 40) | 0.40522 - 0.32964 = +0.07558 | 0.39009 - 0.34635 = +0.04374 | +0.0157 |
+| train / val AUC at the kept EMA-1 | 0.91815 / 0.91110 | 0.91769 / 0.91093 | |
+| train / val AUC at the final weights | 0.93233 / 0.90078 | 0.92490 / 0.90536 | |
+
+Rule 3 at stage 1, information only (the rule is read after stage 2): through E041's k-seed fit over seeds 1-5 (A
+0.911975, B 0.002979; E050), E041's ensemble of 3c seeds reads 0.911550 against the width (3c = 7.00) and 0.911437
+against the depth (3c = 5.53). The arm's seed plus E041's three-seed gain over one seed (+0.001982; the registration's
+assumption, not a measurement) gives 0.913082 (+0.001532 above) and 0.912916 (+0.001480); the break-even Gain1 is
++0.000584 and +0.000471. The 2026-12-17 form (one network against E041's ensemble of c seeds): +0.000401 (against
+0.910699) and +0.000575 (against 0.910360).
+
+`labmind compare e041-objformer-pairs e049-objformer-w128 e049-objformer-d8` (the live weights at their best epoch, not
+the kept EMA-1 the rule reads; I004; Analysis, item 5):
+
+```
+grp  config    experiment            n  states       best val_auc       test  epochs  time/run  model.width  model.depth  model.heads
+A    da6f2828  e041-objformer-pairs  5  completed:5  0.9080 ± 1.17e-04  -     40      2h00m     64           4            4
+B    4f3d0b42  e049-objformer-w128   1  completed:1  0.9076             -     40      4h42m     128          4            8
+C    405d8186  e049-objformer-d8     1  completed:1  0.9082             -     40      3h42m     64           8            4
+B vs A: val_auc diff -0.00043 (single seed: no test)
+C vs A: val_auc diff +0.00021 (single seed: no test)
+```
 
 ## Analysis
-<!-- Why it worked or failed; anomalies; whether the decision rule was met. -->
+### Stage 1 (2026-12-21; validation rows only)
+Scripts: `analysis/q020_readout.py` (the rules) and `analysis/q020_diagnosis.py` (written after the readout, information
+only; output `tables/q020_diagnosis.txt` and `.json`; figures `figures/q020-learning-curves` and
+`figures/q020-slice-gains`, PNG and PDF, in this record's report folder). No ensemble containing an arm was scored:
+those belong to rule 3, after stage 2, and to the next final model's candidates.
+
+1. Decision: **rule 1, both arms lead** (Gain1 +0.002116 and +0.001950 against the threshold 0.0006). Both go to stage
+   2, the width first by the rule's order (one seed each does not separate them: width minus depth z 1.5); with
+   both leading, the rule names the combined size (width 128 and 8 blocks) as the next size. The
+   predictions held: width +0.0005 to +0.0030 (measured +0.0021), depth +0.0003 to +0.0020 (+0.00195, at its top).
+2. Where the gain at the kept EMA-1 comes from (`tables/q020_diagnosis.txt` section 1; figure `q020-learning-curves`).
+   Both larger networks fit faster: they reach a running training BCE of 0.375 at epochs 23.6 (width) and 25.7 (depth)
+   against 31.2-31.8 for E041's five seeds. At equal running training BCE the two arms' live weights sit on either side of
+   E041's: at 0.375 the width's live val AUC (0.90677) is below all five E041 seeds (0.90710-0.90726) and its live val
+   BCE worse (0.38449 against 0.38312-0.38336), while the depth's (0.90775) is above all five and its val BCE better
+   (0.38239); at 0.370 they read 0.90752 and 0.90811 against 0.90781-0.90806. The 1-epoch EMA's lead
+   over the live weights is about the same in all three sizes at the same epoch and falls with the learning rate (epoch
+   24: width +0.00422, depth +0.00387, E041 +0.00411 with seeds +0.00343 to +0.00493; epoch 30: +0.00234, +0.00262,
+   +0.00215; over epochs 10-40 the width's lead exceeds E041's mean by +0.00019 on average and lies inside E041's seed
+   range in 20 of 31 epochs, the depth's by +0.00016, in 21). At each run's kept epoch the live weights read 0.90688
+   (width, epoch 24), 0.90742 (depth, 27) and 0.90643-0.90715 (E041, 30-31; five-seed mean 0.90690), and the EMA's lead
+   there is +0.00422, +0.00352 and +0.00172 to +0.00247 (mean 0.00209). Against E041's five-seed means the gain splits
+   into live weights plus lead as -0.00002 + 0.00213 (width) and +0.00052 + 0.00143 (depth): the width's gain is the
+   larger lead, while about a quarter of the depth's is a better fit of its live weights (rigor review, 2026-12-21). The larger networks reach that live level 3-7 epochs
+   earlier, at lr 0.36 and 0.25 of its peak with 10.5% and 5.9% of the schedule's lr integral left, against 0.13-0.16
+   and 2.1-2.8% for E041. Inference, not tested: the width's gain at the kept EMA-1 is the larger averaging lead at the
+   higher learning rate that its faster fit reaches before the val BCE turns, with no better validation fit of the live
+   weights for a given training fit; for the depth this accounts for about three quarters of the gain. E041 over a schedule that keeps the lr higher when it reaches that fit (agenda Next up 1d,
+   60 epochs) would separate the two: if E041 then gains as much, the gain came from the speed of the fit, not from more
+   capacity at the same fit.
+3. After the peak (section 1; rule 4's gaps). From epochs 25 (width) and 28 (depth) the larger networks overfit:
+   their live val BCE is lowest there (E041: epoch 36 in all five seeds) and rises +0.02260 and +0.00894
+   to epoch 40 (E041 +0.00044 ± 0.00022). Over epochs 30-40 the running training BCE falls by 0.0297 and 0.0202 (E041
+   0.0109-0.0114) while the live val BCE rises by 0.0219 and 0.0077 (E041 falls by 0.0011-0.0027); the running gap
+   stays above +0.002 from epochs 13 and 19 on (E041 23-25) and reaches +0.0751 and +0.0436 at epoch 40 (E041 +0.0156 to
+   +0.0166). At fixed weights the gap is +0.01486 and +0.01410 at the kept EMA-1 and +0.07558 and +0.04374 at the final
+   weights, against E041's +0.0093 and +0.0157; the width's final weights come close to E035's BatchNorm MLP (+0.0829;
+   lesson `on-higgs-a-small-transformer-over-the-six-reconstructed-obje`, Evidence). The EMA-1 loses 0.00988 and
+   0.00532 from its peak to epoch 40 (E041 0.00102 ± 0.00007), and the live weights end at 0.900784 and 0.905360 (E041
+   0.90787 ± 0.00014). The kept EMA-1 is read before most of this, so the rule's number does not carry it, but the last
+   16 (width) and 13 (depth) of the 40 epochs did not improve the kept model. One seed per arm: stage 2 shows whether it
+   repeats.
+4. The stop reason `early_stopping` (anomaly in `labmind status`). All seven runs set `train.early_stopping` {monitor:
+   val_loss, patience: 10, min_rel_improvement: 1e-5, min_epochs: 40} with `max_epochs: 40` (config.yaml), so none can
+   stop before epoch 40. Replaying MonitorBased on each logged live val BCE (`higgs.stopping.replay`, section 2): the
+   width's val BCE last improved at epoch 25, the countdown reached 0 at epoch 35 (summary.json `es_trigger.epoch` 35;
+   event `early_stopping_deferred` at 35; stdout.log "early stopping would trigger at epoch 35 (val auc 0.90428);
+   continuing to min_epochs=40, weights kept as es_trigger") and stood at -5 at epoch 40; the depth's: 28, 38 and -2;
+   every E041 seed's val BCE last improved at epoch 36, its countdown stood at 6 at epoch 40, with no trigger. At the end
+   of an epoch `src/higgs/train.py` (l.939-942) tests `would_stop and done >= min_epochs` before `done >= max_epochs`, so
+   at epoch 40 a countdown at or below 0 is labelled `early_stopping`, although the run ends there either way. Both arms
+   ran all 40 epochs (390,600 steps, summary.json) through the full cosine to lr 1e-5 (stdout.log), as E041's seeds did;
+   the kept EMA-1 is chosen by val AUC whatever the stop reason; the extra `checkpoints/es_trigger.pt` (epochs 35 and
+   38) enters no rule. The label changes nothing in the runs or the rules; what it records is item 3, a live val BCE
+   that had not improved for at least 10 epochs by epoch 40.
+5. The width arm's live best (0.907564 at epoch 26, the `labmind status` "best"), below E041's (0.907855-0.908171 at
+   epochs 36-38). From items 2-3: its EMA-1 peaks at epoch 24, where the live weights of every size trail their EMA by
+   about 0.004; its live weights gain only to epoch 26 and then decline with its val BCE, so its live best stays 0.00354
+   below its kept EMA-1 (depth 0.00272). E041's live weights keep improving after its EMA-1 peak, while its val BCE
+   still falls (to epoch 36) and the lead shrinks with the lr; their best is 0.00094-0.00112 below its kept EMA-1. The
+   live best thus measures when the val BCE turns relative to the lr schedule, not the network the run keeps: it ranks
+   the width arm last of the three, the rule's kept EMA-1 first. This is I004's concern (generated tables read the live
+   weights' best epoch); the `labmind compare` table above shows it.
+6. Where the larger networks gain (sections 3 and 5; figure `q020-slice-gains`; single networks at the kept EMA-1
+   against the mean of E041's five seeds, in q018's slices, whose row counts the script checks against
+   `q018_slices.json`). Both arms are above all five E041 seeds in each of the 152 slices of at least 40,000 rows: width
+   +0.00113 to +0.00425 (median +0.00208), depth +0.00102 to +0.00389 (median +0.00199); over E041's best seed in
+   each slice the smallest margins are +0.00076 and +0.00069. The slices are overlapping partitions (19 families) of the
+   same 500,000 rows, scored with one network per arm: they show that the gain is broad, not that it replicates. The
+   arms gain most where E041 is
+   weakest and where it had gained most over E031: m_bb decile 0 (+0.00425, +0.00389), m_wbb decile 0 (+0.00384,
+   +0.00347), m_wwbb decile 0 (+0.00344, +0.00343), m_jj decile 9 (+0.00302, +0.00303), the smallest jet-jet ΔR decile
+   (+0.00389, +0.00275), the lowest sum of jet pT decile (+0.00341, +0.00285), no jet at the top b-tag level (+0.00352,
+   +0.00305, against +0.00167 and +0.00157 with two). The width gains least at the Higgs peak (m_bb decile 5: +0.00113;
+   depth +0.00202); both gain little at the W peak (m_jj decile 3: +0.00152, +0.00108) and at the highest jet-1 pT
+   decile (+0.00155, +0.00102). Across the
+   152 slices the two arms' gains correlate (r +0.731); each correlates with E041's gain over E031 (r +0.607, +0.598)
+   and against E041's own slice AUC (r -0.691, -0.692). The late decline (section 4: the live weights' slice AUC at
+   epoch 40 minus at the kept EMA-1) runs from -0.01722 to -0.00703 (median -0.01016) for the width, -0.00953 to -0.00386
+   (median -0.00551) for the depth and -0.00223 to -0.00070 (median -0.00112) for E041. It is largest where the arms
+   gained most (r -0.708 and -0.689 between gain and decline; m_bb decile 0: -0.01668 and -0.00953, E041 -0.00223) and
+   follows E041's own decline across the slices (r +0.866, +0.876). Inference: low-AUC slices move most under any change
+   of the network, so this pattern does not show that the extra capacity fits noise in those regions in particular.
+7. Scores (section 6). Signal efficiency at background efficiency 0.001, 0.01, 0.1, 0.3 and 0.5 above E041's mean by
+   +0.0030, +0.0030, +0.0059, +0.0029, +0.0012 (width) and +0.0045, +0.0050, +0.0050, +0.0031, +0.0010 (depth). Val BCE
+   0.37571 and 0.37593 (E041 0.37908-0.37988). Both are more overconfident than E041: logistic slope 0.941 and 0.949,
+   ECE 0.0085 and 0.0071, against 0.967-0.970 and 0.0042-0.0047; calibration does not change the AUC.
+8. How they err (section 7). Spearman rank correlation of the scores with E041's seeds: 0.9853-0.9857 (width) and
+   0.9848-0.9849 (depth), against 0.9850-0.9871 between E041's seeds; width with depth 0.9864. The larger networks order
+   the events about as differently from E041 as E041's seeds differ among themselves.
+9. Caveats: one seed per arm (stage 2 measures the seed noise); the kept epoch is the best of 40 readouts on the same
+   validation rows that the rule reads, as for E041; lr 2e-3 was not re-tuned for the larger sizes (Setup); the CPU
+   times ran at 3 threads and the readout notes that other jobs may have shared the machine.
+10. Rigor review (2026-12-21; rules 1 and 4, the pre-rule checks, the diagnosis, test hygiene): accept with caveats.
+   Rule 1's reading, the checks and the stop-label explanation stand as written; item 2's split was corrected (the
+   width's gain is the EMA's lead, a quarter of the depth's a better live fit) and items 3 and 6 reworded at its request
+   (overfit; the slices show breadth, not replication). "Width first" is the rule's order, not a finding (z 1.5). The
+   generated READMEs of this record and E050 print the ledger's test AUCs of E041's seeds 1-3 (0.9093, 0.9090, 0.9091)
+   from E045's registered look, already in E045's record; no q020 run was evaluated on test (ledger: 22 entries).
 
 ## Follow-ups
-- Stage 2 for a leading arm (seeds 2 and 3), queued after stage 1 is read.
+- Stage 2 (rule 1, both arms lead): seeds 2 and 3 of the width arm, then of the depth arm, same configs; from the stage-1
+  session times about 2 x 16,917.6 s (9.4 h) and 2 x 13,359.7 s (7.4 h) alone on the GPU. Rule 2 then compares each
+  arm's three-seed mean with E041's seeds 1-5 (mean 0.908999), and rule 3 reads the adoption.
+- The combined size (width 128 and 8 blocks) is the next size under rule 1, about 4.32 times E041's step time
+  (2026-12-20 benchmark).
+- From the diagnosis, not from a rule (Analysis, items 2-3): the larger networks' val BCE turns at epochs 25-28, and
+  the width's gain at the kept EMA-1 is the EMA's larger lead at a higher lr (about three quarters of the depth's).
+  The overfitting is recorded as issue I010-object-transformers-at-part-s-width-or-d (2026-12-21).
+  Two hypotheses for registrations of their own: E041 over 60 epochs (agenda Next up 1d), which separates the speed of the fit from capacity; and, for a larger
+  size, a schedule or regularization matched to it (fewer epochs or more weight decay).
 - If neither arm leads: capacity is not E041's limit at lr 2e-3 under this recipe; the remaining levers are the rate
   for the larger size (a 10-epoch check at 1e-3), the schedule (E041 over 60 epochs, agenda Next up 1d) and E046's
   lepton frame.
