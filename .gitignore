@@ -24,3 +24,6 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+
+# Slide decks and their build scripts, kept local
+presentations/

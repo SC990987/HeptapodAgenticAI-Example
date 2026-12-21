@@ -1,51 +1,94 @@
 # HIGGS with labmind
 
-This project reproduces, and then tries to beat, the deep-learning results of Baldi, Sadowski & Whiteson,
-*Searching for exotic particles in high-energy physics with deep learning*, Nature Communications 5, 4308
-(2014), [arXiv:1402.4735](https://arxiv.org/abs/1402.4735). It uses the UCI HIGGS dataset (11 million
-simulated collision events). An AI research agent, working through [labmind](../labmind), plans the
-experiments and writes the code and queue files. You run training offline, for example overnight, and then
-ask the agent to analyze the results and plan what comes next. Training costs no tokens.
+This repository is a worked example of [labmind](https://github.com/SC990987/labmind), an agentic
+machine-learning research loop, on the HIGGS benchmark of Baldi, Sadowski & Whiteson, *Searching for exotic
+particles in high-energy physics with deep learning*, Nature Communications 5, 4308 (2014),
+[arXiv:1402.4735](https://arxiv.org/abs/1402.4735). The task is to separate simulated collision events in which a
+hypothetical heavy Higgs boson is produced (signal) from top-quark pair production with the same visible final
+state (background). The data are the UCI HIGGS dataset: 11 million simulated events, each with 21 low-level
+detector measurements and 7 high-level features that physicists derived from them.
 
-| Target | Test AUC | Source |
-|---|---|---|
-| Reproduce: deep network, 4 hidden layers of 300, all 28 features | 0.885 ± 0.002 | Table 1 |
-| Beat: deep network, 5 hidden layers of 300 | 0.893 | Suppl. Table 3 |
-
-The goals, data, protocol and constraints are in [TASK.md](TASK.md). The agent's plan, open questions and
-decisions are in [memory/agenda.md](memory/agenda.md).
+An AI research agent working through labmind read the literature, wrote and tested the code, planned the
+experiments and analyzed the results. Training ran offline from the queue files it wrote, on one MacBook Air
+(Apple M5, 16 GB), and cost no tokens. Counted from the first commit, the paper's deep network was reproduced on
+day 3 and the paper's best network was beaten on day 8; on day 10 the test AUC reached 0.911.
 
 ## Results
 
-Test AUC, mean ± standard deviation over five seeds. Every model was selected on validation data only, and every
-test evaluation was registered before it ran.
+![Test AUC on the HIGGS benchmark: the paper's models in gray, this project's models in orange](docs/figures/results-overview.png)
 
-| Model | Test AUC | Record |
+| Model | Test AUC | Source |
 |---|---|---|
-| Reproduction of Table 1's deep network (4 hidden layers of 300, all 28 features), paper protocol | 0.8836 ± 0.0019 | [E003](memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) |
-| 5×512 SiLU MLP, AdamW, cosine schedule over 120 epochs, weight EMA (I002's final model) | 0.8917 ± 0.0018 | [E022](memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) |
-| Best so far: the same MLP with BatchNorm before each SiLU (I003's final model) | 0.89905 ± 0.00016 | [E028](memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) |
+| Boosted decision trees, all 28 features (paper) | 0.81 ± 0.01 | Table 1 |
+| Shallow neural network, all 28 features (paper) | 0.816 ± 0.004 | Table 1 |
+| Deep network, 4 hidden layers of 300 tanh units, all 28 features (paper) | 0.885 ± 0.002 | Table 1 |
+| Deep network, 5 hidden layers of 300, all 28 features (the paper's best) | 0.893 | Suppl. Table 3 |
+| Reproduction of the paper's 4-hidden-layer network | 0.8836 ± 0.0019 | [E003](memory/experiments/E003-final-model-paper-protocol-dn-trained-to.md) |
+| The paper's 5-hidden-layer network, trained here | 0.8897 ± 0.0011 | [E004](memory/experiments/E004-6-layer-dn-5-hidden-layers-of-300-under.md) |
+| 5×512 SiLU MLP, AdamW, cosine schedule, weight EMA | 0.8917 ± 0.0018 | [E022](memory/experiments/E022-final-model-of-i002-weight-decay-2e-2-at.md) |
+| The same MLP with BatchNorm before each activation | 0.89905 ± 0.00016 | [E028](memory/experiments/E028-final-model-of-i003-i002-s-final-configu.md) |
+| Object transformer with pair features, average of three networks | 0.9111 | [E045](memory/experiments/E045-final-ensemble-q018-s-transformer-seeds.md) |
 
-The reproduction agrees with Table 1's 0.885 ± 0.002 (Welch p = 0.29) once training follows the stopping rule of
-the authors' 2014 code, which stopped these runs at epochs 843-893 (issue I001).
+The project's rows give the mean ± standard deviation over five seeds. Table 1 gives standard deviations; for the
+networks they are over five initializations, and the caption does not say what the boosted trees' spread is over.
+Suppl. Table 3 gives a single number. The paper does not say how it counts layers. The authors' released script for
+the "five-layer" network in Table 1 has four hidden layers and an output layer, so this project reads "DN 6 layers"
+in Suppl. Table 3 as five hidden layers. E045 is one model, the average of three networks' predictions (DeLong
+standard error 0.0004). Every model was selected on validation data only, and every
+test evaluation was registered before it ran and logged in the [test ledger](memory/experiments/test_ledger.jsonl).
+`analysis/overview_figures.py` reads these numbers from the records and draws the figure.
 
-The best model, E028, is `configs/modern/i003_final.yaml`: five hidden layers of 512 SiLU units with BatchNorm
-before each activation, AdamW at learning rate 4e-3 and weight decay 2e-2, batch 1024, and a cosine schedule over
-120 epochs. It is read at its 1-epoch weight EMA (a running average of the weights), kept at its best validation
-AUC (0.89878 ± 0.00013, epochs 70-75) with BatchNorm statistics re-estimated for the averaged weights. The
-checkpoints are `runs/i003-final/1732524321-s4` to `-s8`, `checkpoints/ema1_best.pt`. On test it lies 0.00734
-above I002's final model, paired by seed (95% CI +0.00508 to +0.00961), and 0.00605 above the paper's 0.893, with
-three qualifications:
-- 0.893 is a single published number without a spread. E028 has 2.9 times the parameters of the paper's 6-layer
-  network in our count (1,071,105 against 370,201; the paper gives none), at about half the training arithmetic
-  of the reproduction (1.5-2.0 h per seed on the M5 against 9.8-13.9 h).
-- The gain over I002's model holds at the checkpoints each model keeps. At their final weights E028 is 0.0067
-  lower on validation, because it declines late in its schedule (issue I006).
-- Beating 0.893 (TASK.md, objective 2) is not claimed yet. It waits for our own five-seed measurement of the
-  6-layer network (E004, queue q007, training now), a Welch test against it and a rigor review.
+The objectives in [TASK.md](TASK.md):
+1. Reproduce Table 1's deep network, 0.885 ± 0.002. Met by E003 at 0.8836 ± 0.0019 (Welch p = 0.29).
+2. Beat the paper's best network, 0.893. Met by E028 under the rule registered before its test evaluation:
+   0.89905 ± 0.00016, above 0.893 and above this project's five-seed measurement of the paper's 5-hidden-layer
+   network (E004, 0.8897 ± 0.0011; Welch p = 4e-5). E028 has 2.9 times that network's parameters and trains with
+   less than half the arithmetic of one E004 seed.
+3. Reach the highest test AUC the evidence supports, with a target of 0.95. In progress; the best so far is E045
+   at 0.9111.
 
-The study is written up in
-[reports/I003-deep-modern-mlp-collapses-to-constant/README.md](reports/I003-deep-modern-mlp-collapses-to-constant/README.md).
+## How the models were found
+
+Three studies produced the models in the table.
+
+### Reproducing the paper
+
+The paper reports 200 to 1,000 epochs of training, ended once the momentum has reached its maximum at epoch 200 and
+the validation error stops improving. Stopped at epoch 200, the earliest point that rule allows, the paper's deep
+network reached 0.8654 ± 0.0029 (E001, two seeds), 0.020 short of Table 1. The agent traced the gap to the stopping
+rule ([I001](reports/I001-dn-complete-below-table-1/README.md)). The authors' released script, run under pylearn2 as
+it was in early 2014, stops on the 200th early-stopping signal, which came at epochs 843 to 893 here, and the
+authors' README says the published deep networks trained for about 1,000 epochs. With that rule the network
+reproduces Table 1 (E003).
+
+### A modern MLP
+
+Five hidden layers of 512 SiLU units, trained with AdamW (Loshchilov & Hutter, ICLR 2019,
+[arXiv:1711.05101](https://arxiv.org/abs/1711.05101)) and a cosine schedule, peaked early and then memorized the
+training data ([I002](reports/I002-modern-mlp-peaks-early-then-memorizes/README.md)). Stronger weight decay,
+chosen in a screen against a control, and a longer schedule delayed the decline. The final model keeps an
+exponential moving average (EMA) of the weights (Morales-Brotons, Vogels & Hendrikx, TMLR 2024,
+[arXiv:2411.18704](https://arxiv.org/abs/2411.18704)), here over a one-epoch window and saved at its best
+validation AUC, and reached 0.8917 (E022). Deeper variants collapsed
+to a constant output ([I003](reports/I003-deep-modern-mlp-collapses-to-constant/README.md)). BatchNorm before
+each activation (Ioffe & Szegedy, ICML 2015, [arXiv:1502.03167](https://arxiv.org/abs/1502.03167)) removed the
+collapse, and with both fixes the test AUC reached 0.89905 (E028, `configs/modern/i003_final.yaml`).
+
+### A transformer with pair features
+
+Each event becomes eight tokens: the lepton, the missing energy, four jets, an event token holding the seven
+high-level features, and a class token that the output layer reads
+([E034](memory/experiments/E034-transformer-over-the-six-objects-with-th.md)). Four transformer blocks of width 64
+with four attention heads relate the tokens to one another.
+[E041](memory/experiments/E041-object-transformer-with-part-pair-featur.md) adds the pair features of Particle
+Transformer (Qu, Li & Qian, ICML 2022, [arXiv:2202.03772](https://arxiv.org/abs/2202.03772)) as attention biases:
+ln ΔR, ln kT, ln z and ln m² of every pair of objects, with |Δφ| in place of ΔR and the squared transverse mass in
+place of m² for pairs with the missing energy. One network has 206,597 parameters and trains for 40 epochs
+(`configs/modern/e041_objformer_pairs.yaml`). The average of three such networks, chosen on validation among four
+candidate ensembles, reached 0.9111 (E045).
+
+Each study is written up in [reports/](reports/README.md): the problem and its evidence, the fixes tried, results
+tables and figures, the runs behind every number, and checked references.
 
 ## Setup
 
@@ -55,19 +98,19 @@ You need Python 3.10 or later.
 python3 -m venv .venv.nosync
 source .venv.nosync/bin/activate
 pip install "labmind[plots]>=0.2.0" -e ".[dev,fast-prepare]"   # or -e "../labmind[plots]", to work on both
-pytest                      # about 20 tests, CPU only, a few seconds
+pytest                      # about 1,400 tests, CPU only, about two minutes
 ```
 
-labmind is deliberately not a dependency in `pyproject.toml`, so this command installs it: from PyPI, or
-from a checkout next to this repository (`-e "../labmind[plots]"`) if you are changing labmind too. The
-`plots` extra adds matplotlib, which draws the figures in the study reports.
+labmind is deliberately not a dependency in `pyproject.toml`, so this command installs it: from
+[PyPI](https://pypi.org/project/labmind/), or from a checkout next to this repository (`-e "../labmind[plots]"`)
+if you are changing labmind too. The `plots` extra adds matplotlib, which draws the figures in the study reports.
 
-macOS notes:
-- **iCloud-synced folders** (Documents, Desktop): name the virtual environment `*.nosync` as above. iCloud
+On macOS:
+- In iCloud-synced folders (Documents, Desktop), name the virtual environment `*.nosync` as above. iCloud
   marks files in synced folders as hidden, and Python 3.14 skips hidden `.pth` files, which breaks editable
   installs with `ModuleNotFoundError`.
-- **python.org builds** ship without CA certificates. labmind's arXiv tools fall back to `certifi` or the
-  system bundle on their own. Other tools may need `pip install certifi` or the "Install
+- Python builds from python.org ship without CA certificates. labmind's arXiv tools fall back to `certifi` or
+  the system bundle on their own. Other tools may need `pip install certifi` or the "Install
   Certificates.command" in the Python folder.
 
 ## Data
@@ -95,17 +138,17 @@ labmind queue run queue/q003-reproduce-dn-all.yaml --notify   # about 5.6 h on a
 labmind queue status queue/q003-reproduce-dn-all.yaml
 ```
 
-- **Overnight on a laptop:** plug it in, keep the lid open, and prefix the command with `caffeinate -i`
+- To train overnight on a laptop, plug it in, keep the lid open, and prefix the command with `caffeinate -i`
   so macOS does not sleep. A sleeping Mac pauses training until it wakes.
-- **Stopping and resuming.** Press Ctrl-C once: the current run saves a checkpoint and exits. Run the same
-  command again and the queue continues exactly where it stopped. Resumed training is bit-identical to an
-  uninterrupted run, and a test checks this. A second Ctrl-C aborts immediately and loses at most the last
-  ten minutes of training.
-- **Idempotent.** A run's directory is `runs/<experiment>/<config hash>-s<seed>/`, so re-running a queue
-  skips finished runs. Use `--retry-failed` to rerun failed or diverged ones.
-- **Single runs** without a queue: `python -m higgs.train --config configs/smoke.yaml --seed 1 train.max_epochs=1`
-  (dotted overrides; `+key=value` adds a key, `~key` removes one).
-- **Progress:** `labmind status`, `labmind runs`, `labmind report <run>`, or `tail -f runs/<...>/stdout.log`.
+- Press Ctrl-C once to stop: the current run saves a checkpoint and exits. Run the same command again and the
+  queue continues exactly where it stopped. Resumed training is bit-identical to an uninterrupted run, and a
+  test checks this. A second Ctrl-C aborts immediately and loses at most the last ten minutes of training.
+- A run's directory is `runs/<experiment>/<config hash>-s<seed>/`, so re-running a queue skips finished runs.
+  Use `--retry-failed` to rerun failed or diverged ones.
+- To train once without a queue, use
+  `python -m higgs.train --config configs/smoke.yaml --seed 1 train.max_epochs=1` (dotted overrides;
+  `+key=value` adds a key, `~key` removes one).
+- `labmind status`, `labmind runs`, `labmind report <run>` and `tail -f runs/<...>/stdout.log` show progress.
 
 Measured on an Apple M5 with 16 GB, using MPS: the paper's protocol (batch 100) processes 201k samples/s,
 which is 50 s per epoch over 10M rows and 2.8 h per 200-epoch seed.
@@ -157,18 +200,18 @@ benchmarks/       published results with their locations
 memory/           literature/ (paper cards), experiments/ (run records, test ledger), issues/,
                   procedural/ (lessons, playbooks), agenda.md
 reports/          one paper-ready report per study, with figures, tables and BibTeX (labmind writeup)
+analysis/         the scripts behind the reports' numbers; overview_figures.py draws the figure above
+docs/figures/     the figure above and the numbers it shows (overview-data.json)
 runs/             (git-ignored) one directory per run: config, metrics, checkpoints, evaluations, summary
 tests/            CPU tests on synthetic data
 ```
 
-## Status (2026-12-17)
+## Status (2026-12-21)
 
-- Objective 1 is met: E003 reproduces Table 1 (Results above). Objective 2 waits for E004.
-- Training: queue q007, E004, the paper's 6-layer network under the authors' 2014 stopping rule (two of five
-  seeds done, the third training).
-- Issues: I001 and I003 are resolved and I002 is mitigated. Open: I005 (weight-EMA readouts of BatchNorm
-  networks used the live network's statistics; fixed in the code and checked, study under way), I006 (the
-  BatchNorm MLP memorizes late in its schedule; study under way) and I004 (labmind's tables read metrics at the
-  best epoch; waits for a change to labmind).
-- Studies and their reports: [reports/README.md](reports/README.md). Plan, decisions and open questions:
-  [memory/agenda.md](memory/agenda.md).
+- Objectives 1 and 2 are met, and objective 3 is in progress (see Results).
+- The next step is the transformer at a larger width or depth (E049, stage 2), which led on validation in its first
+  stage, together with issue I010: transformers of that size overfit from epochs 25 to 28 of the current recipe.
+- I001, I003 and I005 are resolved, I002 is mitigated, and I006 to I009 were closed without a fix study. I004
+  (labmind's tables read metrics at the best epoch, which needs a change to labmind) and I010 are open.
+- The studies and their reports are listed in [reports/README.md](reports/README.md), and the plan, decisions and
+  open questions are in [memory/agenda.md](memory/agenda.md).
