@@ -3,8 +3,8 @@ type: experiment
 id: E004-6-layer-dn-5-hidden-layers-of-300-under
 title: 6-layer DN (5 hidden layers of 300) under the authors' 2014 stopping rule,
   5 seeds, pre-registered test evaluation
-status: running
-result: pending
+status: completed
+result: supported
 hypothesis: 'Under the authors'' 2014 stopping rule the 6-layer DN on complete features
   reproduces Suppl. Table 3: the five-seed mean test AUC of the final weights lies
   within 0.004 of 0.893; on validation it exceeds the 4-layer DN of E003 (0.8831 +-
@@ -256,6 +256,54 @@ RULE: Depth helps on validation.
   add up to 80.03 process-hours over 7.3 days of wall clock, with nine interrupted launches between them
   (`runs/_queue/q007-dn6-published.jsonl`).
 
+*Test part (2026-12-21, 08:10 CST), after the validation part had been analyzed, reviewed and committed with the
+user's approval (60a889c, 08:09:57 CST).* The registered evaluation ran once, from the project root, at 08:10:06-08:10:13
+CST, with the five explicit run ids, `--checkpoint final`, the registered reason and `--device cpu` (Setup, the user's
+decision of about 08:00 CST; `eval/test.json` stores no device). The reason was passed as `"$REASON"`, read from the
+readout's `REASON` constant and echoed before the command; the ledger holds it character for character. As run:
+
+```text
+REASON="$(.venv.nosync/bin/python -c 'import sys; sys.path.insert(0, "analysis"); from e004_test_readout import REASON; print(REASON)')"
+.venv.nosync/bin/python -m higgs.evaluate baldi2014-dn6-all-published/0e71ceec0f-s1 baldi2014-dn6-all-published/0e71ceec0f-s2 baldi2014-dn6-all-published/0e71ceec0f-s3 baldi2014-dn6-all-published/0e71ceec0f-s4 baldi2014-dn6-all-published/0e71ceec0f-s5 --split test --checkpoint final --device cpu --reason "$REASON"
+reason: E004: pre-registered 5-seed test evaluation of the 6-layer DN under the authors' 2014 stopping rule against Suppl. Table 3 DN 6 layers/complete (0.893)
+runs/baldi2014-dn6-all-published/0e71ceec0f-s1 [test, final]: AUC 0.88999 ± 0.00044, accuracy 0.8046, discovery Z 6.74 | test accesses: this run 1, project 23
+runs/baldi2014-dn6-all-published/0e71ceec0f-s2 [test, final]: AUC 0.88929 ± 0.00045, accuracy 0.8038, discovery Z 6.76 | test accesses: this run 1, project 24
+runs/baldi2014-dn6-all-published/0e71ceec0f-s3 [test, final]: AUC 0.88881 ± 0.00045, accuracy 0.8036, discovery Z 6.67 | test accesses: this run 1, project 25
+runs/baldi2014-dn6-all-published/0e71ceec0f-s4 [test, final]: AUC 0.88872 ± 0.00045, accuracy 0.8032, discovery Z 6.70 | test accesses: this run 1, project 26
+runs/baldi2014-dn6-all-published/0e71ceec0f-s5 [test, final]: AUC 0.89146 ± 0.00044, accuracy 0.8067, discovery Z 6.78 | test accesses: this run 1, project 27
+```
+
+The ledger records one access per run (entries 23-27, 14:10:08-14:10:13 UTC, checkpoint `final`, the registered
+reason), 27 in the project. The readout, `.venv.nosync/bin/python analysis/e004_test_readout.py --json
+reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e004_test_readout.json` (unchanged since 1a66618; exit 0,
+08:10 CST), is verbatim in `tables/e004_test_readout.txt` beside it. It raised 14 flags, the ones the amendments of
+2026-12-15, 2026-12-16 and 2026-12-21 list in advance (27 accesses against 14; E022's, E028's and E045's 13 entries,
+all on other runs at `ema1_best`), and none on E004's runs. Its table and decision:
+
+| seed | run | stop epoch | test AUC [95% DeLong CI] | val AUC | test - val |
+|---|---|---|---|---|---|
+| 1 | baldi2014-dn6-all-published/0e71ceec0f-s1 | 903 | 0.8900 [0.8891, 0.8909] | 0.8896 | +0.0004 |
+| 2 | baldi2014-dn6-all-published/0e71ceec0f-s2 | 804 | 0.8893 [0.8884, 0.8902] | 0.8887 | +0.0006 |
+| 3 | baldi2014-dn6-all-published/0e71ceec0f-s3 | 783 | 0.8888 [0.8879, 0.8897] | 0.8887 | +0.0001 |
+| 4 | baldi2014-dn6-all-published/0e71ceec0f-s4 | 806 | 0.8887 [0.8878, 0.8896] | 0.8879 | +0.0008 |
+| 5 | baldi2014-dn6-all-published/0e71ceec0f-s5 | 849 | 0.8915 [0.8906, 0.8923] | 0.8914 | +0.0001 |
+| 5-seed mean ± SD | | | 0.8897 ± 0.0011 | | +0.0004 ± 0.0003 |
+
+Five-seed mean test AUC 0.88965 ± 0.00113 (SD); difference from 0.893: -0.00335. One-sample t = -6.62, df = 4,
+two-sided p = 0.0027; difference 95% CI [-0.0047, -0.0019]. 90% CI of the difference [-0.00442, -0.00227], not inside
+±0.004: no equivalence claim. Seed SD 0.00113, 95% CI [0.00068, 0.00325] (chi-square, df 4).
+
+- Verdict of the registered rule: Reproduced, in the registered wording: within the pre-registered tolerance but
+  significantly below the published single value (p = 0.0027, n = 5; the published value has no stated spread). With
+  the validation part, both halves of the prediction hold: `result: supported`.
+- Test history (the amendment of 2026-12-21, verbatim): "Test history: 22 test accesses before this experiment (E001
+  4, E003 5, E022 5, E028 5, E045 3); this evaluation adds 5, 27 in total. Every selection used validation only."
+- Devices: the test AUCs are CPU readouts, the val AUCs MPS readouts made in training. On validation the CPU scores of
+  each `last.pt` differ from the stored MPS scores by at most 1.1e-5 and give the stored AUC (Analysis, Checks), so
+  the test - val column carries no device effect of that size.
+- Unrounded (`.json`): test AUC 0.889993 / 0.889292 / 0.888807 / 0.888720 / 0.891463, mean 0.889655 ± 0.001130;
+  test - val +0.000389 ± 0.000315.
+
 ## Analysis
 *Validation part, 2026-12-21.* Diagnosis on validation only, at each run's protocol checkpoint unless stated:
 `analysis/e004_curves.py` (curves, stopping, seed spread over epochs, events, throughput) and
@@ -384,7 +432,7 @@ Anomalies:
    coincide with level shifts of |z| 2.46, of opposite signs (Events and resumes; probability about 0.0009 if
    resumption is exact, computed after seeing the data). The verdict does not depend on the resumed seeds being
    unaffected: seeds 2-4 alone stand +0.00537 above E003's five (Welch t 6.40, p 0.0016). The MPS replay check
-   (Setup) tests the two shifts directly.
+   registered in Setup would have tested the two shifts directly; it was not run (Analysis, Test part).
 2. Seed 2's last 12 epochs took 63-129 s against about 62 s alone, while no queue run was active. Its
    `summary.samples_per_second` and the `labmind report` progress line (95k samples/s) average only those last
    intervals. This affects throughput only.
@@ -393,12 +441,38 @@ Anomalies:
 4. Cost: an epoch alone takes 1.16-1.25 times as long as the 4-layer DN's (59.6-61.9 s against E003's 49.4-51.4 s on
    its stretches alone), for 1.32 times the weights (370,201 against 279,901).
 
+*Test part, 2026-12-21.* Post hoc and descriptive: `analysis/e004_test_posthoc.py` (written at 08:14 CST, after the
+look; revised at about 08:30 CST after the rigor review; output `tables/e004_test_posthoc.txt`/`.json`). It reads the
+registered readouts, the ledger and the run records, and checks itself against them.
+- Margin: the five-seed mean clears 0.889 by +0.00065, 1.30 seed SEs (seed SE 0.000505); the 95% CI of the mean is
+  [0.88825, 0.89106], so the branch is close to the bound.
+- Evaluation noise (as E028's amendment of 2026-12-17 asked for E028): the one-sample t counts seed variance only.
+  The evaluation SE of the five-seed mean is at most 0.000446 (the mean of the five DeLong SEs; the runs share the
+  test rows), seed and evaluation together at most 0.000674: on that scale the mean lies 4.96 SEs below 0.893 and
+  0.97 above 0.889. If 0.893 were a mean over five runs with the SD of Table 1's DN with all 28 features (0.002): Welch t -3.26,
+  df 6.32, p = 0.016.
+- Depth on test (not registered): +0.00604 over E003 (95% CI [+0.00367, +0.00842], Welch t 6.10, df 6.51, p 0.00065),
+  against +0.00620 on validation; seeds 2-4 alone +0.00533 (p 0.0027). Test reads above validation in every seed of
+  both depths (+0.00039 ± 0.00032; E003 +0.00054 ± 0.00016).
+- Resumes: the seeds keep their validation order on test, and test - val (SD 0.00032) is small against the seed SD
+  (0.00113), so the test split adds no evidence on Anomaly 1. Seeds 1 and 5 average 0.89073, seeds 2-4 0.88894
+  (descriptive; the registered interval applies to the five-seed mean only, and dropping the resumed seeds leaves the
+  branch unchanged).
+- Deviation from a registered step: the MPS replay check (Setup) was registered with the consequence "any large, an
+  issue is opened and the test look waits for it". The user's decision of about 08:00 CST, recorded and committed in
+  60a889c before the look, set it aside, so the look went ahead without it: a deviation decided before the look, not
+  a check passed. Anomaly 1 stays open.
+- Rigor review (2026-12-21, after the look): accept with caveats. The rule was applied as registered (registration
+  byte-identical at 1a66618; numbers recomputed from ledger entries 23-27; the 14 flags predicted by three committed
+  amendments; the look after 60a889c; nothing under `src/` or `configs/` changed since). Fixes applied: the amended
+  test-history sentence in the report; no reading of the interval on subsets of seeds (removed from the post hoc
+  script); evaluation noise beside the p-value; the replay check reported as a deviation; the command as run and the
+  devices recorded; the registered wording wherever the decision is stated; the front matter.
+
 ## Follow-ups
-- Next (2026-12-21): rigor review done (accept with caveats; fixes applied above). Then the commit the user approves,
-  then the one registered test evaluation (on the CPU), after which E004 is closed (the user's decision of 2026-12-21;
-  the MPS replay check of Setup is not run) (Setup's command, `--checkpoint final`) and `python
-  analysis/e004_test_readout.py` (Primary rule). The flags and test history in the amendment of 2026-12-21 07:02 CST
-  are expected.
+- Closed on 2026-12-21 after its registered test evaluation (the user's decision: no more runs of this network). Its
+  test value serves objective 2's comparison (E028's registered rule; agenda, Objective 2); the report is
+  `reports/E004-6-layer-dn-5-hidden-layers-of-300-under/README.md`.
 - E005: its inputs exist for all five seeds (`analysis/e005_inputs_check.py`, output
   `reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e005_inputs_check.txt`, exit 0). There are 90 / 80 /
   78 / 80 / 84 snapshots, every 10 epochs from epoch 10 to 900 / 800 / 780 / 800 / 840, each holding the epoch its

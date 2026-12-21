@@ -1,0 +1,138 @@
+{
+ "readout": {
+  "per_seed": [
+   {
+    "seed": "s1",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s1",
+    "epoch": 903,
+    "test_auc": 0.8899926340307088,
+    "test_se": 0.00044478949124298706,
+    "test_ci95": [
+     0.8891208626471708,
+     0.890864405414247
+    ],
+    "val_auc": 0.8896071907554463,
+    "test_minus_val": 0.0003854432752625758
+   },
+   {
+    "seed": "s2",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s2",
+    "epoch": 804,
+    "test_auc": 0.8892915060945183,
+    "test_se": 0.0004463565711306518,
+    "test_ci95": [
+     0.8884166632908392,
+     0.890166348898197
+    ],
+    "val_auc": 0.8887052640107059,
+    "test_minus_val": 0.000586242083812416
+   },
+   {
+    "seed": "s3",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s3",
+    "epoch": 783,
+    "test_auc": 0.8888065296421488,
+    "test_se": 0.0004476188885900578,
+    "test_ci95": [
+     0.8879292127417124,
+     0.8896838465425851
+    ],
+    "val_auc": 0.8886984402241578,
+    "test_minus_val": 0.00010808941799100857
+   },
+   {
+    "seed": "s4",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s4",
+    "epoch": 806,
+    "test_auc": 0.8887196742183285,
+    "test_se": 0.0004476521834199497,
+    "test_ci95": [
+     0.8878422920612244,
+     0.8895970563754322
+    ],
+    "val_auc": 0.8879166962845483,
+    "test_minus_val": 0.0008029779337802578
+   },
+   {
+    "seed": "s5",
+    "run": "baldi2014-dn6-all-published/0e71ceec0f-s5",
+    "epoch": 849,
+    "test_auc": 0.8914626999082474,
+    "test_se": 0.00044168004386061074,
+    "test_ci95": [
+     0.8905970229295904,
+     0.8923283768869043
+    ],
+    "val_auc": 0.8914019584421541,
+    "test_minus_val": 6.0741466093361396e-05
+   }
+  ],
+  "five_seed": {
+   "n": 5,
+   "mean": 0.8896546087787904,
+   "sd": 0.0011301149296680118,
+   "diff": -0.0033453912212095815,
+   "se": 0.0005054027610250137,
+   "t": -6.619257905170031,
+   "df": 4,
+   "p": 0.002701234877010391,
+   "ci95": [
+    -0.0047486142432109305,
+    -0.0019421681992082321
+   ],
+   "ci90": [
+    -0.004422832473101372,
+    -0.0022679499693177905
+   ]
+  },
+  "wording": {
+   "branch": "reproduced",
+   "decision": "Reproduced: the five-seed mean test AUC lies within 0.004 of 0.893 (0.889 to 0.897, bounds included)",
+   "claim": "within the pre-registered tolerance but significantly below the published single value (p = 0.0027, n = 5; the published value has no stated spread)",
+   "equivalent": false,
+   "t_line": "one-sample t = -6.62, df = 4, two-sided p = 0.0027; difference -0.0033, 95% CI [-0.0047, -0.0019] against 0.893 (Suppl. Table 3: one value, no stated spread or run count)",
+   "equivalence_line": "90% CI of the difference [-0.00442, -0.00227] (unrounded bounds; 0.893 is published to three decimals) does not lie inside \u00b10.004: do not say 'equivalent within \u00b10.004'"
+  },
+  "spread": {
+   "sd": 0.0011301149296680118,
+   "sd_ci95": [
+    0.0006770893053943548,
+    0.0032474481233034256
+   ],
+   "df": 4
+  },
+  "test_minus_val": {
+   "mean": 0.0003886988353879239,
+   "sd": 0.0003150233270097001,
+   "min": 6.0741466093361396e-05,
+   "max": 0.0008029779337802578
+  }
+ },
+ "info": {
+  "flags": [
+   "the ledger holds 27 test accesses, not the 14 expected (9 before this experiment, E001's 4 and E003's 5, and these 5)",
+   "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s4 at 2026-12-15T21:43:26Z (checkpoint ema1_best, reason \"E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN\")",
+   "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s5 at 2026-12-15T21:43:27Z (checkpoint ema1_best, reason \"E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN\")",
+   "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s6 at 2026-12-15T21:43:29Z (checkpoint ema1_best, reason \"E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN\")",
+   "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s7 at 2026-12-15T21:43:31Z (checkpoint ema1_best, reason \"E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN\")",
+   "test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s8 at 2026-12-15T21:43:32Z (checkpoint ema1_best, reason \"E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN\")",
+   "test access outside E001, E003 and the five registered runs: i003-final/1732524321-s4 at 2026-12-17T20:02:01Z (checkpoint ema1_best, reason \"E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022\")",
+   "test access outside E001, E003 and the five registered runs: i003-final/1732524321-s5 at 2026-12-17T20:02:03Z (checkpoint ema1_best, reason \"E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022\")",
+   "test access outside E001, E003 and the five registered runs: i003-final/1732524321-s6 at 2026-12-17T20:02:05Z (checkpoint ema1_best, reason \"E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022\")",
+   "test access outside E001, E003 and the five registered runs: i003-final/1732524321-s7 at 2026-12-17T20:02:07Z (checkpoint ema1_best, reason \"E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022\")",
+   "test access outside E001, E003 and the five registered runs: i003-final/1732524321-s8 at 2026-12-17T20:02:09Z (checkpoint ema1_best, reason \"E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022\")",
+   "test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s1 at 2026-12-20T04:52:21Z (checkpoint ema1_best, reason \"E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)\")",
+   "test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s2 at 2026-12-20T04:53:15Z (checkpoint ema1_best, reason \"E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)\")",
+   "test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s3 at 2026-12-20T04:54:20Z (checkpoint ema1_best, reason \"E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)\")"
+  ],
+  "ledger_test_accesses": 27,
+  "rows": [
+   [
+    500000,
+    0.529014
+   ]
+  ]
+ },
+ "reason": "E004: pre-registered 5-seed test evaluation of the 6-layer DN under the authors' 2014 stopping rule against Suppl. Table 3 DN 6 layers/complete (0.893)",
+ "mode": "test"
+}

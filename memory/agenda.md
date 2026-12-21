@@ -10,7 +10,22 @@ updated: '2026-12-21'
    (benchmark `higgs_baldi2014:dn_all`; paper card `arxiv:1402.4735`). Met on 2026-12-12: five-seed test AUC
    0.8836 ± 0.0019 (E003, I001).
 2. Then beat their best network, the 6-layer DN at 0.893 (Suppl. Table 3, `higgs_baldi2014:dn6_all`), with
-   selection on validation only and pre-registered test evaluations.
+   selection on validation only and pre-registered test evaluations. Met on 2026-12-21 under the rule registered with
+   E028 before its test evaluation: a five-seed test mean above 0.893 with p < 0.05, above our own five-seed
+   measurement of the paper's 6-layer DN (E004) by Welch's t with p < 0.05, and rigor-review acceptance. E028 (five
+   seeds of a 5x512 SiLU MLP with BatchNorm and AdamW, each read at its 1-epoch weight EMA kept at its best validation
+   AUC; the paper's networks and E004 are read at their final weights) reads test AUC 0.89905 ± 0.00016 (SD, five
+   seeds): +0.00605 above the published 0.893 (one-sample t = 86.3, df 4, p = 1.1e-7; 0.893 has no stated spread or
+   run count; with Table 1's DN SD of 0.002, p = 0.0024) and +0.0094 above E004's 0.88965 ± 0.00113 (95% CI +0.0080
+   to +0.0108; Welch t = 18.4, df 4.2, p = 4e-5; about 12 SEs with evaluation noise added). It is a larger model: 2.9
+   times the 6-layer DN's parameters and multiply-adds, at 0.38-0.44 of one E004 seed's training arithmetic.
+   Disclosed with it: 27 test accesses in the project; three final models evaluated in turn (E022, E028, E045), each
+   chosen on validation and evaluated once, with E022's test AUCs known when I003's screen was designed and E028's
+   when E045 was designed; I007 (about 4.6% of the test rows probably have a training twin, which affects the paper's
+   number as well). E004 is the paper's 6-layer DN trained by us under the authors' 2014 stopping rule: within the
+   pre-registered tolerance but significantly below the published single value (p = 0.0027, n = 5; the published
+   value has no stated spread), with three of its five seeds resumed on MPS (E004, Anomaly 1); its highest seed,
+   0.89146 (descriptive), is also below 0.893, so 0.893 is the threshold that binds. Records: E028, Addendum; E004.
 3. The user's target, set on 2026-12-19: test AUC 0.95, through the highest AUC the evidence supports, still selecting
    on validation only, with one registered test evaluation per final model. No measurement or published result so far
    puts 0.95 within reach on this data (Decision log, 2026-12-19); the remaining headroom is to be measured.
@@ -25,14 +40,15 @@ updated: '2026-12-21'
   higher compute: training 4.09 E028 runs (22,165 s; 0.43 of one E004 seed of DN6 here), inference 5.04M multiply-adds
   per event (4.75 times one E028 network) but about 30 times one network's measured CPU time, 619,791 parameters in
   three networks; no compute-matched comparison on test. The DeLong SE is evaluation noise; the jackknife SE is seed
-  noise with 2 degrees of freedom. Objective 2 is not declared met by it (it waits for E004), and the user's 0.95 is
-  0.039 away. Chosen on validation by E045's registered rule (selection committed in 8175bf0); rigor review accept with
+  noise with 2 degrees of freedom. Against E004's five-seed measurement of the 6-layer DN it is +0.0214 (unpaired and not
+  registered for E045; t 39.8 with its seed jackknife SE, post hoc); as one ensemble of three seeds it does not by
+  itself carry objective 2's five-seed claim, which E028 carries (Objective 2). The user's 0.95 is 0.039 away. Chosen on validation by E045's registered rule (selection committed in 8175bf0); rigor review accept with
   caveats, disclosures in E045, Analysis. Single networks on validation (kept EMA-1, three seeds; no test evaluation):
   E041 0.908984 ± 0.000183, E034 0.906720 ± 0.000310, E035's MLP 0.896677 ± 0.000119; E031 (E028's five MLPs) 0.901158.
   Validation since then (2026-12-21; no test evaluation): T5, the mean of E041's five seeds, 0.911383, +0.000446 over T
   (paired DeLong SE 0.000028; E050, supported), with E041's five seeds at 0.908999 ± 0.000156; one seed each at ParT's
-  width 0.911100 and depth 0.910934 (E049 stage 1; both go to stage 2). E004's validation part: the 6-layer DN reads
-  0.8893 ± 0.0013 against E003's 0.8831 ± 0.0018; its test look, which objective 2 waits for, is pending.
+  width 0.911100 and depth 0.910934 (E049 stage 1; both go to stage 2). E004 (2026-12-21, closed): the 6-layer DN reads
+  0.8893 ± 0.0013 on validation against E003's 0.8831 ± 0.0018, and 0.88965 ± 0.00113 on test (entry below).
 - E028, I003's final model (2026-12-17; superseded by E045 on 2026-12-19): test AUC 0.89905 ± 0.00016 over five seeds
   (0.89881, 0.89916, 0.89900, 0.89908, 0.89920), checkpoint ema1_best (the 1-epoch weight EMA kept at its best
   validation AUC, epochs 70-75, with BatchNorm statistics re-estimated on 262,144 training rows), 1,071,105 parameters.
@@ -40,7 +56,8 @@ updated: '2026-12-21'
   4e-3, weight decay 2e-2, batch 1024, cosine over 120 epochs); runs run:i003-final/1732524321-s4 to -s8; val AUC
   0.89878 ± 0.00013 at the kept EMA (0.88108 ± 0.00054 at the final weights, which decline late in the anneal, I006).
   Registered readout: "above E022 on test" (+0.00734, 95% CI +0.00508 to +0.00961) and "above 0.893" (+0.00605, 95% CI
-  +0.00586 to +0.00624); objective 2 waits for E004 (q007). Checkpoints:
+  +0.00586 to +0.00624); objective 2 is met by it on 2026-12-21 (E028 - E004 +0.00940, Welch p 3.9e-5; Objective 2 and
+  E028, Addendum). Checkpoints:
   `runs/i003-final/1732524321-sN/checkpoints/ema1_best.pt`. Rigor reviews (2026-12-17): validation and test claims, both
   accept with caveats. The comparison with E022 holds at the kept checkpoints only; 0.893 is one number without a spread
   (post hoc, with Table 1's DN spread: p = 0.0024), beaten with 2.9 times the parameters of "DN 6 layers" (our count) at
@@ -61,6 +78,15 @@ updated: '2026-12-21'
   0.885 ± 0.002 (Welch t −1.12, df 7.98, p = 0.29; difference −0.0014, 95% CI [−0.0042, +0.0015]) and equivalent
   within ±0.004 (90% CI [−0.00369, +0.00091]; the margin is 0.0003). Rigor review: accept with caveats (E003,
   Analysis). Checkpoints: `runs/baldi2014-dn-all-published/21642f2c1e-sN/checkpoints/last.pt`.
+- The paper's 6-layer DN trained by us under the authors' 2014 stopping rule, `baldi2014-dn6-all-published`
+  [0e71ceec] (E004, 2026-12-21; closed), final weights at each seed's stop (epochs 783-903), five seeds
+  (run:baldi2014-dn6-all-published/0e71ceec0f-s1 to -s5): val AUC 0.8893 ± 0.0013 ("Depth helps on validation",
+  +0.00620 over E003, Welch p 0.00035); pre-registered test AUC 0.88965 ± 0.00113 (0.88999, 0.88929, 0.88881, 0.88872,
+  0.89146), within the pre-registered tolerance but significantly below the published single value (p = 0.0027,
+  n = 5; the published value has no stated spread). Seeds 2-4 were resumed on MPS (Anomaly 1, open; the replay check
+  registered for it was set aside before the look). Rigor reviews: accept with caveats (validation and test).
+  Checkpoints: `runs/baldi2014-dn6-all-published/0e71ceec0f-sN/checkpoints/last.pt`. Report:
+  `reports/E004-6-layer-dn-5-hidden-layers-of-300-under/`.
 
 Reference points below the reproduction (E001, E003, I001):
 - `baldi2014-dn-all-200` [e5ba4920], paper protocol stopped at epoch 200: val AUC 0.8654 ± 0.0018 (n=5:
@@ -106,13 +132,15 @@ Reference points below the reproduction (E001, E003, I001):
     accept with caveats (E049, Analysis 10).
   - E050: T5 0.911383, +0.000446 over T (z 15.63): supported; rigor review accept (E050, Analysis 5).
   - E004: "Depth helps on validation", +0.00620 (95% CI [+0.00387, +0.00852]) over E003; rigor review accept with
-    caveats, fixes applied. Its test look (CPU) waits for the commit the user approves; then E004 is closed (the
-    user's decision of 2026-12-21: no more GPU time for the DN6, so the registered MPS replay check is not run).
+    caveats, fixes applied. Test look on 2026-12-21 at 08:10 CST (CPU), after commit 60a889c: 0.88965 ± 0.00113,
+    within the pre-registered tolerance but significantly below the published single value (p = 0.0027, n = 5; the
+    published value has no stated spread); rigor review accept with caveats. E004 is closed (the user's decision of
+    2026-12-21), and objective 2 is met by E028's registered rule (Objective 2).
   - E005: by its registered rule the prediction holds on all five seeds; rigor review accept with caveats, and the
     lesson `late-checkpoint-weight-average-probes-sgd-noise-floor` is validated in a narrowed form (this recipe's
     plateau against its floor; little margin on the converged side). Not promoted to global memory.
-  Reports: `reports/E050-two-more-e041-seeds-for-the-transformer/`, `reports/E005-validate-the-late-checkpoint-weight-aver/`;
-  E004's after its test look, E049's after stage 2.
+  Reports: `reports/E050-two-more-e041-seeds-for-the-transformer/`, `reports/E005-validate-the-late-checkpoint-weight-aver/`; `reports/E004-6-layer-dn-5-hidden-layers-of-300-under/`;
+  E049's after stage 2.
 - q018-objformer-screens (E034 and E041) finished on 2026-12-19 at about 20:14 CST (six runs, 11.7 h alone; a seed took
   6,646-6,711 s for E034 and 7,184-7,752 s for E041) and was analyzed that evening after the registration commit
   6345e0a: both rules supported (+0.010042 and +0.012307 over E035's kept EMA-1), E045's rule chose the mean of E041's
@@ -306,10 +334,8 @@ Reference points below the reproduction (E001, E003, I001):
    g. E048 (cross-fitted MLP share and temperatures: probably small, since the half-and-half mixture lost 0.002054) and
       distillation of the final ensemble into one transformer, if one network's inference cost matters to the user
       (E032 kept 64% of a five-MLP ensemble's gain).
-   E004 serves only objective 2's comparison with the paper. Done on 2026-12-21: the I009 scan of seed 5, the validation
-   part ("Depth helps on validation") and its rigor review (accept with caveats). Next: the commit the user approves,
-   then the registered test evaluation on the CPU, after which E004 is closed (the user's decision of 2026-12-21: no
-   more GPU time for the DN6; the MPS replay check registered in its Setup is not run).
+   E004 is closed (2026-12-21): its registered test evaluation ran on the CPU after commit 60a889c, and with it
+   objective 2 is met by E028's registered rule (Objective 2). No further runs of the DN6 (the user's decision).
    I004 stays at step 1: `labmind compare` and `labmind writeup` read the live weights' best epoch, so their generated
    tables differ from the rules' kept EMA-1 numbers (E034 +0.0150 over E035 in the generated table against the rule's
    +0.010042).
@@ -458,8 +484,9 @@ Reference points below the reproduction (E001, E003, I001):
    variants fit neither point. Do not compare σ values until the paper's definition is reconstructed (note in
    `benchmarks/higgs_baldi2014_significance.yaml`).
 3. **Suppl. Table 3** (6-layer DN 0.893 etc.) gives no spread or run count: single run, mean or best of 5? Treat 0.893
-   as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread. E004 measures our 6-layer
-   DN under the 2014 rule with five seeds and its spread (registered test rule).
+   as a point target; a claim to beat it needs a margin larger than our seed-to-seed spread. E004 measured our 6-layer
+   DN under the 2014 rule with five seeds (2026-12-21): 0.88965 ± 0.00113, 0.00335 below 0.893, and its highest seed,
+   0.89146, is below 0.893 too; which of the three 0.893 is stays open.
 4. Which 2.6M / 100k rows the authors tuned on (we use the first 2.6M training rows and the full validation split).
 5. **Physics symmetries.** Resolved 2026-12-13 by the user: in scope. Averaging predictions over rotated and mirrored
    copies of each event, or augmenting training with them (Next up 2b, 2e), encodes physics knowledge but adds no
@@ -975,3 +1002,15 @@ Reference points below the reproduction (E001, E003, I001):
   apply; the converged side holds only while the true seed SD exceeds 0.656 times its five-seed estimate
   (`analysis/e005_posthoc_sensitivity.py`, post hoc). Not promoted to global memory (one network family, recipe and
   validation split).
+- 2026-12-21 (08:10 CST): E004's registered test evaluation, on the CPU, after commit 60a889c (08:09:57 CST, with the
+  user's approval): five-seed test AUC 0.88965 ± 0.00113; the registered rule reads "reproduced": within the
+  pre-registered tolerance but significantly below the published single value (p = 0.0027, n = 5; the published value
+  has no stated spread). The readout raised only the 14 flags the amendments predicted; 27 test accesses in the
+  project. E004 is closed.
+- 2026-12-21 (about 08:25-08:35 CST): Rigor review of E004's test readout: accept with caveats (no reading of the
+  interval on subsets of seeds; evaluation noise beside the p-value, a margin of 1.30 seed SEs over 0.889; the MPS
+  replay check reported as a deviation decided before the look; the command and devices recorded). Of objective 2:
+  E045 cannot carry it (one ensemble of three seeds, no objective-2 rule registered); E028 can, by the rule registered
+  with it before its test look. E028's registered readout, run again at 08:26 CST with E004's evaluation in the
+  ledger, prints E028 - E004 +0.00940 (Welch p 3.86e-5) and "above 0.893 and above E004's test AUCs, both with
+  p < 0.05"; with the review's acceptance objective 2 is met, in the review's wording (Objective 2; E028, Addendum).

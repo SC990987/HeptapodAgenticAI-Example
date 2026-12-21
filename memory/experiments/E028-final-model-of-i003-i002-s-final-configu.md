@@ -524,6 +524,32 @@ of the comparison with E022, and objective 2 written as not yet claimed (report 
 that labmind writes no ledger entry when `labmind delong` or `labmind ensemble` reads a `test@<checkpoint>` split
 (agenda, Open questions 6); it found no such read in the project.
 
+### Addendum, 2026-12-21: objective 2, after E004's registered evaluation
+E004's registered test evaluation ran on 2026-12-21 at 08:10 CST (ledger entries 23-27; E004, Results, Test part):
+five-seed test AUC 0.88965 ± 0.00113. The readout above, unchanged since 2bd3a17 (`--selftest` passed, 73 checks,
+08:26 CST), was run again in its test mode at 08:26 CST: `.venv.nosync/bin/python analysis/i003_final_readout.py
+--threads 3 --json reports/I003-deep-modern-mlp-collapses-to-constant/tables/e028_test_readout_after_e004.json`
+(exit 0; printout in `e028_test_readout_after_e004.txt` beside it). It reads the recorded test files and the ledger
+and evaluates nothing. Against the printout of 2026-12-17 above, only these lines differ: the flags (27 accesses
+against the 24 expected; E045's three entries at `ema1_best`, 2026-12-20), the ledger-count line, the test-history
+line (which now adds that E004's evaluation and E045's three accesses came after this one) and the two lines on E004,
+verbatim:
+
+```text
+E004's registered evaluation (the "DN 6 layers" measured by us, five seeds): E028 - E004 +0.00940, 95% CI [+0.00800, +0.01079]; t = 18.41, df = 4.15, two-sided p = 3.86e-05
+OBJECTIVE 2 (TASK.md) -> above 0.893 and above E004's test AUCs, both with p < 0.05: it may be claimed only if the rigor review accepts it.
+```
+
+Condition (iii), the rigor review (2026-12-21, after E004's look): the claim is accepted under this rule with the
+wording of the agenda's Objective 2. That wording states the checkpoint policy (E028's 1-epoch EMA kept at its best
+validation AUC, against the final weights of the paper's networks and of E004; the user's decision of 2026-12-15), the
+compute (2.89 times the 6-layer DN's parameters and 2.88 times its multiply-adds per event, at 0.38-0.44 of one E004
+seed's training arithmetic, parameters times rows seen, now over all five seeds) and the test history (27 accesses;
+three final models evaluated in turn, E022, E028 and E045, each chosen on validation and evaluated once, with E022's
+test AUCs known when I003's screen was designed and E028's when E045 was designed). Objective 2 is met by this
+experiment on 2026-12-21. Post hoc (`analysis/e004_test_posthoc.py`, section 6): with both evaluation SEs added as if
+independent (conservative, since the runs share the test rows) the difference is 11.8 SEs (SE 0.000795).
+
 ## Analysis
 *2026-12-17, validation only; no test file was read. Every number below is printed by
 `analysis/i003_final_diagnosis.py` (its section in brackets), which re-reads the logs and checkpoints of E028, E029

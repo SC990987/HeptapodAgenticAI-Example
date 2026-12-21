@@ -1,0 +1,42 @@
+E028 registered test readout (checkpoint ema1_best, by rule 3 recomputed from the validation files: kept EMA - final val AUC per seed +0.01763, +0.01859, +0.01725, +0.01737, +0.01770, mean +0.01771)
+
+FLAGS (hygiene; the readout below is unchanged by them):
+  - the ledger holds 27 test accesses, not the 24 expected (E001 4, E003 5, E022 5, E004 5, these 5)
+  - test access outside E001's 4, E003's 5, E022's 5, E004's 5 registered runs and these 5: e041-objformer-pairs/da6f2828b5-s1 at 2026-12-20T04:52:21Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+  - test access outside E001's 4, E003's 5, E022's 5, E004's 5 registered runs and these 5: e041-objformer-pairs/da6f2828b5-s2 at 2026-12-20T04:53:15Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+  - test access outside E001's 4, E003's 5, E022's 5, E004's 5 registered runs and these 5: e041-objformer-pairs/da6f2828b5-s3 at 2026-12-20T04:54:20Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+
+test-set accesses in the ledger: 27 (registered: 19, or 24 with E004's registered evaluation; expected here 24); test rows (n, positive fraction): [(500000, 0.529014)]
+
+| seed | run | checkpoint epoch | test AUC [95% DeLong CI] | val AUC (same checkpoint) | test - val | E022 test AUC | E028 - E022, paired DeLong [95% CI], p | active hours |
+|---|---|---|---|---|---|---|---|---|
+| 4 | i003-final/1732524321-s4 | 70 | 0.8988 [0.8980, 0.8996] | 0.8986 | +0.0003 | 0.8917 | +0.0071 [+0.0068, +0.0074], p 0 | 1.53 |
+| 5 | i003-final/1732524321-s5 | 70 | 0.8992 [0.8983, 0.9000] | 0.8988 | +0.0003 | 0.8927 | +0.0065 [+0.0062, +0.0068], p 0 | 1.51 |
+| 6 | i003-final/1732524321-s6 | 70 | 0.8990 [0.8982, 0.8998] | 0.8989 | +0.0001 | 0.8934 | +0.0056 [+0.0053, +0.0059], p 4.47e-291 | 1.50 |
+| 7 | i003-final/1732524321-s7 | 75 | 0.8991 [0.8982, 0.8999] | 0.8988 | +0.0003 | 0.8886 | +0.0104 [+0.0101, +0.0108], p 0 | 1.98 |
+| 8 | i003-final/1732524321-s8 | 70 | 0.8992 [0.8984, 0.9000] | 0.8989 | +0.0003 | 0.8921 | +0.0071 [+0.0067, +0.0074], p 0 | 1.49 |
+| 5-seed mean ± SD | | | 0.8991 ± 0.0002 | | +0.0003 ± 0.0001 | | | |
+
+Test rule: the paired t-test by seed, two-sided, of the five test AUCs against E022's (seeds 4-8, their eval/test@ema1_best.json)
+   per seed (E028 - E022): s4 +0.00712, s5 +0.00647, s6 +0.00563, s7 +0.01043, s8 +0.00706; mean paired difference +0.00734, 95% CI [+0.00508, +0.00961]; t = 9.00, df = 4, two-sided p = 0.000845
+   TEST RULE -> "Above E022 on test"
+
+Table 1 DN/complete, 0.885 ± 0.002 over five initializations (descriptive, Welch's t as in E003): difference +0.01405, 95% CI [+0.01157, +0.01653]; t = 15.66, df = 4.05, two-sided p = 8.94e-05
+Suppl. Table 3, "DN 6 layers" on complete features, 0.893 (one value, treated as exact): one-sample t = 86.28, df = 4, two-sided p = 1.08e-07; difference +0.00605, 95% CI [+0.00586, +0.00624]
+   WORDING (binding) -> "above 0.893"
+
+E004's registered evaluation (the "DN 6 layers" measured by us, five seeds): E028 - E004 +0.00940, 95% CI [+0.00800, +0.01079]; t = 18.41, df = 4.15, two-sided p = 3.86e-05
+OBJECTIVE 2 (TASK.md) -> above 0.893 and above E004's test AUCs, both with p < 0.05: it may be claimed only if the rigor review accepts it.
+   The claim needs the rigor review.
+
+Disclosed with the result (E028 record, verbatim):
+  - Checkpoint, if rule 3 keeps the EMA: the final model is the 1-epoch weight EMA kept at its best validation AUC, with BatchNorm statistics re-estimated on 262,144 training rows (checkpoint ema1_best), a weight average within one run selected on validation, not an ensemble; E003's DN and the paper's networks are evaluated at their final weights.
+  - Compute: 1,071,105 parameters against 1,065,985 for E022, 279,901 for E003's DN and 370,201 for the "DN 6 layers" of Suppl. Table 3; 120 epochs at batch 1024; the active hours per seed as measured.
+  - Selection: BatchNorm was chosen on seeds 1-3 at 40 epochs by the screen's rule, fixed before its runs, among three fixes (E024-E026); seeds 4-8 chose nothing but the checkpoint, by rule 3 on validation, before the test look.
+  - Test history: E022's configuration, this experiment's baseline, was evaluated on test on 2026-12-15 (five ledger entries) before I003's screen was designed, so its test AUCs were known when the screen's rules were written; BatchNorm was chosen by a rule on validation fixed before the screen's runs.
+  - Weight decay 2e-2 was tuned without normalization (I002) and kept to isolate BatchNorm; with BatchNorm at 40 epochs, 4e-2 gave a higher val AUC than 2e-2 on seeds 1-3 (+0.0050, paired p = 0.0009), an observation the screen did not register (E029).
+  - Suppl. Table 3 gives no spread or run count for 0.893; it is treated as exact.
+  Measured beside them: active hours per seed s4 1.53, s5 1.51, s6 1.50, s7 1.98, s8 1.49.
+  Test history, as the ledger records it: 14 test accesses before this evaluation (E001 4: baldi2014-dn-all-200/e5ba492053-s1 (final and es_trigger), baldi2014-dn-all-200/e5ba492053-s2 (final and es_trigger); E003 5: baldi2014-dn-all-published/21642f2c1e-s1 (final), baldi2014-dn-all-published/21642f2c1e-s2 (final), baldi2014-dn-all-published/21642f2c1e-s3 (final), baldi2014-dn-all-published/21642f2c1e-s4 (final), baldi2014-dn-all-published/21642f2c1e-s5 (final); E022 5: i002-final/e436bf34ef-s4 (ema1_best), i002-final/e436bf34ef-s5 (ema1_best), i002-final/e436bf34ef-s6 (ema1_best), i002-final/e436bf34ef-s7 (ema1_best), i002-final/e436bf34ef-s8 (ema1_best)); this evaluation adds 5 (checkpoint ema1_best of i003-final/1732524321-s4 to -s8, with the registered reason). E004's registered evaluation (5 accesses) came after this one. Other accesses after this evaluation's first one (flagged): 3: e041-objformer-pairs/da6f2828b5-s1 (ema1_best), e041-objformer-pairs/da6f2828b5-s2 (ema1_best), e041-objformer-pairs/da6f2828b5-s3 (ema1_best).
+
+wrote reports/I003-deep-modern-mlp-collapses-to-constant/tables/e028_test_readout_after_e004.json

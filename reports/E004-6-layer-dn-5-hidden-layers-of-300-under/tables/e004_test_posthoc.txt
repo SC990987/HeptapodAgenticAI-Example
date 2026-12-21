@@ -1,0 +1,35 @@
+E004 post hoc, descriptive (not registered; E004's registered rules are in its record). Reads the registered readouts, the test ledger and the run records; no test evaluation.
+
+1. Self-check: ledger = readout for E004's five test AUCs; one-sample t reproduced (t = -6.62, p = 0.0027); seeds 2-4 against E003's five on validation +0.00537 (Welch p = 0.0016), as in the record; E028 - E004 from the ledger +0.00940 (p = 3.86e-05), as E028's registered readout prints it.
+
+| seed | E004 val | E004 test | test - val | E003 val | E003 test | test - val |
+|---|---|---|---|---|---|---|
+| s1 | 0.88961 | 0.88999 | +0.00039 | 0.88072 | 0.88099 | +0.00027 |
+| s2 | 0.88871 | 0.88929 | +0.00059 | 0.88574 | 0.88637 | +0.00063 |
+| s3 | 0.88870 | 0.88881 | +0.00011 | 0.88284 | 0.88345 | +0.00061 |
+| s4 | 0.88792 | 0.88872 | +0.00080 | 0.88297 | 0.88366 | +0.00069 |
+| s5 | 0.89140 | 0.89146 | +0.00006 | 0.88309 | 0.88359 | +0.00050 |
+| mean ± SD | 0.88927 ± 0.00134 | 0.88965 ± 0.00113 | +0.00039 ± 0.00032 | 0.88307 ± 0.00178 | 0.88361 ± 0.00190 | +0.00054 ± 0.00016 |
+
+2. Depth, 6-layer - 4-layer. Validation (registered rule): +0.00620, 95% CI [+0.00387, +0.00852]; Welch t = 6.22, df = 7.42, two-sided p = 0.00035.
+   Test (descriptive, not registered): +0.00604, 95% CI [+0.00367, +0.00842]; Welch t = 6.10, df = 6.51, two-sided p = 0.00065.
+
+3. Validation to test: see the table. E004's seeds keep their validation order on test: True.
+
+4. Resume history (group means, descriptive; the registered interval applies to the five-seed mean only).
+   Seeds without a resume (s1, s5): test 0.88999, 0.89146, mean 0.89073.
+   Resumed seeds (s2, s3, s4): test 0.88929, 0.88881, 0.88872, mean 0.88894.
+   Resumed seeds against E003's five on test: +0.00533, 95% CI [+0.00299, +0.00767]; Welch t = 6.13, df = 4.34, two-sided p = 0.0027.
+
+5. Margins and noise. Five-seed mean 0.889655, seed SE 0.000505, 95% CI of the mean [0.88825, 0.89106].
+   Above 0.889 by +0.00065 = 1.30 seed SEs.
+   Evaluation SE of the mean at most 0.000446 (mean of the five DeLong SEs); seed and evaluation together at most 0.000674: above 0.889 by 0.97 and from 0.893 by -4.96 of these SEs.
+   If 0.893 were a mean over five runs with the SD of Table 1's DN with all 28 features (0.002): Welch t = -3.26, df = 6.32, two-sided p = 0.016.
+
+6. Objective 2 context (E028's comparison is registered in E028; the rest is post hoc).
+   E028 - E004 +0.00940; with both evaluation SEs added as independent (conservative: the runs share the test rows) SE 0.000795, 11.8 SEs.
+   E045 - E004 +0.021436; with E045's seed jackknife SE (0.000188, 2 df) and E004's seed SE: t = 39.8, df = 4.99, two-sided p = 2e-07; with both evaluation SEs added too: 26.7 SEs.
+   Parameters: E004 370,201, E028 1,071,105 (2.89x), E045 619,791 (1.67x).
+   Multiply-adds per event: E004 368,700, E028 1,063,424 (2.88x; weight matrices), E045 5,040,000 (13.67x).
+   Training arithmetic (parameters x rows seen), E028 over one E004 seed: 0.384-0.443.
+   Training time: E045's three networks 22,170 s; E004's seeds 51,010, 51,152, 51,250, 51,450, 83,210 s (median 51,250); ratio 0.433.

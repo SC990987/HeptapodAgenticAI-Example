@@ -27,7 +27,8 @@ direction on validation.
 ## When it applies (and when it does not)
 - Validation only. E004's registered test evaluation compares the 6-layer DN with the paper's 0.893, not with the
   4-layer DN, so it cannot validate this lesson; a test comparison of the two depths would have to be registered
-  before E004's test look (rigor review, 2026-12-21).
+  before E004's test look (rigor review, 2026-12-21). Read after that look, without registration, the test split
+  agrees: +0.00604 (95% CI [+0.00367, +0.00842], Welch p 0.00065; Evidence).
 - Seeds 2-4 of the 6-layer DN were resumed on MPS, and two of the three resumes during the anneal coincide with level
   shifts in val AUC (|z| 2.46, opposite signs; E004, Anomaly 1). The gain does not depend on them: seeds 2-4 alone
   stand +0.0054 above the 4-layer DN's five (Welch p 0.0016).
@@ -59,6 +60,11 @@ direction on validation.
     783 the lead holds at +0.0062 to +0.0064, and every 6-layer seed is above every 4-layer seed from epoch 216 on.
   - Sources: `analysis/e004_curves.py`, `analysis/e004_val_slices.py` and their outputs in
     `reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/`.
+- E004's test look (2026-12-21, 08:10 CST; final weights, ledger entries 23-27) beside E003's registered test values,
+  descriptive and not registered (`analysis/e004_test_posthoc.py`, output `e004_test_posthoc.txt` in the same
+  folder): test AUC 0.88965 ± 0.00113 against 0.88361 ± 0.00190, a difference of +0.00604 (95% CI [+0.00367,
+  +0.00842], Welch t 6.10, df 6.51, p 0.00065); seeds 2-4 alone +0.00533 (p 0.0027). Both depths read higher on test
+  than on validation by similar amounts (+0.00039 ± 0.00032 and +0.00054 ± 0.00016).
 - Card `arxiv:1402.4735`: Suppl. Table 3, complete features, DN 3/4/5/6 layers 0.850/0.872/0.885/0.893 (single
   values, no spread or run count). The text says that "additional hidden layers significantly increased training
   time without noticeably increasing performance" (Results, Deep Learning). The card's Ambiguities 3 records the

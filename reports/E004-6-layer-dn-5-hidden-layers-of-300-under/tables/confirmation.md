@@ -5,4 +5,4 @@ Confirmation. Mean ± sample standard deviation over seeds of each run's best va
 | :-- | :-- | :-- | --: | --: | --: | --: | --: |
 | E003a (baseline) | Final model: paper-protocol DN trained to the p… | 5 completed | 0.8831 ± 0.0018 | – | 0.8836 ± 0.0019 (n = 5) | 843–893 | 12h51m |
 | E003b | Final model: paper-protocol DN trained to the p… | 3 completed | 0.8677 ± 0.0013 | -0.0154 (p < 0.001) | – | 200 | 3h45m |
-| E004 | 6-layer DN (5 hidden layers of 300) under the a… | 5 completed | 0.8893 ± 0.0014 | +0.0062 (p < 0.001) | – | 783–903 | 16h00m |
+| E004 | 6-layer DN (5 hidden layers of 300) under the a… | 5 completed | 0.8893 ± 0.0014 | +0.0062 (p < 0.001) | 0.8897 ± 0.0011 (n = 5) | 783–903 | 16h00m |

@@ -9,7 +9,7 @@ and memory and keeps the rest of the text.
 | Report | Kind | Title | State | Summary |
 | :-- | :-- | :-- | :-- | :-- |
 | [E001-reproduce-table-1-dn-complete-under-both](E001-reproduce-table-1-dn-complete-under-both/README.md) | experiment | Reproduce Table 1 DN complete at 200 epochs and at the first early-st… | completed, result inconclusive | Baldi, Sadowski and Whiteson report a test AUC of 0.885 ± 0.002 over five initializations for a deep network with four hidden layers of 300 tanh units on the c… |
-| [E004-6-layer-dn-5-hidden-layers-of-300-under](E004-6-layer-dn-5-hidden-layers-of-300-under/README.md) | experiment | 6-layer DN (5 hidden layers of 300) under the authors' 2014 stopping… | running, result pending | – |
+| [E004-6-layer-dn-5-hidden-layers-of-300-under](E004-6-layer-dn-5-hidden-layers-of-300-under/README.md) | experiment | 6-layer DN (5 hidden layers of 300) under the authors' 2014 stopping… | completed, result supported | Baldi, Sadowski and Whiteson list their strongest HIGGS network, DN 6 layers (five hidden layers of 300 tanh units in this project's reading), at test AUC 0.89… |
 | [E005-validate-the-late-checkpoint-weight-aver](E005-validate-the-late-checkpoint-weight-aver/README.md) | experiment | Validate the late-checkpoint weight-average probe on the 6-layer DN r… | completed, result supported | On the Baldi et al. DN under its SGD recipe, averaging the weights of two snapshots 20 epochs apart separated the momentum-ramp plateau, where a run is still l… |
 | [E006-modern-mlp-baseline-5x512-silu-adamw-cos](E006-modern-mlp-baseline-5x512-silu-adamw-cos/README.md) | experiment | Modern MLP baseline: 5x512 SiLU, AdamW, cosine schedule, batch 1024,… | completed, result refuted | A screen of six modern MLP configurations (AdamW, batch 1024, a cosine schedule, SiLU networks of 5 or 8 hidden layers of 512 or 1024 units; two seeds each) te… |
 | [E032-distil-e028-s-five-seed-ensemble-into-on](E032-distil-e028-s-five-seed-ensemble-into-on/README.md) | experiment | Distil E028's five-seed ensemble into one 5x512 network | completed, result supported | E032 asked whether one network can keep most of what averaging E028's five networks gains. Three students with E028's 5x512 network and recipe were trained for… |
@@ -32,7 +32,7 @@ and memory and keeps the rest of the text.
 | [I009-icloud-sync-leaves-stale-checkpoints-and](I009-icloud-sync-leaves-stale-checkpoints-and/README.md) | issue | iCloud sync leaves stale checkpoints and conflict copies in runs/ | wontfix, step 1 of 6 (problem and evidence) | – |
 | [I010-object-transformers-at-part-s-width-or-d](I010-object-transformers-at-part-s-width-or-d/README.md) | issue | Object transformers at ParT's width or depth overfit from epochs 25-2… | open, step 1 of 6 (problem and evidence) | – |
 
-The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 22 test-set evaluations in the project so far):
+The best configurations by `val_auc` (higher is better; mean ± standard deviation over seeds; 27 test-set evaluations in the project so far):
 
 | Rank | Run folder | Config | Seeds | val_auc | test |
 | --: | :-- | :-- | --: | --: | --: |

@@ -208,3 +208,7 @@ and its test result.
 2. More E041 seeds in T (three gave +0.001954 over the mean member on validation); E046's lepton frame on top of E041
    (a new registration, since E046 was written for E034); E048 with the MLP share cross-fitted.
 3. E047, the learning curve (q019), for the headroom towards the user's 0.95.
+4. 2026-12-21, after E004's registered test evaluation: objective 2 is met by E028's registered rule (E028, Addendum;
+   agenda, Objective 2), not by this ensemble, which registered no objective-2 rule and has three seeds. This model is
+   stated as better than 0.893 at higher compute, and +0.0214 above E004's five-seed mean (unpaired, post hoc; t 39.8
+   with its seed jackknife SE; `analysis/e004_test_posthoc.py`, section 6).

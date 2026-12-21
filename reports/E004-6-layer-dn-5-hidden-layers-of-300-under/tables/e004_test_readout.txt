@@ -1,0 +1,45 @@
+E004 registered test readout (protocol checkpoint: final weights at the 2014-rule stop, or at epoch 1000)
+
+FLAGS (hygiene; the readout below is unchanged by them):
+  - the ledger holds 27 test accesses, not the 14 expected (9 before this experiment, E001's 4 and E003's 5, and these 5)
+  - test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s4 at 2026-12-15T21:43:26Z (checkpoint ema1_best, reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN")
+  - test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s5 at 2026-12-15T21:43:27Z (checkpoint ema1_best, reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN")
+  - test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s6 at 2026-12-15T21:43:29Z (checkpoint ema1_best, reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN")
+  - test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s7 at 2026-12-15T21:43:31Z (checkpoint ema1_best, reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN")
+  - test access outside E001, E003 and the five registered runs: i002-final/e436bf34ef-s8 at 2026-12-15T21:43:32Z (checkpoint ema1_best, reason "E022 (I002 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC (checkpoint ema1_best), weight decay 2e-2 at 120 epochs, against E003's DN")
+  - test access outside E001, E003 and the five registered runs: i003-final/1732524321-s4 at 2026-12-17T20:02:01Z (checkpoint ema1_best, reason "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022")
+  - test access outside E001, E003 and the five registered runs: i003-final/1732524321-s5 at 2026-12-17T20:02:03Z (checkpoint ema1_best, reason "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022")
+  - test access outside E001, E003 and the five registered runs: i003-final/1732524321-s6 at 2026-12-17T20:02:05Z (checkpoint ema1_best, reason "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022")
+  - test access outside E001, E003 and the five registered runs: i003-final/1732524321-s7 at 2026-12-17T20:02:07Z (checkpoint ema1_best, reason "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022")
+  - test access outside E001, E003 and the five registered runs: i003-final/1732524321-s8 at 2026-12-17T20:02:09Z (checkpoint ema1_best, reason "E028 (I003 final model): pre-registered 5-seed test evaluation of the 1-epoch weight EMA at its best validation AUC with BatchNorm statistics re-estimated (checkpoint ema1_best), I002's final configuration with BatchNorm, against E022")
+  - test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s1 at 2026-12-20T04:52:21Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+  - test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s2 at 2026-12-20T04:53:15Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+  - test access outside E001, E003 and the five registered runs: e041-objformer-pairs/da6f2828b5-s3 at 2026-12-20T04:54:20Z (checkpoint ema1_best, reason "E045's registered test evaluation of the chosen final model C1 (analysis/final_ensemble_readout.py, selection sha256 0bdfd27799c6)")
+
+test-set accesses in the ledger: 27 (registered: 9 before this experiment + 5 = 14); test rows (n, positive fraction): [(500000, 0.529014)]
+
+| seed | run | stop epoch | test AUC [95% DeLong CI] | val AUC | test - val |
+|---|---|---|---|---|---|
+| 1 | baldi2014-dn6-all-published/0e71ceec0f-s1 | 903 | 0.8900 [0.8891, 0.8909] | 0.8896 | +0.0004 |
+| 2 | baldi2014-dn6-all-published/0e71ceec0f-s2 | 804 | 0.8893 [0.8884, 0.8902] | 0.8887 | +0.0006 |
+| 3 | baldi2014-dn6-all-published/0e71ceec0f-s3 | 783 | 0.8888 [0.8879, 0.8897] | 0.8887 | +0.0001 |
+| 4 | baldi2014-dn6-all-published/0e71ceec0f-s4 | 806 | 0.8887 [0.8878, 0.8896] | 0.8879 | +0.0008 |
+| 5 | baldi2014-dn6-all-published/0e71ceec0f-s5 | 849 | 0.8915 [0.8906, 0.8923] | 0.8914 | +0.0001 |
+| 5-seed mean ± SD | | | 0.8897 ± 0.0011 | | +0.0004 ± 0.0003 |
+
+Five-seed mean test AUC 0.88965 ± 0.00113 (SD); difference from 0.893: -0.00335.
+  one-sample t = -6.62, df = 4, two-sided p = 0.0027; difference -0.0033, 95% CI [-0.0047, -0.0019] against 0.893 (Suppl. Table 3: one value, no stated spread or run count).
+  90% CI of the difference [-0.00442, -0.00227] (unrounded bounds; 0.893 is published to three decimals) does not lie inside ±0.004: do not say 'equivalent within ±0.004'.
+
+DECISION (reproduced): Reproduced: the five-seed mean test AUC lies within 0.004 of 0.893 (0.889 to 0.897, bounds included).
+Allowed wording: within the pre-registered tolerance but significantly below the published single value (p = 0.0027, n = 5; the published value has no stated spread).
+
+Seed spread (descriptive): test SD 0.00113, 95% CI [0.00068, 0.00325] (chi-square, df 4); Suppl. Table 3 states no spread to compare it with.
+
+Disclosed with the result (registered in the E004 record, verbatim):
+  - Test history: 9 test accesses before this experiment (E001 4, E003 5); this evaluation adds 5. Every selection used validation only.
+  - Suppl. Table 3 gives no spread or run count; whether 0.893 is one run, a mean or a best of several is unknown (agenda, Open questions 3).
+  - 370,201 parameters, computed for 28-300x5-1 (the table gives no counts); MPS float32, while the paper does not state its precision; the protocol differences that remain from E003 (precision, the unknown data file of the published runs, the published runs not being the released scripts unchanged; card Ambiguities 8-10).
+  - The weight EMAs and the snapshots every 10 epochs are diagnostics that do not change training (E005 uses the snapshots).
+
+wrote reports/E004-6-layer-dn-5-hidden-layers-of-300-under/tables/e004_test_readout.json
